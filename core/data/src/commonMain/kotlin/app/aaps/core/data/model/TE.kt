@@ -69,6 +69,11 @@ data class TE(
         FINGER_STICK_BG_VALUE("BG Check", nsNative = true),
         EXERCISE("Exercise", nsNative = true),
         ANNOUNCEMENT("Announcement", nsNative = true),
+        // Legacy Eversense alarm types retained for stored therapy events.
+        PREDICTED_LOW("Predicted Low Glucose"),
+        PREDICTED_HIGH("Predicted High Glucose"),
+        LOW_GLUCOSE("Low Glucose"),
+        HIGH_GLUCOSE("High Glucose"),
         QUESTION("Question", nsNative = true),
         NOTE("Note", nsNative = true),
         APS_OFFLINE("OpenAPS Offline", nsNative = true),
