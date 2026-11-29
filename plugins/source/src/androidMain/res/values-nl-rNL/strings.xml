@@ -119,4 +119,11 @@
     <string name="eversense_cloud_upload_started">Cloudupload voor wachtende metingen aangevraagd</string>
     <string name="eversense_cloud_upload_disabled">Cloudupload is uitgeschakeld</string>
     <string name="eversense_cloud_upload_failed">Uploaden naar de Eversense-cloud mislukt — controleer de inloggegevens en internetverbinding</string>
+    <string name="eversense_alarm_thresholds">Alarmdrempels van de zender</string>
+    <string name="eversense_alarm_threshold_low">Drempel voor lage glucose</string>
+    <string name="eversense_alarm_threshold_high">Drempel voor hoge glucose</string>
+    <string name="eversense_alarm_high_enabled">Alarm voor hoge glucose op de zender</string>
+    <string name="eversense_alarm_thresholds_read_failed">De alarmdrempels konden niet worden uitgelezen.</string>
+    <string name="eversense_alarm_thresholds_saved">De zender heeft de alarminstellingen bevestigd.</string>
+    <string name="eversense_alarm_thresholds_write_failed">Niet alle wijzigingen zijn bevestigd. Controleer de weergegeven waarden.</string>
 </resources>

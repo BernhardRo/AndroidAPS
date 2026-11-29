@@ -8,6 +8,7 @@
         <activity android:name=".activities.EversenseStatusActivity" android:exported="false" />
         <activity android:name=".activities.EversensePlacementActivity" android:exported="false" />
         <activity android:name=".activities.EversenseCalibrationActivity" android:exported="false" />
+        <activity android:name=".activities.EversenseAlarmSettingsActivity" android:exported="false" />
 
 
         <activity

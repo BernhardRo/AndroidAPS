@@ -22,11 +22,13 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.whenever
 import app.aaps.core.keys.interfaces.Preferences
+import app.aaps.core.keys.interfaces.IntentPreferenceKey
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.plugins.source.EversensePlugin
 import app.aaps.plugins.source.keys.EversenseBooleanKey
 import app.aaps.plugins.source.keys.EversenseRuntimeKey
 import app.aaps.plugins.source.keys.EversenseIntentKey
+import app.aaps.plugins.source.keys.EversenseUploadInterval
 import app.aaps.plugins.source.keys.EversenseStringKey as CredentialsKey
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
@@ -37,7 +39,10 @@ class EversensePluginTest {
     @Test fun registersCredentialsAndCloudSettingsAndProvidesDeviceActions() {
         val preferences: Preferences = mock()
         val plugin = EversensePlugin(mock(), mock(), mock(), preferences, mock(), mock(), mock(), mock())
-        verify(preferences).registerPreferences(CredentialsKey.entries + EversenseBooleanKey.entries + EversenseIntentKey.entries + EversenseStringKey.entries + EversenseRuntimeKey.entries)
+        verify(preferences).registerPreferences(
+            CredentialsKey.entries + EversenseBooleanKey.entries + EversenseIntentKey.entries + EversenseStringKey.entries +
+                EversenseRuntimeKey.entries + EversenseUploadInterval
+        )
         assertThat(plugin.pluginDescription.mainType).isEqualTo(PluginType.BGSOURCE)
         assertThat(plugin.pluginDescription.composeContentProvider).isNotNull()
         assertThat(plugin.pluginDescription.defaultPlugin).isFalse()
@@ -47,7 +52,9 @@ class EversensePluginTest {
         assertThat(EversenseBooleanKey.EversenseDiagnosticLogging.defaultValue).isFalse()
         assertThat(EversenseBooleanKey.EversenseDiagnosticLogging.exportable).isFalse()
         assertThat(EversenseBooleanKey.entries.all { it.preferenceType == PreferenceType.SWITCH }).isTrue()
-        val credentials = screen.items.filterIsInstance<PreferenceSubScreenDef>().single()
+        assertThat(screen.items.filterIsInstance<IntentPreferenceKey>().map { it.key })
+            .contains(EversenseIntentKey.EversenseAlarmThresholds.key)
+        val credentials = screen.items.filterIsInstance<PreferenceSubScreenDef>().single { it.key == "eversense_credentials_screen" }
         assertThat(credentials.items).containsAtLeast(CredentialsKey.EversenseUsername, CredentialsKey.EversensePassword)
     }
     @Test fun successfulCalibrationUpdatesCountdownAndRequestsSync() = runBlocking {
@@ -108,10 +115,10 @@ class EversensePluginTest {
         val backend: EversenseCGMPlugin = mock()
         val plugin = EversensePlugin(mock(), mock(), mock(), preferences, mock(), mock(), { backend }, mock())
         val screen = plugin.getPreferenceScreenContent()
-        assertThat(screen.items.filterIsInstance<app.aaps.core.keys.interfaces.IntentPreferenceKey>()
+        assertThat(screen.items.filterIsInstance<IntentPreferenceKey>()
             .any { it.key == EversenseIntentKey.EversenseSignOut.key }).isFalse()
-        val action = screen.items.filterIsInstance<PreferenceSubScreenDef>().single().items
-            .filterIsInstance<app.aaps.core.keys.interfaces.IntentPreferenceKey>()
+        val action = screen.items.filterIsInstance<PreferenceSubScreenDef>().single { it.key == "eversense_credentials_screen" }.items
+            .filterIsInstance<IntentPreferenceKey>()
             .single { it.key == EversenseIntentKey.EversenseSignOut.key }
         assertThat(action.confirmationMessage).isNotNull()
         assertThat(CredentialsKey.EversensePassword.requiresPasswordConfirmation).isFalse()

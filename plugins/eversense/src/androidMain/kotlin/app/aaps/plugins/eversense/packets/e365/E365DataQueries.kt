@@ -377,7 +377,12 @@ class GetPatientSettingsPacket : EversenseBasePacket(PacketSpec.v2(Eversense365P
         val rateRisingEnabled: Boolean,
         val rateFallingThreshold: Double,
         val rateRisingThreshold: Double
-    ) : EversenseBasePacket.Response()
+    ) : EversenseBasePacket.Response() {
+
+        // The patient information block stores the glucose targets at offsets 47 and 49.
+        val lowGlucoseTargetInMgDl: Int get() = predictionFallingThreshold
+        val highGlucoseTargetInMgDl: Int get() = predictionRisingThreshold
+    }
 }
 
 class GetSensorInformationPacket : EversenseBasePacket(PacketSpec.v2(Eversense365Packets.ReadCommandId, Eversense365Packets.ReadResponseId, Eversense365Packets.ReadSensorInformation)) {

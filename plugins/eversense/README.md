@@ -8,7 +8,7 @@ The screenshots below show AAPS 4.0.0 (`5d85b5094e`) in English with the dark th
 
 ## Setup
 
-Complete sensor setup and alarm configuration in the official Eversense app first. Keep that app installed for functions not provided by AAPS.
+Complete initial sensor setup in the official Eversense app. Keep that app installed for other transmitter settings and sensor setup.
 
 For ES365, use the official Eversense 365 app throughout the initial sensor warm-up and for all calibrations on the first day after sensor insertion.
 
@@ -55,7 +55,7 @@ Expand **Eversense DMS credentials**. Tap **Username** and **Password** to enter
 
 ## Settings
 
-The settings page groups connection controls, cloud upload, diagnostics, credentials and the two transmitter tools. Tap a row to open its page; the switches change cloud upload and diagnostic logging directly. **Documentation & Setup Guide** opens this guide.
+The settings page groups connection controls, cloud upload, diagnostics, credentials and transmitter tools. Tap a row to open its page. The switches change cloud upload and diagnostic logging directly. **Documentation & Setup Guide** opens this guide.
 
 <img src="docs/screenshots/settings.png" alt="Eversense settings with connection, upload, diagnostics, credentials, documentation, calibration and placement controls" width="320">
 
@@ -65,10 +65,13 @@ The settings page groups connection controls, cloud upload, diagnostics, credent
 | **Enable cloud upload** | Upload data to Eversense DMS at most once per hour. |
 | **Diagnostic logging** | Collect extra detail for troubleshooting. Leave off during normal use. |
 | **Eversense DMS credentials** | Edit username, password and region, or sign out. |
+| **Transmitter alarm thresholds** | Read and edit the low and high glucose warning thresholds and the transmitter's high glucose alarm switch. |
 | **Calibrate transmitter** | Submit a calibration value. |
 | **Transmitter Placement** | Check signal feedback while adjusting placement. |
 
 **START SYNC** refreshes transmitter information; it does not force a DMS upload. **Default Sync Days** does not currently control how much glucose history is recovered.
+
+With an E3 or 365 connected, open **Transmitter alarm thresholds**. AAPS displays the values read from the transmitter in mg/dL. Edit the low or high threshold or change the high glucose alarm switch, then tap **Save**. AAPS reads the settings back and reports whether the transmitter confirmed them.
 
 ## Daily use
 
@@ -121,6 +124,8 @@ A warning appears for current vertical or double up/down trend arrows, including
 A successful submission starts a 15-minute countdown in the overview. This is not confirmation that the transmitter has finished processing. If submission fails, check connection and transmitter readiness before trying again.
 
 ### Placement
+
+The placement guide displays signal strength from 0 to 100%.
 
 Open **Transmitter Placement**, adjust the transmitter using the signal feedback, then leave the page when finished. Placement signal describes the transmitter-to-sensor connection, not the phone's Bluetooth connection.
 

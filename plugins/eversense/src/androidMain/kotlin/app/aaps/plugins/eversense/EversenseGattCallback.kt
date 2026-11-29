@@ -111,10 +111,39 @@ class EversenseGattCallback internal constructor(
     @Volatile
     private var connected: Boolean = false
     @Volatile private var transmitterReady: Boolean = false
+    private data class ScheduledGlucoseRead(val generation: Long, val lastReading: Long)
+    @Volatile private var scheduledGlucoseRead: ScheduledGlucoseRead? = null
 
     fun isConnected(): Boolean = connected && transmitterReady
     fun isBleConnected(): Boolean = connected
     fun is365(): Boolean = security == EversenseSecurityType.SecureV2
+
+    /** Call on the BLE executor so the read and timer registration are serialized with other commands. */
+    internal fun read365Glucose(syncHistory: Boolean = true) {
+        val timestamp = Eversense365Communicator.readGlucose(this, preferences, plugin.watchersFor(session), syncHistory) ?: return
+        val generation = workGeneration.get() ?: return
+        if (!active()) return
+        val scheduled = ScheduledGlucoseRead(generation, timestamp)
+        if (scheduledGlucoseRead == scheduled) return
+        scheduledGlucoseRead = scheduled
+        val expected = timestamp + Eversense365Communicator.SAMPLING_INTERVAL_MS
+        // The transmitter's keep-alive cadence can drift relative to the glucose samples.
+        for (offset in listOf(2_000L, 6_000L)) {
+            val pollAt = expected + offset
+            handler.postDelayed({
+                if (generation == linkGeneration && isConnected() && scheduledGlucoseRead == scheduled) {
+                    submitToExecutor(readyOnly = true) {
+                        if (generation == linkGeneration && scheduledGlucoseRead == scheduled && !plugin.isPositioningMode &&
+                            System.currentTimeMillis() in pollAt..(pollAt + 3_000L)
+                        ) {
+                            EversenseLogger.debug(TAG) { "365 scheduled live glucose read (expected timestamp: $expected)" }
+                            read365Glucose(syncHistory = false)
+                        }
+                    }
+                }
+            }, (pollAt - System.currentTimeMillis()).coerceAtLeast(0L))
+        }
+    }
 
     // Submit a task to the bleExecutor and return a Future so callers can block until complete.
     // This ensures calibration and other ad-hoc BLE operations are serialised with Keep Alive
@@ -432,7 +461,7 @@ class EversenseGattCallback internal constructor(
             val fourHalfMinAgo = System.currentTimeMillis() - TimeUnit.SECONDS.toMillis(270)
             submitToExecutor {
                 if (response.glucoseDatetime > fourHalfMinAgo) {
-                    Eversense365Communicator.readGlucose(this, preferences, plugin.watchersFor(this.session))
+                    read365Glucose()
                     Eversense365Communicator.fullSync(this, preferences, plugin.watchersFor(this.session))
                 }
             }
@@ -662,7 +691,7 @@ class EversenseGattCallback internal constructor(
             // Read glucose immediately after auth so readings don't wait for next Keep Alive
             // This prevents late readings after reconnect from fullSync disconnect fix
             try {
-                Eversense365Communicator.readGlucose(this, preferences, plugin.watchersFor(this.session))
+                read365Glucose()
             } catch (e: Exception) {
                 EversenseLogger.warning(TAG, "[365] readGlucose after auth failed (non-fatal): $e")
             }

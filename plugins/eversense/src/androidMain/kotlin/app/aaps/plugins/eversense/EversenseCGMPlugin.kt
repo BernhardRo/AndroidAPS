@@ -13,6 +13,9 @@ import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.models.EversenseTransmitterSettings
 import app.aaps.plugins.eversense.packets.Eversense365Communicator
 import app.aaps.plugins.eversense.packets.EversenseE3Communicator
+import app.aaps.plugins.eversense.packets.GlucoseAlarmThresholds
+import app.aaps.plugins.eversense.packets.readGlucoseAlarmThresholds
+import app.aaps.plugins.eversense.packets.writeChangedGlucoseAlarmThresholds
 import app.aaps.plugins.eversense.packets.e3.EnterDiagnosticModePacket
 import app.aaps.plugins.eversense.packets.e3.ExitDiagnosticModePacket
 import app.aaps.plugins.eversense.packets.e365.EnterDiagnosticMode365Packet
@@ -350,6 +353,37 @@ class EversenseCGMPlugin(
         EversenseLogger.info(TAG, "Diagnostic Mode DISABLED: Power saving active")
     }
 
+    fun readAlarmThresholds(): GlucoseAlarmThresholds? = withAlarmLink { readGlucoseAlarmThresholds() }
+
+    fun writeAlarmThresholds(
+        expected: GlucoseAlarmThresholds,
+        low: Int,
+        high: Int,
+        highEnabled: Boolean
+    ): GlucoseAlarmThresholds? = withAlarmLink {
+        if (session != expected.session) return@withAlarmLink null
+        val actual = readGlucoseAlarmThresholds()
+        if (actual != expected || !actual.accepts(low, high)) return@withAlarmLink actual
+        try {
+            writeChangedGlucoseAlarmThresholds(actual, low, high, highEnabled)
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: Exception) {
+            EversenseLogger.warning(TAG, "Could not write all transmitter alarm settings: $e")
+        }
+        readGlucoseAlarmThresholds()
+    }
+
+    private fun withAlarmLink(operation: EversenseGattCallback.() -> GlucoseAlarmThresholds?): GlucoseAlarmThresholds? {
+        val callback = activeCallback?.takeIf { it.isConnected() } ?: return null
+        return try {
+            await(callback.submitToExecutor(readyOnly = true) { callback.operation() }, 60_000)
+        } catch (e: Exception) {
+            EversenseLogger.warning(TAG, "Transmitter alarm settings operation failed: $e")
+            null
+        }
+    }
+
     fun writeSettings(settings: EversenseTransmitterSettings): Boolean {
         val callback = activeCallback?.takeIf { it.isConnected() }
         if (callback == null) {
@@ -481,7 +515,7 @@ class EversenseCGMPlugin(
             EversenseLogger.info(TAG, "Triggering full sync on user request")
             if (callback.is365()) {
                 Eversense365Communicator.fullSync(callback, callback.stateStore, watchersFor(callback.session), force)
-                Eversense365Communicator.readGlucose(callback, callback.stateStore, watchersFor(callback.session))
+                callback.read365Glucose()
             } else {
                 EversenseE3Communicator.fullSync(callback, callback.stateStore, watchersFor(callback.session), force)
                 EversenseE3Communicator.readGlucose(callback, callback.stateStore, watchersFor(callback.session))

@@ -116,7 +116,7 @@ class EversensePlacementActivity : MetroAppCompatActivity(), EversenseWatcher {
             else           -> Pair(getString(R.string.eversense_not_connected), getString(R.string.eversense_placement_instruction_not_connected))
         }
         signalLabel = label
-        signalValue = "$strength%"
+        signalValue = "${strength.coerceIn(0, 100)}%"
         instructionText = instruction
     }
 

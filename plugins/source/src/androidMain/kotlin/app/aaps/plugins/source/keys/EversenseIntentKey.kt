@@ -31,6 +31,10 @@ enum class EversenseIntentKey(
         key = "eversense_placement_launch",
         titleResId = R.string.eversense_placement_title
     ),
+    EversenseAlarmThresholds(
+        key = "eversense_alarm_thresholds",
+        titleResId = R.string.eversense_alarm_thresholds
+    ),
     EversenseSignOut(
         key = "eversense_sign_out",
         titleResId = R.string.eversense_sign_out,

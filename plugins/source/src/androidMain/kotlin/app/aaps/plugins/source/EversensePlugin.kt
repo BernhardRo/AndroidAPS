@@ -62,6 +62,7 @@ import java.util.Date
 import java.util.Locale
 import app.aaps.core.keys.interfaces.withClick
 import app.aaps.plugins.source.activities.EversenseStatusActivity
+import app.aaps.plugins.source.activities.EversenseAlarmSettingsActivity
 import app.aaps.plugins.source.activities.EversenseCalibrationActivity
 import app.aaps.plugins.source.activities.EversensePlacementActivity
 import app.aaps.plugins.source.keys.EversenseIntentKey
@@ -350,6 +351,9 @@ class EversensePlugin(
                     }
                 )
             ),
+            EversenseIntentKey.EversenseAlarmThresholds.withClick { openActivity(EversenseAlarmSettingsActivity::class.java) },
+            EversenseIntentKey.EversenseCalibration.withClick { openActivity(EversenseCalibrationActivity::class.java) },
+            EversenseIntentKey.EversensePlacement.withClick { openActivity(EversensePlacementActivity::class.java) },
             EversenseIntentKey.EversenseDocumentation.withClick {
                 val intent = Intent(
                     Intent.ACTION_VIEW,
@@ -357,9 +361,7 @@ class EversensePlugin(
                 )
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)
-            },
-            EversenseIntentKey.EversenseCalibration.withClick { openActivity(EversenseCalibrationActivity::class.java) },
-            EversenseIntentKey.EversensePlacement.withClick { openActivity(EversensePlacementActivity::class.java) }
+            }
         ),
         icon = pluginDescription.icon
     )

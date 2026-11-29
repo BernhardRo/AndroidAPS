@@ -162,6 +162,8 @@ E3 reads current glucose, status and calibration/log information. It does not ba
 
 ES365 publishes fresh live readings between 40 and 400 mg/dL before requesting optional logs. It rejects glucose timestamps more than five minutes ahead of the phone and ignores a saved live timestamp beyond that limit. The glucose log advances in pages of up to 20 consecutive record numbers. A cursor tied to the transmitter lets later reads continue after long gaps or interrupted requests as long as the records remain in its log. The initial request uses the previous live timestamp when available.
 
+The 365 schedules a live-only read at two seconds after the next expected five-minute sample and a second attempt at six seconds if the first did not yield a new sample. Each attempt has a three-second start window. The callback checks that the GATT generation and expected sample still match before using the serial BLE executor. Keep-alives continue to drive the regular read, history and status sync.
+
 The status UI saves eversense_sync_days, default 14. Neither communicator uses it to calculate history requests. ES365 reads the sensor ID and record number from each log entry and uses the log timestamp for DMS. A unique match against a recent live reading with the same sensor ID and glucose value within 90 seconds avoids a second local entry. DMS upload waits for a numbered entry with a sensor ID.
 
 A forced full sync bypasses the recent-sync check and requests transmitter data. It does not flush cloud work or bypass the hourly upload limit.
@@ -177,6 +179,12 @@ For ES365, the manager only reports calibration success if the transmitter confi
 EversenseCalibrationDynamics reads LastBgData and DateUtil. It warns only for fresh SINGLE, DOUBLE or TRIPLE up/down arrows. FORTY_FIVE_UP, FORTY_FIVE_DOWN, FLAT and NONE do not warn; a computed delta does not override that rule. Data older than Constants.OLD_BG_MINUTES or dated in the future is ignored. Missing data is not evidence of stability. The warning component is shared by both calibration entry points and uses the standard AAPS WarningBanner. It refreshes on resume and every five seconds while resumed, reading off the UI thread. Pause/disposal cancels that job; it does not poll Bluetooth or DMS. Warning state does not participate in canSubmit and does not block the driver call.
 
 PositioningSession polls while the placement activity is resumed. Its mutex makes a new session wait for the old session's exit. Pause cancels polling, and a non-cancellable cleanup block attempts to leave transmitter diagnostic/placement mode. Diagnostic logging is a separate feature.
+
+The placement activity clamps the displayed percentage to 0–100%. Its initial value can come from a stored glucose reading.
+
+### Transmitter alarm thresholds
+
+The dedicated settings page reads the current alarm values and target-dependent limits over the ready BLE session. E3 uses the flash registers. The 365 uses the patient information response. Before saving, AAPS verifies that the edited snapshot still matches the connected transmitter, writes each changed setting, and reads the current values back. Other transmitter alarm settings use their existing paths.
 
 ## Cloud delivery and offline behavior
 

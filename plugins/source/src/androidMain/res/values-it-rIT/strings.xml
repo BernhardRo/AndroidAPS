@@ -119,4 +119,11 @@
     <string name="eversense_cloud_upload_started">Richiesto il caricamento nel cloud delle letture in sospeso</string>
     <string name="eversense_cloud_upload_disabled">Il caricamento nel cloud è disattivato</string>
     <string name="eversense_cloud_upload_failed">Caricamento nel cloud Eversense non riuscito — verifica le credenziali e la connessione Internet</string>
+    <string name="eversense_alarm_thresholds">Soglie di allarme del trasmettitore</string>
+    <string name="eversense_alarm_threshold_low">Soglia glucosio basso</string>
+    <string name="eversense_alarm_threshold_high">Soglia glucosio alto</string>
+    <string name="eversense_alarm_high_enabled">Allarme glucosio alto sul trasmettitore</string>
+    <string name="eversense_alarm_thresholds_read_failed">Impossibile leggere le soglie di allarme.</string>
+    <string name="eversense_alarm_thresholds_saved">Il trasmettitore ha confermato le impostazioni di allarme.</string>
+    <string name="eversense_alarm_thresholds_write_failed">Impossibile confermare tutte le modifiche. Controlla i valori visualizzati.</string>
 </resources>

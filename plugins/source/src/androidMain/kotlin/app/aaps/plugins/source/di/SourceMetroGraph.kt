@@ -1,5 +1,6 @@
 package app.aaps.plugins.source.di
 
+import app.aaps.plugins.source.activities.EversenseAlarmSettingsActivity
 import app.aaps.plugins.source.activities.EversenseCalibrationActivity
 import app.aaps.plugins.source.activities.EversenseStatusActivity
 import app.aaps.plugins.source.activities.EversensePlacementActivity
@@ -101,5 +102,8 @@ interface SourceMetroGraph {
 
     @Provides @IntoMap @ClassKey(EversensePlacementActivity::class)
     fun bindEversensePlacementActivity(injector: MembersInjector<EversensePlacementActivity>): MembersInjector<*> = injector
+
+    @Provides @IntoMap @ClassKey(EversenseAlarmSettingsActivity::class)
+    fun bindEversenseAlarmSettingsActivity(injector: MembersInjector<EversenseAlarmSettingsActivity>): MembersInjector<*> = injector
 
 }

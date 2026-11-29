@@ -61,9 +61,14 @@ class Eversense365Communicator {
         private val liveMaxAgeMs = TimeUnit.MINUTES.toMillis(6)
         private val futureToleranceMs = TimeUnit.MINUTES.toMillis(5)
         private val logMatchToleranceMs = TimeUnit.SECONDS.toMillis(90)
-        private val samplingIntervalMs = TimeUnit.MINUTES.toMillis(5)
+        internal const val SAMPLING_INTERVAL_MS = 5 * 60_000L
 
-        fun readGlucose(gatt: EversenseGattCallback, preferences: EversenseStore, watchers: List<EversenseWatcher>) {
+        fun readGlucose(
+            gatt: EversenseGattCallback,
+            preferences: EversenseStore,
+            watchers: List<EversenseWatcher>,
+            syncHistory: Boolean = true
+        ): Long? {
             val state = JSON.decodeFromString<EversenseState>(preferences.getString(StorageKeys.STATE, null) ?: "{}")
             val now = System.currentTimeMillis()
             val savedSync = state.e365GlucoseSync
@@ -83,14 +88,14 @@ class Eversense365Communicator {
                 saveState(preferences, state)
             }
 
-            val live = try {
+            val live = (try {
                 gatt.writePacket<GetGlucoseDataPacket.Response>(GetGlucoseDataPacket(sensorIdLength))
             } catch (e: Exception) {
                 EversenseLogger.warning(TAG, "Could not read current glucose: $e")
                 null
-            }
-            if (live != null && live.glucoseInMgDl in 40..400 &&
-                live.datetime in (now - liveMaxAgeMs)..(now + futureToleranceMs) &&
+            })?.takeIf { it.glucoseInMgDl in 40..400 && it.datetime in (now - liveMaxAgeMs)..(now + futureToleranceMs) }
+            var publishedTimestamp: Long? = null
+            if (live != null &&
                 (live.datetime > previousTime || (previousTime > now && live.datetime <= now) ||
                     (state.sensorId.isNotEmpty() && live.sensorId != state.sensorId))
             ) {
@@ -107,16 +112,18 @@ class Eversense365Communicator {
                 }
                 state.e365GlucoseSync = sync
                 saveState(preferences, state)
+                publishedTimestamp = live.datetime
             }
 
-            try {
+            if (syncHistory) try {
                 syncGlucoseLog(gatt, preferences, watchers, state, sync, previousTime, now)
                 syncCalibrationLog(gatt, preferences, state)
             } catch (e: Exception) {
                 EversenseLogger.warning(TAG, "Could not sync transmitter logs: $e")
             }
 
-            handler.post { watchers.forEach { it.onStateChanged(state) } }
+            if (syncHistory || publishedTimestamp != null) handler.post { watchers.forEach { it.onStateChanged(state) } }
+            return publishedTimestamp ?: live?.datetime?.takeIf { it == previousTime }
         }
 
         private fun syncGlucoseLog(
@@ -135,7 +142,7 @@ class Eversense365Communicator {
             if (cursor == range.rangeTo) return
             val initialTime = sync.initialGlucoseDatetime ?: previousTime
             val initialLookback = if (initialTime > 0) {
-                ((now - initialTime).coerceAtLeast(0) / samplingIntervalMs + 2).coerceAtMost(range.rangeTo.toLong())
+                ((now - initialTime).coerceAtLeast(0) / SAMPLING_INTERVAL_MS + 2).coerceAtMost(range.rangeTo.toLong())
             } else (LOG_PAGE_SIZE - 1).toLong()
             val from = maxOf(range.rangeFrom, cursor?.plus(1) ?: (range.rangeTo - initialLookback).toInt())
             val to = minOf(range.rangeTo.toLong(), from.toLong() + LOG_PAGE_SIZE - 1).toInt()

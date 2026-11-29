@@ -119,4 +119,11 @@
     <string name="eversense_cloud_upload_started">Envoi des mesures en attente vers le cloud demandé</string>
     <string name="eversense_cloud_upload_disabled">L’envoi vers le cloud est désactivé</string>
     <string name="eversense_cloud_upload_failed">Échec de l’envoi vers le cloud Eversense — vérifiez les identifiants et la connexion Internet</string>
+    <string name="eversense_alarm_thresholds">Seuils d’alarme du transmetteur</string>
+    <string name="eversense_alarm_threshold_low">Seuil de glucose bas</string>
+    <string name="eversense_alarm_threshold_high">Seuil de glucose élevé</string>
+    <string name="eversense_alarm_high_enabled">Alarme de glucose élevé sur le transmetteur</string>
+    <string name="eversense_alarm_thresholds_read_failed">Impossible de lire les seuils d’alarme.</string>
+    <string name="eversense_alarm_thresholds_saved">Le transmetteur a confirmé les réglages d’alarme.</string>
+    <string name="eversense_alarm_thresholds_write_failed">Impossible de confirmer tous les changements. Vérifiez les valeurs affichées.</string>
 </resources>
