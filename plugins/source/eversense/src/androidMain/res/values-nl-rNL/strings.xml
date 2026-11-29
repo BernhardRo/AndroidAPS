@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="eversense_force_cloud_upload_title">Gegevens nu uploaden</string>
-    <string name="eversense_force_cloud_upload_summary">Direct uploaden naar Eversense DMS afdwingen</string>
-    <string name="eversense_cloud_upload_started">Cloudupload voor wachtende metingen aangevraagd</string>
-    <string name="eversense_cloud_upload_failed">Uploaden naar de Eversense-cloud mislukt — controleer de inloggegevens en internetverbinding</string>
-    <string name="eversense_cloud_upload_disabled">Cloudupload is uitgeschakeld</string>
     <string name="eversense_pair_account_title">Eversense-account</string>
     <string name="eversense_pair_account_hint">AAPS gebruikt je account om de 365 te verbinden en gegevens naar de cloud te uploaden. Inloggegevens worden niet geëxporteerd.</string>
     <string name="eversense_pair_model">Welke Eversense gebruik je?</string>
@@ -20,8 +15,7 @@
     <string name="eversense_sign_in_refused">Eversense heeft de inloggegevens geweigerd. Controleer ze en controleer het gekozen model.</string>
     <string name="eversense_sign_in_no_connection">Eversense is niet bereikbaar. Controleer de internetverbinding.</string>
     <string name="eversense_sign_in_server_error">Eversense gaf een foutmelding. Probeer het later opnieuw.</string>
-    <string name="eversense_sign_in_failed">Eversense heeft de opgeslagen inloggegevens geweigerd. Log opnieuw in via de instellingen.</string>
-    <string name="eversense_sign_in_again">Opnieuw inloggen</string>
+    <string name="eversense_sign_in_failed">Eversense heeft de opgeslagen inloggegevens geweigerd. Tik op de rij voor het Eversense-account om opnieuw in te loggen.</string>
     <string name="eversense_documentation">Documentatie</string>
 
     <string name="eversense_information_last_sync">Nu synchroniseren</string>
@@ -130,12 +124,32 @@
     <string name="eversense_alarm_sensor_sync_confirmed">Sensorsynchronisatie bevestigd</string>
     <string name="eversense_alarm_sensor_stability">Sensorstabiliteit</string>
     <string name="eversense_alarm_unknown">Onbekende zenderfout</string>
-    <string name="eversense_alarm_thresholds">Alarmdrempels van de zender</string>
+    <string name="eversense_alarm_thresholds">Zenderalarmen (trilling)</string>
     <string name="eversense_alarm_threshold_low">Drempel voor lage glucose</string>
     <string name="eversense_alarm_threshold_high">Drempel voor hoge glucose</string>
     <string name="eversense_alarm_high_enabled">Alarm voor hoge glucose op de zender</string>
     <string name="eversense_alarm_thresholds_read_failed">De alarmdrempels konden niet worden uitgelezen.</string>
     <string name="eversense_alarm_thresholds_saved">De zender heeft de alarminstellingen bevestigd.</string>
     <string name="eversense_alarm_thresholds_write_failed">Niet alle wijzigingen zijn bevestigd. Controleer de weergegeven waarden.</string>
-    <string name="eversense_documentation_open">Documentatie openen</string>
+    <string name="description_source_eversense">Stuurprogramma voor Eversense E3 en 365</string>
+    <string name="eversense_transmitter_not_placed">De Eversense-zender detecteert de sensor niet. Controleer de plaatsing.</string>
+    <string name="eversense_sensor_expiry_plan">De Eversense-sensor verloopt over %1$d dagen. Plan de vervanging.</string>
+    <string name="eversense_sensor_expiry_soon">De Eversense-sensor verloopt over %1$d dagen. Vervang de sensor binnenkort.</string>
+    <string name="eversense_sensor_expiry_urgent">De Eversense-sensor verloopt over %1$d dagen. Vervang de sensor onmiddellijk.</string>
+    <string name="eversense_battery_low">Batterij van de Eversense-zender bijna leeg: %1$d%%. Laad de zender op.</string>
+    <string name="eversense_firmware_update">Eversense-firmware: %1$s. Controleer op updates in de officiële Eversense-app.</string>
+    <string name="eversense_not_signed_in_no_cloud">Zonder aanmelding worden metingen niet naar de Eversense-cloud geüpload.</string>
+    <string name="eversense_alarm_transmitter_only">%1$s (alleen zender)</string>
+    <string name="eversense_alarm_thresholds_explanation">Deze grenswaarden regelen alleen de trilling van de zender. De telefoon gebruikt de glucosealarm­instellingen van AAPS.</string>
+    <string name="eversense_alarm_thresholds_values">Laag %1$d · Hoog %2$d</string>
+    <string name="eversense_alarm_thresholds_high_off">Laag %1$d · Hoog %2$d (uit)</string>
+    <string name="eversense_last_cloud_upload">Laatste cloudupload</string>
+    <string name="eversense_upload_off">Cloudupload uitgeschakeld</string>
+    <string name="eversense_upload_offline">Telefoon offline</string>
+    <string name="eversense_upload_unconfirmed">Upload niet bevestigd</string>
+    <string name="source_eversense">Eversense</string>
+    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
+    <string name="eversense_signal_value">%1$s (%2$s)</string>
+    <string name="eversense_upload_time_and_status">%1$s · %2$s</string>
 </resources>

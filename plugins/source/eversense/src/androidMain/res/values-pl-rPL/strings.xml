@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="eversense_force_cloud_upload_title">Wyślij dane teraz</string>
-    <string name="eversense_force_cloud_upload_summary">Wymuś natychmiastowe wysłanie danych do Eversense DMS</string>
-    <string name="eversense_cloud_upload_started">Zażądano wysłania oczekujących odczytów do chmury</string>
-    <string name="eversense_cloud_upload_failed">Nie udało się wysłać danych do chmury Eversense — sprawdź dane logowania i połączenie z internetem</string>
-    <string name="eversense_cloud_upload_disabled">Wysyłanie do chmury jest wyłączone</string>
     <string name="eversense_pair_account_title">Konto Eversense</string>
     <string name="eversense_pair_account_hint">AAPS używa konta do połączenia z 365 i przesyłania danych do chmury. Dane logowania nie są eksportowane.</string>
     <string name="eversense_pair_model">Którego modelu Eversense używasz?</string>
@@ -20,8 +15,7 @@
     <string name="eversense_sign_in_refused">Eversense odrzucił dane logowania. Sprawdź je oraz wybrany model.</string>
     <string name="eversense_sign_in_no_connection">Nie można połączyć się z Eversense. Sprawdź połączenie z Internetem.</string>
     <string name="eversense_sign_in_server_error">Eversense zwrócił błąd. Spróbuj ponownie później.</string>
-    <string name="eversense_sign_in_failed">Eversense odrzucił zapisane dane logowania. Zaloguj się ponownie w ustawieniach.</string>
-    <string name="eversense_sign_in_again">Zaloguj się ponownie</string>
+    <string name="eversense_sign_in_failed">Eversense odrzucił zapisane dane logowania. Dotknij pozycji konta Eversense, aby zalogować się ponownie.</string>
     <string name="eversense_documentation">Dokumentacja</string>
 
     <string name="eversense_information_last_sync">Synchronizuj teraz</string>
@@ -130,12 +124,32 @@
     <string name="eversense_alarm_sensor_sync_confirmed">Potwierdzono synchronizację czujnika</string>
     <string name="eversense_alarm_sensor_stability">Stabilność czujnika</string>
     <string name="eversense_alarm_unknown">Nieznany błąd nadajnika</string>
-    <string name="eversense_alarm_thresholds">Progi alarmowe nadajnika</string>
+    <string name="eversense_alarm_thresholds">Alarmy nadajnika (wibracja)</string>
     <string name="eversense_alarm_threshold_low">Próg niskiego poziomu glukozy</string>
     <string name="eversense_alarm_threshold_high">Próg wysokiego poziomu glukozy</string>
     <string name="eversense_alarm_high_enabled">Alarm wysokiego poziomu glukozy w nadajniku</string>
     <string name="eversense_alarm_thresholds_read_failed">Nie udało się odczytać progów alarmowych.</string>
     <string name="eversense_alarm_thresholds_saved">Nadajnik potwierdził ustawienia alarmów.</string>
     <string name="eversense_alarm_thresholds_write_failed">Nie udało się potwierdzić wszystkich zmian. Sprawdź wyświetlane wartości.</string>
-    <string name="eversense_documentation_open">Otwórz dokumentację</string>
+    <string name="description_source_eversense">Sterownik Eversense E3 i 365</string>
+    <string name="eversense_transmitter_not_placed">Nadajnik Eversense nie wykrywa sensora. Sprawdź jego położenie.</string>
+    <string name="eversense_sensor_expiry_plan">Sensor Eversense wygaśnie za %1$d dni. Zaplanuj jego wymianę.</string>
+    <string name="eversense_sensor_expiry_soon">Sensor Eversense wygaśnie za %1$d dni. Wymień go wkrótce.</string>
+    <string name="eversense_sensor_expiry_urgent">Sensor Eversense wygaśnie za %1$d dni. Wymień go natychmiast.</string>
+    <string name="eversense_battery_low">Niski poziom baterii nadajnika Eversense: %1$d%%. Naładuj nadajnik.</string>
+    <string name="eversense_firmware_update">Oprogramowanie nadajnika Eversense: %1$s. Sprawdź dostępność aktualizacji w oficjalnej aplikacji Eversense.</string>
+    <string name="eversense_not_signed_in_no_cloud">Bez zalogowania odczyty nie są przesyłane do chmury Eversense.</string>
+    <string name="eversense_alarm_transmitter_only">%1$s (tylko nadajnik)</string>
+    <string name="eversense_alarm_thresholds_explanation">Te progi sterują tylko wibracjami nadajnika. Telefon używa ustawień alarmów glikemii w AAPS.</string>
+    <string name="eversense_alarm_thresholds_values">Niski %1$d · Wysoki %2$d</string>
+    <string name="eversense_alarm_thresholds_high_off">Niski %1$d · Wysoki %2$d (wył.)</string>
+    <string name="eversense_last_cloud_upload">Ostatnie przesłanie do chmury</string>
+    <string name="eversense_upload_off">Przesyłanie do chmury wyłączone</string>
+    <string name="eversense_upload_offline">Telefon bez połączenia z internetem</string>
+    <string name="eversense_upload_unconfirmed">Przesłanie niepotwierdzone</string>
+    <string name="source_eversense">Eversense</string>
+    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
+    <string name="eversense_signal_value">%1$s (%2$s)</string>
+    <string name="eversense_upload_time_and_status">%1$s · %2$s</string>
 </resources>

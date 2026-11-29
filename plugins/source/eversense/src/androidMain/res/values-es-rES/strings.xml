@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="eversense_force_cloud_upload_title">Subir datos ahora</string>
-    <string name="eversense_force_cloud_upload_summary">Forzar la subida inmediata de datos a Eversense DMS</string>
-    <string name="eversense_cloud_upload_started">Se ha solicitado la subida de las lecturas pendientes a la nube</string>
-    <string name="eversense_cloud_upload_failed">Error al subir datos a la nube de Eversense — comprueba las credenciales y la conexión a Internet</string>
-    <string name="eversense_cloud_upload_disabled">La subida a la nube está desactivada</string>
     <string name="eversense_pair_account_title">Cuenta de Eversense</string>
     <string name="eversense_pair_account_hint">AAPS usa tu cuenta para conectar el 365 y subir datos a la nube. Las credenciales no se exportan.</string>
     <string name="eversense_pair_model">¿Qué Eversense usas?</string>
@@ -20,8 +15,7 @@
     <string name="eversense_sign_in_refused">Eversense rechazó las credenciales. Compruébalas y revisa el modelo seleccionado.</string>
     <string name="eversense_sign_in_no_connection">No se puede conectar con Eversense. Comprueba la conexión a Internet.</string>
     <string name="eversense_sign_in_server_error">Eversense devolvió un error. Inténtalo más tarde.</string>
-    <string name="eversense_sign_in_failed">Eversense rechazó las credenciales guardadas. Vuelve a iniciar sesión en los ajustes.</string>
-    <string name="eversense_sign_in_again">Volver a iniciar sesión</string>
+    <string name="eversense_sign_in_failed">Eversense ha rechazado el inicio de sesión guardado. Toca la fila de la cuenta de Eversense para volver a iniciar sesión.</string>
     <string name="eversense_documentation">Documentación</string>
 
     <string name="eversense_information_last_sync">Sincronizar ahora</string>
@@ -130,12 +124,32 @@
     <string name="eversense_alarm_sensor_sync_confirmed">Sincronización del sensor confirmada</string>
     <string name="eversense_alarm_sensor_stability">Estabilidad del sensor</string>
     <string name="eversense_alarm_unknown">Error desconocido del transmisor</string>
-    <string name="eversense_alarm_thresholds">Umbrales de alarma del transmisor</string>
+    <string name="eversense_alarm_thresholds">Alarmas del transmisor (vibración)</string>
     <string name="eversense_alarm_threshold_low">Umbral de glucosa baja</string>
     <string name="eversense_alarm_threshold_high">Umbral de glucosa alta</string>
     <string name="eversense_alarm_high_enabled">Alarma de glucosa alta en el transmisor</string>
     <string name="eversense_alarm_thresholds_read_failed">No se pudieron leer los umbrales de alarma.</string>
     <string name="eversense_alarm_thresholds_saved">El transmisor confirmó los ajustes de alarma.</string>
     <string name="eversense_alarm_thresholds_write_failed">No se pudieron confirmar todos los cambios. Revisa los valores mostrados.</string>
-    <string name="eversense_documentation_open">Abrir la documentación</string>
+    <string name="description_source_eversense">Controlador para Eversense E3 y 365</string>
+    <string name="eversense_transmitter_not_placed">El transmisor Eversense no detecta el sensor. Comprueba su colocación.</string>
+    <string name="eversense_sensor_expiry_plan">El sensor Eversense caduca en %1$d días. Planifica su sustitución.</string>
+    <string name="eversense_sensor_expiry_soon">El sensor Eversense caduca en %1$d días. Sustitúyelo pronto.</string>
+    <string name="eversense_sensor_expiry_urgent">El sensor Eversense caduca en %1$d días. Sustitúyelo de inmediato.</string>
+    <string name="eversense_battery_low">Batería baja del transmisor Eversense: %1$d%%. Carga el transmisor.</string>
+    <string name="eversense_firmware_update">Firmware de Eversense: %1$s. Busca actualizaciones en la aplicación oficial de Eversense.</string>
+    <string name="eversense_not_signed_in_no_cloud">Sin iniciar sesión, las lecturas no se suben a la nube de Eversense.</string>
+    <string name="eversense_alarm_transmitter_only">%1$s (solo transmisor)</string>
+    <string name="eversense_alarm_thresholds_explanation">Estos límites solo controlan la vibración del transmisor. El teléfono usa los ajustes de alarma de glucosa de AAPS.</string>
+    <string name="eversense_alarm_thresholds_values">Bajo %1$d · Alto %2$d</string>
+    <string name="eversense_alarm_thresholds_high_off">Bajo %1$d · Alto %2$d (desactivado)</string>
+    <string name="eversense_last_cloud_upload">Última subida a la nube</string>
+    <string name="eversense_upload_off">Subida a la nube desactivada</string>
+    <string name="eversense_upload_offline">Teléfono sin conexión</string>
+    <string name="eversense_upload_unconfirmed">Subida sin confirmar</string>
+    <string name="source_eversense">Eversense</string>
+    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
+    <string name="eversense_signal_value">%1$s (%2$s)</string>
+    <string name="eversense_upload_time_and_status">%1$s · %2$s</string>
 </resources>
