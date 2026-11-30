@@ -24,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -94,16 +95,19 @@ class Emulated365Test {
     @Test fun theFirst365UploadStartsInTheLastSixHoursOfTheGlucoseLog() = run { rig ->
         rig.driver.start()
         advance(10_000)
+        rig.peripheral.notificationFragmentDelay = 300.milliseconds
         val serial = rig.driver.getCurrentState().transmitterSerialNumber
         val cutoff = START - 6.hours.inWholeMilliseconds
         val first = rig.driver.read365UploadPage(serial, LogType.GLUCOSE, null, null, cutoff)
 
         assertEquals(first.lastAvailable - 72, first.glucose.first().recordNumber)
-        assertEquals(20, first.glucose.size)
+        assertEquals(5, first.glucose.size)
+        assertEquals(ConnectionState.READY, rig.driver.connectionState.value)
         assertTrue(first.glucose.all { it.datetime >= cutoff })
 
         val resumed = rig.driver.read365UploadPage(serial, LogType.GLUCOSE, first.lastAvailable - 100, null, null)
         assertEquals(first.lastAvailable - 99, resumed.glucose.first().recordNumber)
+        assertEquals(ConnectionState.READY, rig.driver.connectionState.value)
     }
 
     @Test fun theKeepAliveBringsTheNextReadingWhenThePollingWindowEnds() = run { rig ->
