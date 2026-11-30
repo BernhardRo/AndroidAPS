@@ -16,6 +16,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 /** Reads at most one page at a time. DMS requests never run on the Bluetooth session's executor. */
@@ -83,7 +84,7 @@ internal class Eversense365CloudSync(
         val legacyUnsentAttempt = cursor.initialSince == null && cursor.glucose == null && cursor.calibration == null
         if (!force && !legacyUnsentAttempt && cursor.lastAttempt != 0L && wall - cursor.lastAttempt in 0 until EversenseCloudUploader.HOUR_MS)
             return report(driver.cloudUploadStatus.value.issue)
-        val initialSince = cursor.initialSince ?: (wall - 6 * EversenseCloudUploader.HOUR_MS)
+        val initialSince = cursor.initialSince ?: (wall - 24.hours.inWholeMilliseconds)
         if (cursor.initialSince == null && !persist(cursor.copy(initialSince = initialSince, lastAttempt = if (legacyUnsentAttempt) 0L else cursor.lastAttempt)))
             return report(EversenseCloudUploadStatus.Issue.DISCONNECTED)
 

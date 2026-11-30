@@ -48,7 +48,7 @@ Tap **Transmitter placement** to see the live signal from the sensor. Watch how 
 
 ## Upload readings to Eversense DMS
 
-Turn on **Enable cloud upload** under **Settings → Eversense**. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. AAPS checks once an hour when the phone is online. To upload pending data immediately, tap **Sync now** in the Eversense settings while signed in. The 365 also needs an active Bluetooth connection. Its first upload includes up to six hours of retained readings and calibrations. Later uploads resume from the last records accepted by DMS and can recover retained data from when upload was off.
+Turn on **Enable cloud upload** under **Settings → Eversense**. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. AAPS checks once an hour when the phone is online. To upload pending data immediately, tap **Sync now** in the Eversense settings while signed in. The 365 also needs an active Bluetooth connection. Its first upload includes up to 24 hours of retained readings and calibrations. Later uploads resume from the last records accepted by DMS and can recover retained data from when upload was off.
 
 Check **Last cloud upload** on **Status & Connection** for the latest successful upload and any problem with the current attempt. **Sync now** refreshes transmitter data over Bluetooth.
 

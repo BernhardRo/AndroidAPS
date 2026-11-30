@@ -92,21 +92,22 @@ class Emulated365Test {
         assertEquals("E0123456789ABCDE", state.sensorSerialNumber)
     }
 
-    @Test fun theFirst365UploadStartsInTheLastSixHoursOfTheGlucoseLog() = run { rig ->
+    @Test fun theFirst365UploadStartsInTheLast24HoursOfTheGlucoseLog() = run { rig ->
         rig.driver.start()
         advance(10_000)
         rig.peripheral.notificationFragmentDelay = 300.milliseconds
         val serial = rig.driver.getCurrentState().transmitterSerialNumber
-        val cutoff = START - 6.hours.inWholeMilliseconds
+        val cutoff = START - 24.hours.inWholeMilliseconds
         val first = rig.driver.read365UploadPage(serial, LogType.GLUCOSE, null, null, cutoff)
 
-        assertEquals(first.lastAvailable - 72, first.glucose.first().recordNumber)
+        assertEquals(first.lastAvailable - 288, first.glucose.first().recordNumber)
         assertEquals(5, first.glucose.size)
         assertEquals(ConnectionState.READY, rig.driver.connectionState.value)
         assertTrue(first.glucose.all { it.datetime >= cutoff })
 
-        val resumed = rig.driver.read365UploadPage(serial, LogType.GLUCOSE, first.lastAvailable - 100, null, null)
-        assertEquals(first.lastAvailable - 99, resumed.glucose.first().recordNumber)
+        val lastUploaded = requireNotNull(first.lastRecord)
+        val resumed = rig.driver.read365UploadPage(serial, LogType.GLUCOSE, lastUploaded, null, null)
+        assertEquals(lastUploaded + 1, resumed.glucose.first().recordNumber)
         assertEquals(ConnectionState.READY, rig.driver.connectionState.value)
     }
 

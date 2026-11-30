@@ -34,7 +34,7 @@ class Eversense365CloudSyncTest {
     private val driver: EversenseDriver = mock()
     private var now = 1_800_000_000_000L
 
-    private val initialSince = now - 6 * EversenseCloudUploader.HOUR_MS
+    private val initialSince = now - 24 * EversenseCloudUploader.HOUR_MS
 
     private fun driverReady() {
         whenever(driver.getCurrentState()).thenReturn(state)
