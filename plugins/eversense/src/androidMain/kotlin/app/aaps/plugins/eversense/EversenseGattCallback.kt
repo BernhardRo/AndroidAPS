@@ -128,20 +128,24 @@ class EversenseGattCallback internal constructor(
         scheduledGlucoseRead = scheduled
         val expected = timestamp + Eversense365Communicator.SAMPLING_INTERVAL_MS
         // The transmitter's keep-alive cadence can drift relative to the glucose samples.
-        for (offset in listOf(2_000L, 6_000L)) {
+        for (offset in 2_000L..66_000L step 4_000L) {
             val pollAt = expected + offset
+            val delay = pollAt - System.currentTimeMillis()
+            if (delay < -3_000L) continue
             handler.postDelayed({
                 if (generation == linkGeneration && isConnected() && scheduledGlucoseRead == scheduled) {
                     submitToExecutor(readyOnly = true) {
                         if (generation == linkGeneration && scheduledGlucoseRead == scheduled && !plugin.isPositioningMode &&
                             System.currentTimeMillis() in pollAt..(pollAt + 3_000L)
                         ) {
-                            EversenseLogger.debug(TAG) { "365 scheduled live glucose read (expected timestamp: $expected)" }
                             read365Glucose(syncHistory = false)
+                            EversenseLogger.debug(TAG) {
+                                "365 scheduled live glucose read (expected timestamp: $expected, offset: ${offset / 1_000}s, new sample: ${scheduledGlucoseRead != scheduled})"
+                            }
                         }
                     }
                 }
-            }, (pollAt - System.currentTimeMillis()).coerceAtLeast(0L))
+            }, delay.coerceAtLeast(0L))
         }
     }
 
