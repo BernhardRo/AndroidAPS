@@ -11,7 +11,7 @@ The [AAPS 4.1 screenshots](docs/screenshots/4.1/README.md) show the connected st
 
 ## Status screen and related views
 
-**Manage → CGM → Eversense** opens `EversenseComposeContent`. Its Status tab displays the connection and transmitter rows supplied by `EversenseStatusViewModel`. **Sync now** refreshes the transmitter, and **Transmitter Placement** opens `EversensePlacementScreen`, which shows live signal quality and guidance. **Calibrate transmitter** routes to the shared AAPS calibration form. **Pair transmitter** opens the full pairing wizard, including when a transmitter is already paired. The second tab uses the shared `BgSourceScreen` to show recorded glucose readings and their source.
+**Manage → CGM → Eversense** opens `EversenseComposeContent`. Its Status tab displays the connection and transmitter rows supplied by `EversenseStatusViewModel`. **Sync now** refreshes the transmitter, and **Transmitter Placement** opens `EversensePlacementScreen`, which shows live signal quality and guidance. **Calibrate transmitter** routes to the shared AAPS calibration form. The bottom action grid puts sync and pairing on the left, and placement and calibration on the right. On narrower screens, the shared button layout can move longer buttons to their own rows. **Pair transmitter** opens the full pairing wizard, including when a transmitter is already paired. The second tab uses the shared `BgSourceScreen` to show recorded glucose readings and their source.
 
 The status, placement, pairing, and transmitter alarm text is defined in the Eversense string resources. Eversense also supplies the transmitter-specific calibration notices. Android and iOS use the shared `EversenseStrings` generated from those resources. Common controls and labels in the glucose and calibration views use the AAPS translations.
 
@@ -135,7 +135,7 @@ for a name: E3 names start with `T`, but a test transmitter showed `D313640`. A 
 transmitter is found only in its pairing mode (its button pressed three times). A scan that found nothing says so, and why when
 Bluetooth is off or not allowed, with "Scan again". The driver stores the login outside exported settings, so a new phone pairs again. Selecting a transmitter in the wizard updates the pairing. Opening or leaving the wizard before selecting a transmitter keeps the existing pairing.
 
-**Settings → Eversense** contains the cloud upload switch. The **Eversense account** status row opens a modal sign-in form with the two 365 regions. The full pairing wizard also offers the E3 path and can reuse a stored account. The status tab also shows the transmitter alarm limits and the last cloud upload. A refused login points to the account row.
+**Settings → Eversense** contains the cloud upload switch. The **Eversense account** status row opens a modal sign-in form with USA and Other countries as the account regions. The full pairing wizard also offers the E3 path and can reuse a stored account. The account, transmitter alarms, last upload and documentation use the standard status row spacing. Long labels or values are shortened on the screen. A refused login points to the account row.
 
 - **E3:** links over Bluetooth alone. "Continue without signing in" stores the model E3 with no login; the link opens,
   and the cloud upload stays off until an account is added.
@@ -261,7 +261,7 @@ The status row is refreshed at each full sync. Its editor uses the ready Bluetoo
 
 ## Cloud upload
 
-The plugin checks every hour. The 365 reads its retained glucose and calibration ranges when online and connected.
+The plugin checks every hour. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. The 365 reads its retained glucose and calibration ranges when online and connected.
 Each request takes up to 20 records. The range reported at the start of each pass bounds that pass.
 DMS receives the raw glucose record and the sensor ID from the transmitter. Glucose and calibration streams keep
 separate acknowledged record positions per transmitter. Each position advances only after DMS accepts a page.

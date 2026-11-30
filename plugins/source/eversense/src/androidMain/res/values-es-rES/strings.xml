@@ -150,4 +150,8 @@
     <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
     <string name="eversense_signal_value">%1$s (%2$s)</string>
     <string name="eversense_upload_time_and_status">%1$s · %2$s</string>
+    <string name="eversense_upload_simulated">Simulación</string>
+    <string name="eversense_account_region">Región</string>
+    <string name="eversense_account_region_usa">EE. UU.</string>
+    <string name="eversense_account_region_other">Otros países</string>
 </resources>

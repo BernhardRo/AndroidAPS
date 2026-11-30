@@ -10,9 +10,9 @@ The gear contains **Enable cloud upload**. The account, transmitter alarms, last
 
 ## Sign in to Eversense DMS
 
-Tap **Eversense account** on **Status & Connection** to open the 365 sign-in dialog. Choose **Eversense 365 (USA)** or **Eversense 365 (other countries)**, enter your Eversense username and password, and tap **Sign in**. To set up an E3 account, use the account step under **Pair transmitter**.
+Tap **Eversense account** on **Status & Connection** to sign in. Choose **USA** or **Other countries**, enter your Eversense username and password, and tap **Sign in**. The pairing wizard also offers sign-in and the E3 option to continue without an account.
 
-An E3 can connect without a DMS account. A 365 needs an account and internet access for its initial registration. Tap the same row to view the stored username or sign out. AAPS excludes your credentials from settings exports.
+An E3 can connect without a DMS account. A 365 needs an account and internet access for its initial registration. The account dialog fills in the stored username. To sign out of a saved account, open the account step under **Pair transmitter**. AAPS excludes your credentials from settings exports.
 
 ## Pair your phone with the transmitter
 
@@ -28,7 +28,9 @@ Continue through the account step and select your transmitter in the scan result
 
 The banner reports whether AAPS is connected and points out issues that need attention, such as a refused DMS login. The **Transmitter** and **Sensor** rows show the available hardware serial numbers for the current pairing. The sensor number belongs to the sensor linked to that transmitter. A dash means the serial is unavailable. AAPS currently displays a dash for the E3 transmitter serial, and some E3 firmware cannot supply the sensor serial.
 
-<img src="docs/screenshots/4.1/status-365.png" width="360" alt="Connected Eversense 365 status with serial numbers, battery, sensor dates and calibration phase">
+On screens with room for two columns, **Sync now** and **Pair transmitter** are on the left. **Transmitter Placement** and **Calibrate transmitter** are on the right.
+
+<img src="docs/screenshots/4.1/status-365.png" width="360" alt="Connected Eversense 365 status with compact rows for the transmitter, sensor, account and cloud upload">
 
 Use **Last sync** to see when AAPS refreshed the status. Other rows show the transmitter battery, placement signal, sensor dates, calibration phase and timing, and firmware. If a 365 reports an active alarm, the **Alarm** row shows its reason. The row disappears after an update in which the transmitter stops reporting that alarm.
 
@@ -46,7 +48,7 @@ Tap **Transmitter placement** to see the live signal from the sensor. Watch how 
 
 ## Upload readings to Eversense DMS
 
-Turn on **Enable cloud upload** under **Settings → Eversense**. AAPS checks once an hour when the phone is online. The 365 also needs an active Bluetooth connection. On the next hourly check, AAPS can recover readings and calibrations still in the transmitter history, including records from when upload was off.
+Turn on **Enable cloud upload** under **Settings → Eversense**. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. AAPS checks once an hour when the phone is online. The 365 also needs an active Bluetooth connection. On the next hourly check, AAPS can recover readings and calibrations still in the transmitter history, including records from when upload was off.
 
 Check **Last cloud upload** on **Status & Connection** for the latest successful upload and any problem with the current attempt. **Sync now** refreshes transmitter data over Bluetooth.
 
