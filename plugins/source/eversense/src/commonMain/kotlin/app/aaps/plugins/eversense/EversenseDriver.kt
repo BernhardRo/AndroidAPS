@@ -23,9 +23,10 @@ import app.aaps.plugins.eversense.exceptions.EversenseLinkUnavailableException
 import app.aaps.plugins.eversense.exceptions.EversenseWriteException
 import app.aaps.plugins.eversense.models.EversenseSecureState
 import app.aaps.plugins.eversense.models.EversenseState
-import app.aaps.plugins.eversense.packets.Eversense365Communicator
 import app.aaps.plugins.eversense.cloud.Eversense365UploadPage
 import app.aaps.plugins.eversense.cloud.EversenseCloudUploadStatus
+import app.aaps.plugins.eversense.cloud.EversenseCloudUploadSummary
+import app.aaps.plugins.eversense.packets.Eversense365Communicator
 import app.aaps.plugins.eversense.packets.e365.LogType
 import app.aaps.plugins.eversense.packets.EversenseE3Communicator
 import app.aaps.plugins.eversense.packets.GlucoseAlarmThresholds
@@ -60,8 +61,10 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -165,6 +168,12 @@ class EversenseDriver internal constructor(
     fun hasInternet(): Boolean = internet.isAvailable()
 
     internal val cloudUploadStatus = MutableStateFlow(EversenseCloudUploadStatus())
+    private val _cloudUploadSummaries = MutableSharedFlow<EversenseCloudUploadSummary>(extraBufferCapacity = 1)
+    internal val cloudUploadSummaries = _cloudUploadSummaries.asSharedFlow()
+
+    internal suspend fun reportCloudUploadSummary(summary: EversenseCloudUploadSummary) {
+        _cloudUploadSummaries.emit(summary)
+    }
 
     internal suspend fun read365UploadPage(
         serial: String,

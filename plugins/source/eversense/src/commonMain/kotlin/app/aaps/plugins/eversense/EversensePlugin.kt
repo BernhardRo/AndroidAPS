@@ -39,6 +39,7 @@ import app.aaps.plugins.eversense.alerts.EversenseAlertKind
 import app.aaps.plugins.eversense.callbacks.EversenseWatcher
 import app.aaps.plugins.eversense.cloud.Eversense365CloudSync
 import app.aaps.plugins.eversense.cloud.EversenseCloudUploadStatus
+import app.aaps.plugins.eversense.cloud.EversenseCloudUploadSummary
 import app.aaps.plugins.eversense.cloud.EversenseCloudUploader
 import app.aaps.plugins.eversense.di.EversenseCentral
 import app.aaps.plugins.eversense.enums.CalibrationReadiness
@@ -688,6 +689,15 @@ class EversensePlugin(
         val deviceEvents = EversenseHttpE3Util.putDeviceEvents(
             aapsLogger, prefs, readings, txId, alerts = state.activeAlarms)
         aapsLogger.info(LTag.BGSOURCE, "Eversense batch upload (E3 device events): success=$deviceEvents")
+        if (deviceEvents) {
+            eversense.reportCloudUploadSummary(
+                EversenseCloudUploadSummary(
+                    glucoseCount = readings.size,
+                    calibrationCount = 0,
+                    alertCount = state.activeAlarms.count { it.code.dmsCode != 255 }
+                )
+            )
+        }
         if (deviceEvents && cloudUploadEnabled()) {
             DmsHttpClient.putAppValues(
                 aapsLogger,

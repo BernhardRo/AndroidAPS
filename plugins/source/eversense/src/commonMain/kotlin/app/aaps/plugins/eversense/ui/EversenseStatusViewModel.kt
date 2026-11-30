@@ -7,6 +7,8 @@ import app.aaps.core.interfaces.alerts.DosingEffect
 import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.configuration.ExternalOptions
 import app.aaps.core.interfaces.resources.TextResolver
+import app.aaps.core.interfaces.rx.bus.RxBus
+import app.aaps.core.interfaces.rx.events.EventShowSnackbar
 import app.aaps.core.interfaces.source.CgmAttention
 import app.aaps.core.interfaces.source.SensorLifetime
 import app.aaps.core.interfaces.utils.DateUtil
@@ -53,7 +55,8 @@ class EversenseStatusViewModel(
     val rh: TextResolver,
     private val dateUtil: DateUtil,
     private val preferences: Preferences,
-    config: Config
+    config: Config,
+    private val rxBus: RxBus
 ) : ViewModel(), EversenseWatcher {
 
     data class UiState(
@@ -85,6 +88,22 @@ class EversenseStatusViewModel(
             preferences.observe(EversenseBooleanKey.EversenseCloudUploadEnabled)
         )
             .onEach { refresh() }
+            .launchIn(viewModelScope)
+        eversense.cloudUploadSummaries
+            .onEach { summary ->
+                rxBus.send(
+                    EventShowSnackbar(
+                        rh.gs(
+                            EversenseStrings.eversense_cloud_upload_summary,
+                            summary.glucoseCount,
+                            summary.calibrationCount,
+                            summary.alertCount
+                        ),
+                        EventShowSnackbar.Type.Success,
+                        key = "eversense-cloud-upload"
+                    )
+                )
+            }
             .launchIn(viewModelScope)
     }
 

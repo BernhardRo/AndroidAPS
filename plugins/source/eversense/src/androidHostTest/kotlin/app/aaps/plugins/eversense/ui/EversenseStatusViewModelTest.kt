@@ -2,6 +2,8 @@ package app.aaps.plugins.eversense.ui
 
 import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.configuration.ExternalOptions
+import app.aaps.core.interfaces.rx.bus.RxBus
+import app.aaps.core.interfaces.rx.events.EventShowSnackbar
 import app.aaps.core.interfaces.source.CgmAttention
 import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.keys.interfaces.Preferences
@@ -11,6 +13,7 @@ import app.aaps.plugins.eversense.EversenseDriver
 import app.aaps.plugins.eversense.EversenseDriver.ConnectionState
 import app.aaps.plugins.eversense.NameTextResolver
 import app.aaps.plugins.eversense.cloud.EversenseCloudUploadStatus
+import app.aaps.plugins.eversense.cloud.EversenseCloudUploadSummary
 import app.aaps.plugins.eversense.enums.CalibrationPhase
 import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
@@ -22,6 +25,7 @@ import app.aaps.plugins.eversense.pairing.EversensePairing
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -31,6 +35,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
@@ -42,11 +47,13 @@ class EversenseStatusViewModelTest {
 
     private val connection = MutableStateFlow(ConnectionState.DISCONNECTED)
     private val cloudStatus = MutableStateFlow(EversenseCloudUploadStatus())
+    private val cloudUploadSummaries = MutableSharedFlow<EversenseCloudUploadSummary>(extraBufferCapacity = 1)
     private var state = EversenseState()
     private var now = 0L
     private val driver: EversenseDriver = mock<EversenseDriver>().also {
         whenever(it.connectionState).thenReturn(connection)
         whenever(it.cloudUploadStatus).thenReturn(cloudStatus)
+        whenever(it.cloudUploadSummaries).thenReturn(cloudUploadSummaries)
         whenever(it.getCurrentState()).thenAnswer { state }
         whenever(it.isConnected()).thenAnswer { connection.value == ConnectionState.READY }
         whenever(it.transmitterIs365()).thenReturn(true)
@@ -69,6 +76,7 @@ class EversenseStatusViewModelTest {
         whenever(it.observe(EversenseBooleanKey.EversenseCloudUploadEnabled)).thenReturn(uploadEnabled)
     }
     private val config = mock<Config>()
+    private val rxBus: RxBus = mock()
     private val dateUtil: DateUtil = mock<DateUtil>().also {
         whenever(it.dateAndTimeString(any())).thenAnswer { call -> "time ${call.getArgument<Long>(0)}" }
         whenever(it.dateString(any())).thenAnswer { call -> "day ${call.getArgument<Long>(0)}" }
@@ -78,7 +86,7 @@ class EversenseStatusViewModelTest {
     @BeforeEach fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @AfterEach fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = EversenseStatusViewModel(driver, pairing, NameTextResolver(), dateUtil, preferences, config)
+    private fun viewModel() = EversenseStatusViewModel(driver, pairing, NameTextResolver(), dateUtil, preferences, config, rxBus)
     private fun EversenseStatusViewModel.rows(): List<String> = uiState.value.rows.map { "${it.label}=${it.value}" }
     private fun EversenseStatusViewModel.row(label: String): PumpInfoRow = uiState.value.rows.single { it.label == label }
 
@@ -115,6 +123,20 @@ class EversenseStatusViewModelTest {
         whenever(config.isEnabled(ExternalOptions.EMULATE_EVERSENSE)).thenReturn(true)
         account.value = EversenseAccount("user@example.test", EversenseModel.E365_OTHER)
         assertThat(viewModel().uiState.value.lastCloudUpload).isEqualTo("eversense_upload_simulated")
+    }
+
+    @Test fun successfulCloudUploadShowsTheSentCountsInASnackbar() {
+        viewModel()
+
+        cloudUploadSummaries.tryEmit(EversenseCloudUploadSummary(12, 1, 5))
+
+        verify(rxBus).send(
+            EventShowSnackbar(
+                "eversense_cloud_upload_summary(12,1,5)",
+                EventShowSnackbar.Type.Success,
+                "eversense-cloud-upload"
+            )
+        )
     }
 
     /** Before the first sync the stored values are defaults, not what the transmitter said: they show as a dash. */

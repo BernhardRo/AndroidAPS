@@ -11,6 +11,12 @@ internal data class Eversense365UploadPage(
     val calibrations: List<CalibrationHistoryItem> = emptyList()
 )
 
+internal data class EversenseCloudUploadSummary(
+    val glucoseCount: Int,
+    val calibrationCount: Int,
+    val alertCount: Int
+)
+
 @Serializable
 internal data class Eversense365UploadCursor(
     val glucose: Int? = null,
