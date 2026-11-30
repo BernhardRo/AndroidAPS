@@ -206,6 +206,7 @@
     <string name="eversense_alarm_thresholds_values" comment="%1$d=low threshold in mg/dL; %2$d=high threshold in mg/dL">Low %1$d · High %2$d</string>
     <string name="eversense_alarm_thresholds_high_off" comment="%1$d=low threshold in mg/dL; %2$d=high threshold in mg/dL">Low %1$d · High %2$d (off)</string>
     <string name="eversense_last_cloud_upload">Last cloud upload</string>
+    <string name="eversense_cloud_upload_summary" comment="%1$d=BG readings sent, %2$d=calibrations sent, %3$d=active alerts supported by DMS. Example: DMS upload: BG 12, calibrations 1, active alerts 5.">DMS upload: BG %1$d, calibrations %2$d, active alerts %3$d.</string>
     <string name="eversense_upload_off">Cloud upload disabled</string>
     <string name="eversense_upload_offline">Phone offline</string>
     <string name="eversense_upload_unconfirmed">Upload not confirmed</string>

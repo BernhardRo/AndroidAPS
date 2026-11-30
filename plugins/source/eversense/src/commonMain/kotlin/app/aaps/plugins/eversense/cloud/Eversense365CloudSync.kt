@@ -33,7 +33,9 @@ internal class Eversense365CloudSync(
             ).success
         ) false
         else if (!enabled() || !driver.hasInternet()) false
-        else EversenseHttp365Util.putDeviceEvents(logger, store, page.glucose, state.transmitterSerialNumber, page.calibrations).success
+        else EversenseHttp365Util.putDeviceEvents(
+            logger, store, page.glucose, state.transmitterSerialNumber, page.calibrations, state.activeAlarms
+        ).success
     },
     private val publishMetadata: suspend (EversenseStore, EversenseState) -> Unit = { store, state ->
         if (state.recentGlucoseValue > 0 && state.recentGlucoseDatetime > 0) {
@@ -97,6 +99,9 @@ internal class Eversense365CloudSync(
         try {
             var attempted = false
             var sent = false
+            var uploadedGlucose = 0
+            var uploadedCalibrations = 0
+            var uploadedAlerts = 0
             val completed = withTimeout(45.minutes) {
                 for (type in listOf(LogType.GLUCOSE, LogType.CALIBRATIONS)) {
                     var limit: Int? = null
@@ -122,6 +127,9 @@ internal class Eversense365CloudSync(
                                 attempted = true
                             }
                             if (!uploadPage(store, state, page)) return@withTimeout EversenseCloudUploadStatus.Issue.REJECTED
+                            uploadedGlucose += page.glucose.size
+                            uploadedCalibrations += page.calibrations.size
+                            uploadedAlerts = state.activeAlarms.count { it.code.dmsCode != 255 }
                             val saved = if (type == LogType.GLUCOSE) cursor.copy(glucose = end, lastSuccess = now())
                             else cursor.copy(calibration = end, lastSuccess = now())
                             if (!persist(saved)) return@withTimeout EversenseCloudUploadStatus.Issue.DISCONNECTED
@@ -136,6 +144,9 @@ internal class Eversense365CloudSync(
                 null
             }
             report(completed)
+            if (completed == null && (uploadedGlucose > 0 || uploadedCalibrations > 0)) {
+                driver.reportCloudUploadSummary(EversenseCloudUploadSummary(uploadedGlucose, uploadedCalibrations, uploadedAlerts))
+            }
         } catch (e: EversenseLinkUnavailableException) {
             logger.warn(LTag.BGSOURCE, "Eversense 365 DMS sync interrupted during transmitter log read: ${e.message}")
             report(EversenseCloudUploadStatus.Issue.DISCONNECTED)

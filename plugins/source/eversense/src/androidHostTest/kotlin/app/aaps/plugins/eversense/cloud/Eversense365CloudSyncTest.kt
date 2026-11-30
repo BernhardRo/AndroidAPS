@@ -3,8 +3,10 @@ package app.aaps.plugins.eversense.cloud
 import app.aaps.plugins.eversense.EversenseDriver
 import app.aaps.plugins.eversense.MemoryStore
 import app.aaps.plugins.eversense.enums.CalibrationFlag
+import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.exceptions.EversenseLinkUnavailableException
+import app.aaps.plugins.eversense.models.ActiveAlarm
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.packets.e365.CalibrationHistoryItem
@@ -146,6 +148,33 @@ class Eversense365CloudSyncTest {
 
         assertEquals(listOf(42, 43), uploads)
         assertEquals(43, cursor()?.glucose)
+    }
+
+    @Test fun successfulSyncReportsUploadedGlucoseCalibrationsAndSupportedAlarms() = runTest {
+        driverReady()
+        state.activeAlarms = listOf(
+            ActiveAlarm(EversenseAlarm.LOW_GLUCOSE, EversenseAlarm.LOW_GLUCOSE.code, 0, 0),
+            ActiveAlarm(EversenseAlarm.SENSOR_AWOL, EversenseAlarm.SENSOR_AWOL.code, 0, 0)
+        )
+        val glucosePage = page(42).copy(
+            glucose = listOf(
+                page(42).glucose.single(),
+                page(42).glucose.single().copy(datetime = now + 1, recordNumber = 42)
+            )
+        )
+        val calibration = CalibrationHistoryItem(now, 110, CalibrationFlag.ACTUALLY_USED_FOR_CALIBRATION, 12)
+        whenever(driver.read365UploadPage("365001", LogType.GLUCOSE, null, null, initialSince)).thenReturn(glucosePage)
+        whenever(driver.read365UploadPage("365001", LogType.CALIBRATIONS, null, null, initialSince))
+            .thenReturn(Eversense365UploadPage(12, 12, calibrations = listOf(calibration)))
+        val sync = Eversense365CloudSync(
+            driver, AAPSLoggerTest(), { true }, { now }, "test",
+            uploadPage = { _, _, _ -> true },
+            publishMetadata = { _, _ -> }
+        )
+
+        sync.syncHour()
+
+        verify(driver).reportCloudUploadSummary(EversenseCloudUploadSummary(2, 1, 1))
     }
 
     @Test fun aBluetoothTimeoutBeforeSendingDoesNotConsumeTheUploadAttempt() = runTest {
