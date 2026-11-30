@@ -154,4 +154,6 @@
     <string name="eversense_account_region">Regio</string>
     <string name="eversense_account_region_usa">Verenigde Staten</string>
     <string name="eversense_account_region_other">Overige landen</string>
+    <string name="eversense_force_cloud_upload_title">Nu synchroniseren</string>
+    <string name="eversense_force_cloud_upload_summary">Wachtende gegevens naar Eversense DMS sturen</string>
 </resources>

@@ -87,6 +87,32 @@ class Eversense365CloudSyncTest {
         assertNull(status.value.issue)
     }
 
+    @Test fun manualSyncResumesThe365CursorWithinTheHour() = runTest {
+        driverReady()
+        whenever(driver.read365UploadPage("365001", LogType.GLUCOSE, null, null)).thenReturn(page(42))
+        whenever(driver.read365UploadPage("365001", LogType.GLUCOSE, 42, null))
+            .thenReturn(page(43).copy(lastAvailable = 43))
+        whenever(driver.read365UploadPage("365001", LogType.CALIBRATIONS, null, null))
+            .thenReturn(Eversense365UploadPage(0))
+        val uploads = mutableListOf<Int?>()
+        val sync = Eversense365CloudSync(
+            driver, AAPSLoggerTest(), { true }, { now }, "test",
+            uploadPage = { _, _, page ->
+                uploads.add(page.lastRecord)
+                true
+            },
+            publishMetadata = { _, _ -> }
+        )
+        sync.syncHour()
+        sync.syncHour()
+        assertEquals(listOf(42), uploads)
+
+        sync.syncHour(force = true)
+
+        assertEquals(listOf(42, 43), uploads)
+        assertEquals(43, cursor()?.glucose)
+    }
+
     @Test fun offlineOrDisconnectedDoesNotReadTheTransmitterLog() = runTest {
         driverReady()
         val sync = Eversense365CloudSync(

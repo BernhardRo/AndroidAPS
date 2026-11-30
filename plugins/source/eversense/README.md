@@ -6,7 +6,7 @@ Use the Eversense plugin to read glucose from an E3 or 365 transmitter over Blue
 
 Select **Eversense** as your CGM source in the AAPS Config Builder. Open the plugin through **Manage → CGM → Eversense** to see **Status & Connection** and **Glucose**. The gear in the upper right opens the same Eversense settings as **Settings → Eversense**.
 
-The gear contains **Enable cloud upload**. The account, transmitter alarms, last upload and documentation are on **Status & Connection**.
+The gear contains **Enable cloud upload** and **Sync now** for Eversense DMS. The account, transmitter alarms, last upload and documentation are on **Status & Connection**.
 
 ## Sign in to Eversense DMS
 
@@ -48,7 +48,7 @@ Tap **Transmitter placement** to see the live signal from the sensor. Watch how 
 
 ## Upload readings to Eversense DMS
 
-Turn on **Enable cloud upload** under **Settings → Eversense**. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. AAPS checks once an hour when the phone is online. The 365 also needs an active Bluetooth connection. On the next hourly check, AAPS can recover readings and calibrations still in the transmitter history, including records from when upload was off.
+Turn on **Enable cloud upload** under **Settings → Eversense**. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. AAPS checks once an hour when the phone is online. To upload pending data immediately, tap **Sync now** in the Eversense settings while signed in. The 365 also needs an active Bluetooth connection. On the next hourly check, AAPS can recover readings and calibrations still in the transmitter history, including records from when upload was off.
 
 Check **Last cloud upload** on **Status & Connection** for the latest successful upload and any problem with the current attempt. **Sync now** refreshes transmitter data over Bluetooth.
 

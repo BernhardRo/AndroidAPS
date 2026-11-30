@@ -220,4 +220,6 @@
     <string name="eversense_account_region">Region</string>
     <string name="eversense_account_region_usa">USA</string>
     <string name="eversense_account_region_other">Other countries</string>
+    <string name="eversense_force_cloud_upload_title">Sync now</string>
+    <string name="eversense_force_cloud_upload_summary">Upload pending data to Eversense DMS</string>
 </resources>

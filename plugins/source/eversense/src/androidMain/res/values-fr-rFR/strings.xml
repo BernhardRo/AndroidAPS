@@ -154,4 +154,6 @@
     <string name="eversense_account_region">Région</string>
     <string name="eversense_account_region_usa">États-Unis</string>
     <string name="eversense_account_region_other">Autres pays</string>
+    <string name="eversense_force_cloud_upload_title">Synchroniser maintenant</string>
+    <string name="eversense_force_cloud_upload_summary">Envoyer les données en attente à Eversense DMS</string>
 </resources>

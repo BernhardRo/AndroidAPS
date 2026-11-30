@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.minutes
@@ -44,7 +45,18 @@ internal class Eversense365CloudSync(
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun syncHour() {
+    private val syncMutex = Mutex()
+
+    suspend fun syncHour(force: Boolean = false) {
+        if (!syncMutex.tryLock()) return
+        try {
+            sync(force)
+        } finally {
+            syncMutex.unlock()
+        }
+    }
+
+    private suspend fun sync(force: Boolean) {
         val state = driver.getCurrentState()
         val serial = state.transmitterSerialNumber
         val store = driver.cloudStore()
@@ -66,7 +78,7 @@ internal class Eversense365CloudSync(
         if (!driver.hasInternet()) return report(EversenseCloudUploadStatus.Issue.OFFLINE)
         if (store == null || serial.isBlank() || !driver.isConnected()) return report(EversenseCloudUploadStatus.Issue.DISCONNECTED)
         val wall = now()
-        if (cursor.lastAttempt != 0L && wall - cursor.lastAttempt in 0 until EversenseCloudUploader.HOUR_MS) return report()
+        if (!force && cursor.lastAttempt != 0L && wall - cursor.lastAttempt in 0 until EversenseCloudUploader.HOUR_MS) return report()
         if (!persist(cursor.copy(lastAttempt = wall))) return
 
         try {
