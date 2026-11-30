@@ -186,6 +186,9 @@ The placement activity clamps the displayed percentage to 0–100%. Its initial 
 
 The dedicated settings page reads the current alarm values and target-dependent limits over the ready BLE session. E3 uses the flash registers. The 365 uses the patient information response. Before saving, AAPS verifies that the edited snapshot still matches the connected transmitter, writes each changed setting, and reads the current values back. Other transmitter alarm settings use their existing paths.
 
+Transmitter glucose alarms no longer create local therapy events or markers in the overview.
+The database can still read the historical event types from earlier builds.
+
 ## Cloud delivery and offline behavior
 
 EversenseCloudUploader owns an optional persistent queue, independent of BLE connection control. Enqueue follows successful local persistence.

@@ -65,6 +65,7 @@ data class TherapyEvent(
         FINGER_STICK_BG_VALUE,
         EXERCISE,
         ANNOUNCEMENT,
+        // Legacy Eversense alarm types retained for stored therapy events.
         PREDICTED_LOW,
         PREDICTED_HIGH,
         LOW_GLUCOSE,

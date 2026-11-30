@@ -3,6 +3,7 @@ package app.aaps.database.persistence.converters
 import app.aaps.core.data.model.GlucoseUnit
 import app.aaps.core.data.model.IDs
 import app.aaps.core.data.model.TE
+import app.aaps.database.Converters
 import app.aaps.database.entities.TherapyEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -106,6 +107,18 @@ internal class TherapyEventExtensionTest {
         // representative explicit mapping
         assertEquals(TherapyEvent.Type.CANNULA_CHANGE, TE.Type.CANNULA_CHANGE.toDb())
         assertEquals(TE.Type.NONE, TherapyEvent.Type.NONE.fromDb())
+    }
+
+    @Test
+    fun `stored Eversense alarm types remain readable after upgrading`() {
+        val converters = Converters()
+        for (storedType in listOf("PREDICTED_LOW", "PREDICTED_HIGH", "LOW_GLUCOSE", "HIGH_GLUCOSE")) {
+            val dbType = requireNotNull(converters.toTherapyEventType(storedType))
+            val event = template().toDb().copy(type = dbType).fromDb()
+            assertEquals(storedType, event.type.name)
+            assertFalse(event.type.nsNative)
+            assertEquals(storedType, converters.fromTherapyEventType(event.type.toDb()))
+        }
     }
 
     @Test
