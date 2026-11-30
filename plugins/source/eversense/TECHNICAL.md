@@ -265,7 +265,8 @@ The plugin checks every hour. **Sync now** in the Eversense settings bypasses th
 
 On Android, Eversense checks the active network's internet capability at the time of the request. This also covers VPNs and avoids using an old Wi-Fi or mobile status from a connectivity broadcast. DMS requests still determine whether the server can be reached. If a scheduled 365 check finds the phone offline or the Bluetooth link unavailable, the plugin checks again in a minute. The 365 reserves the hourly attempt immediately before its first DMS request, so a Bluetooth timeout before sending leaves the next attempt eligible.
 Each DMS history read takes up to five records so a fragmented Bluetooth response can finish within the packet timeout. The range reported at the start of each pass bounds that pass.
-DMS receives the raw glucose record and the sensor ID from the transmitter. Glucose and calibration streams keep
+DMS receives the raw glucose record through `PostEssentialLogs`. For `PutDeviceEvents`, the 365 sends the first eight
+sensor ID bytes in reverse order in the glucose records and in transmitter order in the alert header. Glucose and calibration streams keep
 separate acknowledged record positions per transmitter. Each position advances only after DMS accepts a page.
 A failed request leaves the page eligible for the next hour. No 365 payload queue or sent-reading history is stored.
 
