@@ -262,6 +262,8 @@ The status row is refreshed at each full sync. Its editor uses the ready Bluetoo
 ## Cloud upload
 
 The plugin checks every hour. **Sync now** in the Eversense settings bypasses the hourly throttle and uses the same E3 queue or 365 cursor as the scheduled upload. A sync already in progress also covers manual requests. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. The 365 reads its retained glucose and calibration ranges when online and connected.
+
+On Android, Eversense checks the active network's internet capability at the time of the request. This also covers VPNs and avoids using an old Wi-Fi or mobile status from a connectivity broadcast. DMS requests still determine whether the server can be reached. If a scheduled 365 check finds the phone offline or the transmitter still connecting, the plugin checks again in a minute. A check that stops before reading the history does not consume the hourly upload attempt.
 Each request takes up to 20 records. The range reported at the start of each pass bounds that pass.
 DMS receives the raw glucose record and the sensor ID from the transmitter. Glucose and calibration streams keep
 separate acknowledged record positions per transmitter. Each position advances only after DMS accepts a page.

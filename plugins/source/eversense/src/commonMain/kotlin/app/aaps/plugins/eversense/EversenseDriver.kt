@@ -162,7 +162,7 @@ class EversenseDriver internal constructor(
         if (security.value == null && secureState().model.isEmpty()) null
         else if (transmitterIs365()) LIFETIME_365_DAYS else LIFETIME_E3_DAYS
 
-    fun hasInternet(): Boolean = receiverStatusStore.isConnected
+    fun hasInternet(): Boolean = receiverStatusStore.hasInternet
 
     internal val cloudUploadStatus = MutableStateFlow(EversenseCloudUploadStatus())
 
