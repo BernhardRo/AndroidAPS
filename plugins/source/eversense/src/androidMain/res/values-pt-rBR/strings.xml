@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Pareado com %1$s. As leituras chegarão em breve.</string>
     <string name="eversense_not_paired">Nenhum transmissor pareado.</string>
     <string name="eversense_not_paired_forget_bond">Nenhum transmissor pareado. Antes de parear %1$s novamente, remova-o nas configurações de Bluetooth do celular.</string>
-    <string name="eversense_unpair">Desparear</string>
-    <string name="eversense_unpair_confirm">Esquecer o transmissor %1$s? A conta fica salva, permitindo parear um substituto sem entrar de novo.</string>
     <string name="eversense_alarm_transmitter_error">Erro do transmissor</string>
     <string name="eversense_alarm_sensor_replacement">Substituição do sensor</string>
     <string name="eversense_alarm_battery_empty">Bateria descarregada</string>

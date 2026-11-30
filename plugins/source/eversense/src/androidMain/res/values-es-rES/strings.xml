@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Emparejado con %1$s. Pronto llegarán lecturas.</string>
     <string name="eversense_not_paired">No hay ningún transmisor emparejado.</string>
     <string name="eversense_not_paired_forget_bond">No hay ningún transmisor emparejado. Antes de emparejar %1$s otra vez, elimínalo de los ajustes de Bluetooth del teléfono.</string>
-    <string name="eversense_unpair">Desemparejar</string>
-    <string name="eversense_unpair_confirm">¿Olvidar el transmisor %1$s? La sesión se conserva para emparejar un transmisor de sustitución sin volver a iniciar sesión.</string>
     <string name="eversense_alarm_transmitter_error">Error del transmisor</string>
     <string name="eversense_alarm_sensor_replacement">Sustitución del sensor</string>
     <string name="eversense_alarm_battery_empty">Batería agotada</string>

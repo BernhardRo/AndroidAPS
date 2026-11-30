@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Gekoppeld met %1$s. Metingen volgen.</string>
     <string name="eversense_not_paired">Geen zender gekoppeld.</string>
     <string name="eversense_not_paired_forget_bond">Geen zender gekoppeld. Verwijder %1$s eerst uit de Bluetooth-instellingen van de telefoon voordat je hem opnieuw koppelt.</string>
-    <string name="eversense_unpair">Ontkoppelen</string>
-    <string name="eversense_unpair_confirm">Zender %1$s vergeten? Het account blijft bewaard, zodat je een vervangende zender kunt koppelen zonder opnieuw in te loggen.</string>
     <string name="eversense_alarm_transmitter_error">Zenderfout</string>
     <string name="eversense_alarm_sensor_replacement">Sensor vervangen</string>
     <string name="eversense_alarm_battery_empty">Batterij leeg</string>

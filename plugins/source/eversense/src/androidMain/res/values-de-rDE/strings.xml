@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Mit %1$s gekoppelt. Messwerte folgen.</string>
     <string name="eversense_not_paired">Kein Transmitter gekoppelt.</string>
     <string name="eversense_not_paired_forget_bond">Kein Transmitter gekoppelt. Entferne %1$s in den Bluetooth-Einstellungen des Smartphones, bevor du ihn erneut koppelst.</string>
-    <string name="eversense_unpair">Kopplung aufheben</string>
-    <string name="eversense_unpair_confirm">Transmitter %1$s entfernen? Das Konto bleibt gespeichert. Ein Ersatztransmitter lässt sich ohne erneute Anmeldung koppeln.</string>
     <string name="eversense_alarm_transmitter_error">Transmitterfehler</string>
     <string name="eversense_alarm_sensor_replacement">Sensorwechsel</string>
     <string name="eversense_alarm_battery_empty">Akku leer</string>

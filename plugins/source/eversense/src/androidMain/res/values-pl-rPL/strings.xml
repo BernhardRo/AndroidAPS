@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Sparowano z %1$s. Wkrótce pojawią się odczyty.</string>
     <string name="eversense_not_paired">Nie sparowano nadajnika.</string>
     <string name="eversense_not_paired_forget_bond">Nie sparowano nadajnika. Przed ponownym sparowaniem %1$s usuń go z ustawień Bluetooth telefonu.</string>
-    <string name="eversense_unpair">Rozparuj</string>
-    <string name="eversense_unpair_confirm">Usunąć nadajnik %1$s? Konto pozostanie zapisane, aby można było sparować nowy nadajnik bez ponownego logowania.</string>
     <string name="eversense_alarm_transmitter_error">Błąd nadajnika</string>
     <string name="eversense_alarm_sensor_replacement">Wymiana czujnika</string>
     <string name="eversense_alarm_battery_empty">Rozładowana bateria</string>

@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Associato a %1$s. Seguiranno le letture.</string>
     <string name="eversense_not_paired">Nessun trasmettitore associato.</string>
     <string name="eversense_not_paired_forget_bond">Nessun trasmettitore associato. Prima di associare di nuovo %1$s, rimuovilo dalle impostazioni Bluetooth del telefono.</string>
-    <string name="eversense_unpair">Dissocia</string>
-    <string name="eversense_unpair_confirm">Dimenticare il trasmettitore %1$s? L’account resta memorizzato per associare un sostituto senza accedere di nuovo.</string>
     <string name="eversense_alarm_transmitter_error">Errore del trasmettitore</string>
     <string name="eversense_alarm_sensor_replacement">Sostituzione del sensore</string>
     <string name="eversense_alarm_battery_empty">Batteria scarica</string>

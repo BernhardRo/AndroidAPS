@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Associé à %1$s. Les mesures vont suivre.</string>
     <string name="eversense_not_paired">Aucun transmetteur associé.</string>
     <string name="eversense_not_paired_forget_bond">Aucun transmetteur associé. Avant d’associer à nouveau %1$s, oubliez-le dans les paramètres Bluetooth du téléphone.</string>
-    <string name="eversense_unpair">Dissocier</string>
-    <string name="eversense_unpair_confirm">Oublier le transmetteur %1$s ? Le compte est conservé pour pouvoir associer un autre transmetteur sans se reconnecter.</string>
     <string name="eversense_alarm_transmitter_error">Erreur du transmetteur</string>
     <string name="eversense_alarm_sensor_replacement">Remplacement du capteur</string>
     <string name="eversense_alarm_battery_empty">Batterie vide</string>

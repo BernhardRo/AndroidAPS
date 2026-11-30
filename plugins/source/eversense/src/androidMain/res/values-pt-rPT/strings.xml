@@ -86,8 +86,6 @@
     <string name="eversense_pair_done">Emparelhado com %1$s. As leituras chegarão em breve.</string>
     <string name="eversense_not_paired">Nenhum transmissor emparelhado.</string>
     <string name="eversense_not_paired_forget_bond">Nenhum transmissor emparelhado. Antes de voltar a emparelhar %1$s, remova-o nas definições de Bluetooth do telemóvel.</string>
-    <string name="eversense_unpair">Desemparelhar</string>
-    <string name="eversense_unpair_confirm">Esquecer o transmissor %1$s? A conta fica guardada para emparelhar um substituto sem voltar a iniciar sessão.</string>
     <string name="eversense_alarm_transmitter_error">Erro do transmissor</string>
     <string name="eversense_alarm_sensor_replacement">Substituição do sensor</string>
     <string name="eversense_alarm_battery_empty">Bateria descarregada</string>
