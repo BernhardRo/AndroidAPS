@@ -3,6 +3,7 @@ package app.aaps.plugins.eversense.cloud
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
 import app.aaps.plugins.eversense.EversenseDriver
+import app.aaps.plugins.eversense.exceptions.EversenseLinkUnavailableException
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.packets.e365.LogType
 import app.aaps.plugins.eversense.storage.EversenseStore
@@ -78,26 +79,41 @@ internal class Eversense365CloudSync(
         if (!driver.hasInternet()) return report(EversenseCloudUploadStatus.Issue.OFFLINE)
         if (store == null || serial.isBlank() || !driver.isConnected()) return report(EversenseCloudUploadStatus.Issue.DISCONNECTED)
         val wall = now()
-        if (!force && cursor.lastAttempt != 0L && wall - cursor.lastAttempt in 0 until EversenseCloudUploader.HOUR_MS) return report()
-        if (!persist(cursor.copy(lastAttempt = wall))) return
+        // Older versions reserved an attempt before reading the transmitter. An empty legacy cursor can retry immediately.
+        val legacyUnsentAttempt = cursor.initialSince == null && cursor.glucose == null && cursor.calibration == null
+        if (!force && !legacyUnsentAttempt && cursor.lastAttempt != 0L && wall - cursor.lastAttempt in 0 until EversenseCloudUploader.HOUR_MS)
+            return report(driver.cloudUploadStatus.value.issue)
+        val initialSince = cursor.initialSince ?: (wall - 6 * EversenseCloudUploader.HOUR_MS)
+        if (cursor.initialSince == null && !persist(cursor.copy(initialSince = initialSince, lastAttempt = if (legacyUnsentAttempt) 0L else cursor.lastAttempt)))
+            return report(EversenseCloudUploadStatus.Issue.DISCONNECTED)
 
         try {
+            var attempted = false
             var sent = false
             val completed = withTimeout(45.minutes) {
                 for (type in listOf(LogType.GLUCOSE, LogType.CALIBRATIONS)) {
                     var limit: Int? = null
                     var record = if (type == LogType.GLUCOSE) cursor.glucose else cursor.calibration
+                    val since = initialSince.takeIf { record == null }
                     do {
                         currentCoroutineContext().ensureActive()
                         if (!enabled()) return@withTimeout EversenseCloudUploadStatus.Issue.DISABLED
                         if (!driver.hasInternet()) return@withTimeout EversenseCloudUploadStatus.Issue.OFFLINE
                         if (!driver.isConnected() || driver.getCurrentState().transmitterSerialNumber != serial)
                             return@withTimeout EversenseCloudUploadStatus.Issue.DISCONNECTED
-                        val page = driver.read365UploadPage(serial, type, record, limit)
-                        limit = page.lastAvailable
-                        val end = page.lastRecord ?: break
+                        val rawPage = driver.read365UploadPage(serial, type, record, limit, since)
+                        limit = rawPage.lastAvailable
+                        val end = rawPage.lastRecord ?: break
+                        val page = if (since == null) rawPage else rawPage.copy(
+                            glucose = rawPage.glucose.filter { it.datetime >= since },
+                            calibrations = rawPage.calibrations.filter { it.datetime >= since }
+                        )
                         val hasData = page.glucose.isNotEmpty() || page.calibrations.isNotEmpty()
                         if (hasData) {
+                            if (!attempted) {
+                                if (!persist(cursor.copy(lastAttempt = now()))) return@withTimeout EversenseCloudUploadStatus.Issue.DISCONNECTED
+                                attempted = true
+                            }
                             if (!uploadPage(store, state, page)) return@withTimeout EversenseCloudUploadStatus.Issue.REJECTED
                             val saved = if (type == LogType.GLUCOSE) cursor.copy(glucose = end, lastSuccess = now())
                             else cursor.copy(calibration = end, lastSuccess = now())
@@ -113,6 +129,9 @@ internal class Eversense365CloudSync(
                 null
             }
             report(completed)
+        } catch (e: EversenseLinkUnavailableException) {
+            logger.warn(LTag.BGSOURCE, "Eversense 365 DMS sync interrupted during transmitter log read: ${e.message}")
+            report(EversenseCloudUploadStatus.Issue.DISCONNECTED)
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             report(EversenseCloudUploadStatus.Issue.REJECTED)

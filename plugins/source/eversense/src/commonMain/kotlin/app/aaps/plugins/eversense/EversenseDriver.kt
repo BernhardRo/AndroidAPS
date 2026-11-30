@@ -20,6 +20,7 @@ import app.aaps.plugins.eversense.connection.closedByTransmitter
 import app.aaps.plugins.eversense.connection.reconnectWithoutTimers
 import app.aaps.plugins.eversense.enums.CalibrationReadiness
 import app.aaps.plugins.eversense.enums.EversenseSecurityType
+import app.aaps.plugins.eversense.exceptions.EversenseLinkUnavailableException
 import app.aaps.plugins.eversense.exceptions.EversenseWriteException
 import app.aaps.plugins.eversense.models.EversenseSecureState
 import app.aaps.plugins.eversense.models.EversenseState
@@ -166,11 +167,17 @@ class EversenseDriver internal constructor(
 
     internal val cloudUploadStatus = MutableStateFlow(EversenseCloudUploadStatus())
 
-    internal suspend fun read365UploadPage(serial: String, type: LogType, cursor: Int?, limit: Int?): Eversense365UploadPage =
+    internal suspend fun read365UploadPage(
+        serial: String,
+        type: LogType,
+        cursor: Int?,
+        limit: Int?,
+        initialSince: Long?
+    ): Eversense365UploadPage =
         withReadySession(ALARM_SETTINGS_TIMEOUT) {
             if (!is365 || getCurrentState().transmitterSerialNumber != serial)
                 throw EversenseWriteException("The transmitter changed during the cloud upload")
-            Eversense365Communicator.readUploadPage(this, type, cursor, limit)
+            Eversense365Communicator.readUploadPage(this, type, cursor, limit, initialSince)
         }
 
     fun getCurrentState(): EversenseState = JSON.decodeFromString<EversenseState>(preferences.getString(StorageKeys.STATE, null) ?: "{}")
@@ -525,7 +532,7 @@ class EversenseDriver internal constructor(
 
     /** Runs [block] on the ready link, in its turn with the link's other work. */
     private suspend fun <T> withReadySession(timeout: Duration, block: suspend EversenseSession.() -> T): T {
-        val ready = withContext(dispatcher) { session?.takeIf { isConnected() } } ?: throw EversenseWriteException("Transmitter is not connected")
+        val ready = withContext(dispatcher) { session?.takeIf { isConnected() } } ?: throw EversenseLinkUnavailableException("Transmitter is not connected")
         return try {
             withTimeout(timeout) { withContext(dispatcher) { ready.perform(block) } }
         } catch (e: TimeoutCancellationException) {
