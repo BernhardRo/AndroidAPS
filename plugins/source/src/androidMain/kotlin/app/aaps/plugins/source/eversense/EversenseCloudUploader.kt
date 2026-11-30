@@ -1,6 +1,7 @@
 package app.aaps.plugins.source.eversense
 
 import app.aaps.plugins.eversense.enums.EversenseType
+import app.aaps.plugins.eversense.models.Eversense365CloudHistoryPage
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.storage.EversenseStore
@@ -8,6 +9,8 @@ import app.aaps.plugins.eversense.storage.edit
 import app.aaps.plugins.eversense.util.StorageKeys
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,7 +27,9 @@ internal class EversenseCloudUploader(
     private val elapsed: () -> Long,
     private val upload: suspend (EversenseStore, PendingUpload) -> Boolean,
     private val onError: (Exception) -> Unit,
-    private val intervalMs: () -> Long = { HOUR_MS }
+    private val intervalMs: () -> Long = { HOUR_MS },
+    private val historyState: () -> EversenseState? = { null },
+    private val readHistoryPage: (String, Long, Int?, Int?) -> Eversense365CloudHistoryPage? = { _, _, _, _ -> null }
 ) {
     @Serializable
     data class PendingUpload(
@@ -40,6 +45,14 @@ internal class EversenseCloudUploader(
         val readings: List<EversenseCGMResult>
     )
 
+    @Serializable
+    private data class HistoryProgress(
+        val since: Long,
+        val after: Int? = null,
+        val through: Int? = null,
+        val complete: Boolean = false
+    )
+
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
     private val uploadMutex = Mutex()
@@ -48,8 +61,13 @@ internal class EversenseCloudUploader(
     suspend fun enqueue(type: EversenseType, readings: List<EversenseCGMResult>, state: EversenseState) {
         // For E365 the switch pauses delivery. Preserve its numbered records locally for resume.
         if (type != EversenseType.EVERSENSE_365 && !enabled()) return
+        val prefs = store() ?: return
+        mergePending(prefs, type, readings, state)
+        if (enabled()) flush()
+    }
+
+    private suspend fun mergePending(prefs: EversenseStore, type: EversenseType, readings: List<EversenseCGMResult>, state: EversenseState) {
         mutex.withLock {
-            val prefs = store() ?: return
             val batches = read(prefs).toMutableList()
             val index = batches.indexOfFirst { it.type == type && it.state.transmitterSerialNumber == state.transmitterSerialNumber }
             val old = batches.getOrNull(index)?.readings.orEmpty()
@@ -65,32 +83,46 @@ internal class EversenseCloudUploader(
             if (merged.isNotEmpty()) batches.add(PendingUpload(type, state, merged))
             save(prefs, bounded(batches))
         }
-        if (enabled()) flush()
     }
 
     fun flush(force: Boolean = false) {
         scope().launch {
-            uploadMutex.withLock { uploadPending(force) }
+            if (force) {
+                if (!uploadMutex.tryLock()) return@launch
+                try {
+                    uploadPending(force = true)
+                } finally {
+                    uploadMutex.unlock()
+                }
+            } else uploadMutex.withLock { uploadPending(force = false) }
         }
     }
 
     private suspend fun uploadPending(force: Boolean) {
         try {
-            val reservation = mutex.withLock {
-                if (!enabled() || !online()) return
-                val prefs = store() ?: return
-                val wall = now()
-                val last = prefs.getLong(StorageKeys.CLOUD_LAST_ATTEMPT, 0)
-                val previousElapsed = lastAttemptElapsed
-                val interval = intervalMs()
-                if (!force && interval > 0) {
-                    if (previousElapsed != null && elapsed() - previousElapsed < interval) return
-                    if (last > wall) {
-                        prefs.edit(commit = true) { putLong(StorageKeys.CLOUD_LAST_ATTEMPT, wall) }
-                        return
-                    }
-                    if (prefs.contains(StorageKeys.CLOUD_LAST_ATTEMPT) && wall - last < interval) return
+            if (!enabled() || !online()) return
+            val prefs = store() ?: return
+            val wall = now()
+            val last = prefs.getLong(StorageKeys.CLOUD_LAST_ATTEMPT, 0)
+            val previousElapsed = lastAttemptElapsed
+            val interval = intervalMs()
+            if (!force && interval > 0) {
+                if (previousElapsed != null && elapsed() - previousElapsed < interval) return
+                if (last > wall) {
+                    prefs.edit(commit = true) { putLong(StorageKeys.CLOUD_LAST_ATTEMPT, wall) }
+                    return
                 }
+                if (prefs.contains(StorageKeys.CLOUD_LAST_ATTEMPT) && wall - last < interval) return
+            }
+            try {
+                collectInitial365History(prefs, wall)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e)
+            }
+            val batches = mutex.withLock {
+                if (!enabled() || !online()) return
                 val pending = bounded(read(prefs))
                 val sent = if (pending.any { it.type == EversenseType.EVERSENSE_365 }) readSentHistory(prefs) else emptyMap()
                 val batches = pending.mapNotNull { batch ->
@@ -105,11 +137,10 @@ internal class EversenseCloudUploader(
                 if (batches != pending) save(prefs, batches)
                 if (batches.isEmpty()) return
                 // Reserve before IO, including failed attempts, and retain across process restarts.
-                prefs.edit(commit = true) { putLong(StorageKeys.CLOUD_LAST_ATTEMPT, wall) }
+                prefs.edit(commit = true) { putLong(StorageKeys.CLOUD_LAST_ATTEMPT, now()) }
                 lastAttemptElapsed = elapsed()
-                prefs to batches
+                batches
             }
-            val (prefs, batches) = reservation
             for (batch in batches) {
                 if (!enabled() || !online()) break
                 if (!upload(prefs, batch)) break
@@ -132,6 +163,29 @@ internal class EversenseCloudUploader(
             throw e
         } catch (e: Exception) {
             onError(e)
+        }
+    }
+
+    private suspend fun collectInitial365History(prefs: EversenseStore, wall: Long) {
+        val state = historyState() ?: return
+        val serial = state.transmitterSerialNumber.takeIf { it.isNotBlank() } ?: return
+        val progressByTransmitter = json.decodeFromString<Map<String, HistoryProgress>>(
+            prefs.getString(StorageKeys.CLOUD_365_BACKFILL, null) ?: "{}"
+        ).toMutableMap()
+        var progress = progressByTransmitter[serial] ?: HistoryProgress(wall - 24 * HOUR_MS)
+        while (!progress.complete && enabled() && online()) {
+            currentCoroutineContext().ensureActive()
+            val page = readHistoryPage(serial, progress.since, progress.after, progress.through) ?: return
+            val lastRecord = page.lastRecord
+            check(lastRecord == null || progress.after?.let { lastRecord > it } != false) { "Transmitter glucose log did not advance" }
+            mergePending(prefs, EversenseType.EVERSENSE_365, page.readings, state)
+            progress = progress.copy(
+                after = lastRecord ?: progress.after,
+                through = page.lastAvailable,
+                complete = lastRecord == null || lastRecord >= page.lastAvailable
+            )
+            progressByTransmitter[serial] = progress
+            prefs.edit(commit = true) { putString(StorageKeys.CLOUD_365_BACKFILL, json.encodeToString(progressByTransmitter)) }
         }
     }
 
@@ -167,7 +221,9 @@ internal class EversenseCloudUploader(
         val cutoff = now() - RETENTION_MS
         var budget = MAX_READINGS
         return batches.asReversed().mapNotNull { batch ->
-            val kept = batch.readings.filter { it.datetime >= cutoff }.sortedByDescending { it.datetime }.take(budget)
+            val kept = batch.readings.filter {
+                it.datetime >= cutoff && (batch.type != EversenseType.EVERSENSE_365 || it.rawResponseHex.isNotEmpty())
+            }.sortedByDescending { it.datetime }.take(budget)
             budget -= kept.size
             if (kept.isEmpty()) null else batch.copy(readings = kept.sortedBy { it.datetime })
         }.asReversed()

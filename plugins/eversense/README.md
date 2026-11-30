@@ -156,7 +156,7 @@ After initial setup, readings can be received without internet, including in air
 
 DMS upload is optional and does not affect local glucose reception. Automatic uploads are attempted at most once per hour. E365 keeps readings with a sensor ID and original record number in the local upload queue for up to seven days, including while upload is switched off. Turning upload back on requests a sync within the normal hourly limit.
 
-For ES365, automatic uploads and **Upload data now** send pending readings. AAPS remembers recently acknowledged readings to avoid sending them again if the transmitter reports them twice.
+Use **Settings → Eversense → Cloud upload → Upload data now** to send pending data immediately. The first ES365 upload also reads up to 24 hours of retained transmitter history. If Bluetooth drops during the read, the next attempt resumes at the last page saved to the queue. AAPS remembers recently acknowledged readings to avoid sending them again if the transmitter reports them twice.
 
 ## Troubleshooting and limits
 

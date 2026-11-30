@@ -151,7 +151,10 @@ class EversensePluginTest {
         }
         val plugin = EversensePlugin(mock(), mock(), mock(), preferences, mock(), mock(), { backend }, persistence)
         try {
-            plugin.onCGMRead(EversenseType.EVERSENSE_365, listOf(EversenseCGMResult(123, 1_800_000_000_000L, EversenseTrendArrow.FLAT)))
+            plugin.onCGMRead(
+                EversenseType.EVERSENSE_365,
+                listOf(EversenseCGMResult(123, 1_800_000_000_000L, EversenseTrendArrow.FLAT, "0011223344556677", "0102", recordNumber = 1))
+            )
             assertThat(withTimeout(5_000) { received.receive() }.single().value).isEqualTo(123.0)
             withTimeout(5_000) { cloudFailed.await() }
             plugin.onCGMRead(EversenseType.EVERSENSE_365, listOf(EversenseCGMResult(124, 1_800_000_300_000L, EversenseTrendArrow.FLAT)))

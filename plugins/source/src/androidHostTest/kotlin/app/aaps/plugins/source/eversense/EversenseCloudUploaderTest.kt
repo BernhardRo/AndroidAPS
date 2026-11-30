@@ -2,6 +2,7 @@ package app.aaps.plugins.source.eversense
 
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.enums.EversenseType
+import app.aaps.plugins.eversense.models.Eversense365CloudHistoryPage
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.storage.EversenseStore
@@ -51,6 +52,42 @@ class EversenseCloudUploaderTest {
     private fun reading(minute: Int) = EversenseCGMResult(100 + minute, wall + minute * 60_000L, EversenseTrendArrow.FLAT, "sensor", "0102")
     private fun pending() = Json.decodeFromString<List<EversenseCloudUploader.PendingUpload>>(values[StorageKeys.CLOUD_QUEUE] as? String ?: "[]")
     private fun hour() { wall += EversenseCloudUploader.HOUR_MS; monotonic += EversenseCloudUploader.HOUR_MS }
+
+    @Test fun initial365HistoryResumesAfterAnInterruptedPageAndManualUploadBypassesTheInterval() = runTest {
+        val cutoff = wall - 24 * EversenseCloudUploader.HOUR_MS
+        val calls = mutableListOf<Pair<Int?, Int?>>()
+        var interrupted = true
+        val uploader = EversenseCloudUploader(
+            { backgroundScope }, { prefs }, { enabled }, { online }, { wall }, { monotonic },
+            { _, batch -> uploads.add(batch) }, errors::add,
+            historyState = { state },
+            readHistoryPage = { serial, since, after, through ->
+                assertEquals("T123", serial)
+                assertEquals(cutoff, since)
+                calls.add(after to through)
+                when {
+                    after == null -> Eversense365CloudHistoryPage(2, 1, listOf(reading(0).copy(recordNumber = 1)))
+                    interrupted  -> null
+                    else         -> Eversense365CloudHistoryPage(2, 2, listOf(reading(1).copy(recordNumber = 2)))
+                }
+            }
+        )
+
+        uploader.flush()
+        runCurrent()
+        assertEquals(listOf(1), uploads.single().readings.map { it.recordNumber })
+
+        interrupted = false
+        uploader.flush(force = true)
+        runCurrent()
+        assertEquals(listOf(2), uploads.last().readings.map { it.recordNumber })
+        assertEquals(listOf(null to null, 1 to 2, 1 to 2), calls)
+
+        uploader.flush(force = true)
+        runCurrent()
+        assertEquals(3, calls.size)
+        assertEquals(2, uploads.size)
+    }
 
     @Test fun offlineReadingsAreRetainedAndUploadedTogetherAfterInternetReturns() = runTest {
         online = false

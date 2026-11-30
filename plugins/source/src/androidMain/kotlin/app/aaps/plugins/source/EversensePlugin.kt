@@ -504,6 +504,7 @@ class EversensePlugin(
         aapsLogger.info(LTag.BGSOURCE, "Transmitter ready — triggering fullSync")
         // A fresh connection counts as liveness even before the first reading arrives.
         eversense.submitToExecutorAndSync(force = true)
+        if (eversense.is365() && cloudUploadEnabled()) cloudUploader.flush()
     }
 
 
@@ -623,7 +624,9 @@ class EversensePlugin(
             now = System::currentTimeMillis,
             elapsed = android.os.SystemClock::elapsedRealtime,
             upload = ::uploadCloudBatch,
-            onError = { logCloudError("Eversense cloud upload failed; local readings are stored", it) }
+            onError = { logCloudError("Eversense cloud upload failed; local readings are stored", it) },
+            historyState = { if (eversense.is365() && eversense.isConnected()) eversense.getCurrentState() else null },
+            readHistoryPage = eversense::read365CloudHistoryPage
         )
     }
 
@@ -644,7 +647,11 @@ class EversensePlugin(
         }
 
         val latest = readings.maxByOrNull { it.datetime } ?: return true
-        val rawCalibrations = liveState.calibrationHistory.ifEmpty { state.calibrationHistory }
+        val rawCalibrations = liveState.calibrationHistory.ifEmpty { state.calibrationHistory }.let { history ->
+            if (batch.type == EversenseType.EVERSENSE_365)
+                history.filter { it.datetime >= System.currentTimeMillis() - 24 * app.aaps.plugins.source.eversense.EversenseCloudUploader.HOUR_MS }
+            else history
+        }
         val calibrations = rawCalibrations.sortedBy { it.datetime }
             .fold(mutableListOf<app.aaps.plugins.eversense.packets.e365.CalibrationHistoryItem>()) { acc, item ->
                 if (acc.isEmpty() || (item.datetime - acc.last().datetime) >= 20 * 60_000L) {
@@ -665,23 +672,12 @@ class EversensePlugin(
                 prefs, readings, txId, state.firmwareVersion)
             aapsLogger.info(LTag.BGSOURCE, "Eversense batch upload (365 essential logs): success=${glucose.success} sent=${glucose.sentCount} status=${glucose.httpStatus}")
             EversenseLogger.diagnostic { aapsLogger.info(LTag.BGSOURCE, "Eversense batch upload details: ${glucose.describe()}") }
-            if (!glucose.success && (glucose.httpStatus ?: 0) >= 400) return false
+            if (!glucose.success) return false
 
-            if (!cloudUploadEnabled()) return false
-            val portal = app.aaps.plugins.eversense.util.EversenseHttp365Util.putCurrentValues(
-                prefs, latest.glucoseInMgDl, latest.datetime, latest.trend, state.sensorSignalStrength, state.batteryPercentage)
-            if (!portal.success) return false
-
-            val dmsReadings = readings.map { r ->
-                if (r.sensorId.length >= 16) {
-                    val rev = r.sensorId.chunked(2).take(8).reversed().joinToString("").uppercase()
-                    r.copy(sensorId = rev)
-                } else r
-            }
             if (!cloudUploadEnabled()) return false
             val deviceEvents = app.aaps.plugins.eversense.util.EversenseHttp365Util.putDeviceEvents(
                 prefs,
-                dmsReadings,
+                readings,
                 txId,
                 calibrations,
                 state.activeAlarms
@@ -689,6 +685,9 @@ class EversensePlugin(
             aapsLogger.info(LTag.BGSOURCE, "Eversense batch upload (365 device events): success=${deviceEvents.success} sent=${deviceEvents.sentCount} status=${deviceEvents.httpStatus}")
 
             if (deviceEvents.success && cloudUploadEnabled()) {
+                app.aaps.plugins.eversense.util.EversenseHttp365Util.putCurrentValues(
+                    prefs, latest.glucoseInMgDl, latest.datetime, latest.trend, state.sensorSignalStrength, state.batteryPercentage
+                )
                 app.aaps.plugins.eversense.util.EversenseHttp365Util.putAppValues(prefs, config.VERSION_NAME)
             }
             deviceEvents.success

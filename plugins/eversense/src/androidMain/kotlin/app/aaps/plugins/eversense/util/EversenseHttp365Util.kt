@@ -228,7 +228,8 @@ class EversenseHttp365Util {
 
                 val reply = DmsHttpClient.post("${effectiveUploadBaseUrl(state)}api/v1.0/DiagnosticLog/PostEssentialLogs", jsonBody, token, tolerantBody = true)
                 val responseCode = reply.status
-                if (responseCode >= 400) {
+                val rejected = reply.body.contains("[-1") || reply.body.contains("-1,")
+                if (responseCode !in 200..299 || rejected) {
                     val error = reply.body
                     EversenseLogger.error(TAG, "Glucose upload failed — status: $responseCode")
                     EversenseLogger.debug(TAG) { "Cloud response body: $error" }
@@ -238,7 +239,8 @@ class EversenseHttp365Util {
                         skippedNoRawData = readings.size - uploadable.size,
                         httpStatus = responseCode,
                         sentWithEmptySensorId = emptySensorIds,
-                        responseBody = error
+                        responseBody = error,
+                        error = if (rejected) "DMS rejected essential logs" else null
                     )
                 } else {
                     val responseBody = reply.body
@@ -328,15 +330,20 @@ class EversenseHttp365Util {
             }
             return try {
                 val rawSensorId = readings.firstOrNull { it.sensorId.isNotEmpty() }?.sensorId ?: getEversenseState(preferences).sensorId
-                val sensorId = if (rawSensorId.length >= 16) rawSensorId.chunked(2).take(8).reversed().joinToString("").uppercase() else rawSensorId
+                val portalReadings = readings.map { reading ->
+                    if (reading.sensorId.length < 16) reading
+                    else reading.copy(sensorId = reading.sensorId.take(16).chunked(2).asReversed().joinToString("").uppercase())
+                }
+                // The 365 event layouts use the same eight sensor bytes in opposite orders.
+                val alertSensorId = rawSensorId.take(16)
                 val tzOffsetSec = TimeZone.getDefault().getOffset(Date().time) / 1000
                 val offsetBytes = Base64.getEncoder().encodeToString(EversenseDmsBinaryCodec.int32LE(tzOffsetSec))
-                val sgBytes = EversenseDmsBinaryCodec.buildSgBytes(readings)
+                val sgBytes = EversenseDmsBinaryCodec.buildSgBytes(portalReadings)
                 val mgBytes = if (calibrations.isNotEmpty()) EversenseDmsBinaryCodec.buildMgBytes(calibrations) else EversenseDmsBinaryCodec.buildEmptyMgBytes()
                 val patientBytes = EversenseDmsBinaryCodec.buildEmptyPatientBytes()
-                val alertBytes = EversenseDmsBinaryCodec.buildAlertBytes(sensorId, alerts, readings.lastOrNull()?.datetime ?: System.currentTimeMillis(), readings.lastOrNull()?.glucoseInMgDl ?: 0)
+                val alertBytes = EversenseDmsBinaryCodec.buildAlertBytes(alertSensorId, alerts, readings.lastOrNull()?.datetime ?: System.currentTimeMillis(), readings.lastOrNull()?.glucoseInMgDl ?: 0)
 
-                EversenseLogger.debug(TAG) { "PutDeviceEvents: ${readings.size} reading(s), ${calibrations.size} calibration(s), txId='$transmitterSerialNumber', sensorId='$sensorId'" }
+                EversenseLogger.debug(TAG) { "PutDeviceEvents: ${readings.size} reading(s), ${calibrations.size} calibration(s)" }
                 calibrations.forEach { c ->
                     EversenseLogger.debug(TAG) { "   Calibration: glucose=${c.glucoseInMgDl} ts=${dateFormatter.get().format(Date(c.datetime))}" }
                 }
@@ -347,7 +354,7 @@ class EversenseHttp365Util {
                 val responseCode = reply.status
                 val responseBody = reply.body
                 val isRejected = responseBody.contains("[-1") || responseBody.contains("-1,")
-                if (responseCode >= 400 || isRejected) {
+                if (responseCode !in 200..299 || isRejected) {
                     if (responseCode == 401) DmsAccessTokens.clear(preferences)
                     val error = if (isRejected) "eDMS rejected device events ($responseBody)" else responseBody
                     EversenseLogger.error(TAG, "PutDeviceEvents failed — status: $responseCode, error: $error")

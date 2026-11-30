@@ -1,8 +1,13 @@
 package app.aaps.plugins.eversense.protocol
 
+import app.aaps.plugins.eversense.util.EversenseHttp365Util
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.Base64
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import okhttp3.mockwebserver.MockResponse
@@ -32,11 +37,16 @@ class DmsHttpCompatibilityTest {
         init {
             val editorType = Class.forName(prefix + ".storage.EversenseStore\$Editor")
             val pending = mutableMapOf<String, Any?>()
+            fun applyPending() {
+                pending.forEach { (key, value) -> if (value == null) values.remove(key) else values[key] = value }
+                pending.clear()
+            }
             val editor = Mockito.mock(editorType) { call ->
                 when {
                     call.method.name.startsWith("put") -> { pending[call.getArgument(0)] = call.getArgument<Any?>(1); call.mock }
-                    call.method.name == "commit" -> { values.putAll(pending); true }
-                    call.method.name == "apply" -> { values.putAll(pending); null }
+                    call.method.name == "remove" -> { pending[call.getArgument<String>(0)] = null; call.mock }
+                    call.method.name == "commit" -> { applyPending(); true }
+                    call.method.name == "apply" -> { applyPending(); null }
                     else -> Answers.RETURNS_DEFAULTS.answer(call)
                 }
             }
@@ -128,6 +138,7 @@ class DmsHttpCompatibilityTest {
         server.start()
         val original = Gateway("app.aaps.plugins.eversense.reference", generation, eu)
         val rewritten = Gateway("app.aaps.plugins.eversense", generation, eu)
+        val updated365Events = generation == "365" && operation == "putDeviceEvents"
         val oldZone = TimeZone.getDefault()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
@@ -144,8 +155,16 @@ class DmsHttpCompatibilityTest {
             PacketTime.withClock(Clock.fixed(Instant.ofEpochMilli(fixedTime), ZoneOffset.UTC)) {
                 val expected = original.invoke(operation)
                 val actual = rewritten.invoke(operation)
-                assertEquals(expected?.toString(), actual?.toString(), "result")
-                assertEquals(original.values, rewritten.values, "credential/token store")
+                if (updated365Events) {
+                    val outcome = actual as EversenseHttp365Util.UploadOutcome
+                    assertEquals(status in 200..299, outcome.success)
+                    assertEquals(status, outcome.httpStatus)
+                    val removedKeys = if (status == 401) setOf("eversense_access_token", "eversense_access_token_expiry") else emptySet()
+                    assertEquals(original.values - removedKeys, rewritten.values, "credential/token store")
+                } else {
+                    assertEquals(expected?.toString(), actual?.toString(), "result")
+                    assertEquals(original.values, rewritten.values, "credential/token store")
+                }
             }
             val expectedRequest = server.takeRequest(5, TimeUnit.SECONDS)
             val actualRequest = server.takeRequest(5, TimeUnit.SECONDS)
@@ -154,7 +173,19 @@ class DmsHttpCompatibilityTest {
             assertEquals(expectedRequest.path, actualRequest.path)
             assertEquals(expectedRequest.getHeader("Content-Type"), actualRequest.getHeader("Content-Type"))
             assertEquals(expectedRequest.getHeader("Authorization"), actualRequest.getHeader("Authorization"))
-            assertEquals(expectedRequest.body.readUtf8(), actualRequest.body.readUtf8(), "HTTP payload")
+            val expectedBody = expectedRequest.body.readUtf8()
+            val actualBody = actualRequest.body.readUtf8()
+            if (updated365Events) {
+                val expectedJson = Json.parseToJsonElement(expectedBody).jsonObject
+                val actualJson = Json.parseToJsonElement(actualBody).jsonObject
+                val glucose = Base64.getDecoder().decode(actualJson.getValue("sgBytes").jsonPrimitive.content)
+                val alerts = Base64.getDecoder().decode(actualJson.getValue("alertBytes").jsonPrimitive.content)
+                assertEquals(45, glucose.size)
+                assertEquals("7766554433221100", glucose.copyOfRange(18, 26).toHexString())
+                assertEquals("0011223344556677", alerts.copyOfRange(5, 13).toHexString())
+                val changedFields = setOf("sgBytes", "alertBytes")
+                assertEquals(expectedJson - changedFields, actualJson - changedFields)
+            } else assertEquals(expectedBody, actualBody, "HTTP payload")
         } finally {
             original.close(); rewritten.close()
             TimeZone.setDefault(oldZone)

@@ -10,6 +10,7 @@ import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.models.E365GlucoseSync
 import app.aaps.plugins.eversense.models.E365LiveReading
+import app.aaps.plugins.eversense.models.Eversense365CloudHistoryPage
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.models.EversenseTransmitterSettings
@@ -18,6 +19,7 @@ import app.aaps.plugins.eversense.packets.e365.Ping365Packet
 import app.aaps.plugins.eversense.packets.e365.SetAppVersion365Packet
 import app.aaps.plugins.eversense.packets.e365.SetBleDisconnect365Packet
 import app.aaps.plugins.eversense.packets.e365.GetCalibrationLogValuesPacket
+import app.aaps.plugins.eversense.packets.e365.CalibrationHistoryItem
 import app.aaps.plugins.eversense.packets.e365.GetGlucoseLogValuesPacket
 import app.aaps.plugins.eversense.packets.e365.GetLogRangePacket365
 import app.aaps.plugins.eversense.packets.e365.SetHighGlucoseAlarm365Packet
@@ -56,7 +58,8 @@ class Eversense365Communicator {
 
         private var sensorIdLength = 10
 
-        private const val LOG_PAGE_SIZE = 20
+        private const val LOG_PAGE_SIZE = 5
+        private const val INITIAL_LOCAL_LOG_RECORDS = 20
         private const val MAX_PENDING_LIVE_READINGS = 288
         private val liveMaxAgeMs = TimeUnit.MINUTES.toMillis(6)
         private val futureToleranceMs = TimeUnit.MINUTES.toMillis(5)
@@ -143,7 +146,7 @@ class Eversense365Communicator {
             val initialTime = sync.initialGlucoseDatetime ?: previousTime
             val initialLookback = if (initialTime > 0) {
                 ((now - initialTime).coerceAtLeast(0) / SAMPLING_INTERVAL_MS + 2).coerceAtMost(range.rangeTo.toLong())
-            } else (LOG_PAGE_SIZE - 1).toLong()
+            } else (INITIAL_LOCAL_LOG_RECORDS - 1).toLong()
             val from = maxOf(range.rangeFrom, cursor?.plus(1) ?: (range.rangeTo - initialLookback).toInt())
             val to = minOf(range.rangeTo.toLong(), from.toLong() + LOG_PAGE_SIZE - 1).toInt()
             if (cursor == null) {
@@ -186,13 +189,48 @@ class Eversense365Communicator {
             saveState(preferences, state)
         }
 
+        internal fun readCloudHistoryPage(
+            gatt: EversenseGattCallback,
+            since: Long,
+            after: Int?,
+            through: Int?
+        ): Eversense365CloudHistoryPage {
+            val range = gatt.writePacket<GetLogRangePacket365.Response>(GetLogRangePacket365(LogType.GLUCOSE))
+            check(range.rangeFrom >= 0 && range.rangeTo >= range.rangeFrom) { "Invalid transmitter glucose log range" }
+            val lastAvailable = minOf(range.rangeTo, through ?: range.rangeTo)
+            val now = System.currentTimeMillis()
+            val first = maxOf(range.rangeFrom.toLong(), after?.let { it.toLong() + 1 }
+                ?: (lastAvailable - (now - since).coerceAtLeast(0L) / SAMPLING_INTERVAL_MS))
+            if (lastAvailable == 0 || first > lastAvailable) return Eversense365CloudHistoryPage(lastAvailable)
+            val start = first.toInt()
+            val end = minOf(lastAvailable.toLong(), first + LOG_PAGE_SIZE - 1).toInt()
+            val page = gatt.writePacket<GetGlucoseLogValuesPacket.Response>(GetGlucoseLogValuesPacket(start, end, sensorIdLength))
+            val received = page.recordNumbers.toSet()
+            val last = requireNotNull((start..end).takeWhile { it in received }.lastOrNull()) { "Missing transmitter glucose log record" }
+            val readings = page.glucoseHistory.filter {
+                (it.recordNumber ?: -1) in start..last && it.sensorId.isNotEmpty() &&
+                    it.valueInMgDl in 40..400 && it.datetime in since..(now + futureToleranceMs)
+            }.distinctBy { it.recordNumber }.map {
+                EversenseCGMResult(it.valueInMgDl, it.datetime, it.trend, it.sensorId, it.rawResponseHex, it.recordNumber)
+            }
+            return Eversense365CloudHistoryPage(lastAvailable, last, readings)
+        }
+
         private fun syncCalibrationLog(gatt: EversenseGattCallback, preferences: EversenseStore, state: EversenseState) {
             val range = gatt.writePacket<GetLogRangePacket365.Response>(GetLogRangePacket365(LogType.CALIBRATIONS))
-            if (range.rangeTo <= range.rangeFrom) return
-            val history = gatt.writePacket<GetCalibrationLogValuesPacket.Response>(
-                GetCalibrationLogValuesPacket(from = maxOf(range.rangeTo - 1, range.rangeFrom), to = range.rangeTo)
-            )
-            state.calibrationHistory = history.calibrationHistory
+            if (range.rangeFrom < 0 || range.rangeTo < range.rangeFrom) return
+            val now = System.currentTimeMillis()
+            val cutoff = now - TimeUnit.HOURS.toMillis(24)
+            val calibrations = mutableListOf<CalibrationHistoryItem>()
+            var end = range.rangeTo
+            while (end > 0 && end >= range.rangeFrom) {
+                val start = maxOf(range.rangeFrom, end - LOG_PAGE_SIZE + 1)
+                val history = gatt.writePacket<GetCalibrationLogValuesPacket.Response>(GetCalibrationLogValuesPacket(start, end)).calibrationHistory
+                calibrations.addAll(history.filter { it.datetime in cutoff..(now + futureToleranceMs) })
+                if (history.isEmpty() || history.any { it.datetime in 1 until cutoff }) break
+                end = start - 1
+            }
+            state.calibrationHistory = calibrations.sortedBy { it.datetime }
             saveState(preferences, state)
         }
 

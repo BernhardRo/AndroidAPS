@@ -9,6 +9,7 @@ import app.aaps.plugins.eversense.storage.EversenseStore
 import android.os.SystemClock
 import app.aaps.plugins.eversense.storage.edit
 import app.aaps.plugins.eversense.callbacks.EversenseScanCallback
+import app.aaps.plugins.eversense.models.Eversense365CloudHistoryPage
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.models.EversenseTransmitterSettings
 import app.aaps.plugins.eversense.packets.Eversense365Communicator
@@ -172,6 +173,14 @@ class EversenseCGMPlugin(
 
     fun activeSessionStore(): EversenseStore? = activeCallback?.takeIf { sessionActive(it.session) }?.stateStore
 
+    fun read365CloudHistoryPage(serial: String, since: Long, after: Int?, through: Int?): Eversense365CloudHistoryPage? {
+        val callback = activeCallback?.takeIf { it.isConnected() && it.is365() } ?: return null
+        return await(callback.submitToExecutor(readyOnly = true) {
+            if (getCurrentState().transmitterSerialNumber != serial) null
+            else Eversense365Communicator.readCloudHistoryPage(callback, since, after, through)
+        }, 20_000)
+    }
+
     fun isConnected(): Boolean = activeCallback?.isConnected() == true
     fun is365(): Boolean = activeCallback?.is365() == true
 
@@ -254,6 +263,7 @@ class EversenseCGMPlugin(
                 remove(StorageKeys.ACCESS_TOKEN_EXPIRY)
                 remove(StorageKeys.CLOUD_QUEUE)
                 remove(StorageKeys.CLOUD_REPLAY_HISTORY)
+                remove(StorageKeys.CLOUD_365_BACKFILL)
             }
         }
         if (username.isNotEmpty() && password.isNotEmpty()) connection.connect()
@@ -274,6 +284,7 @@ class EversenseCGMPlugin(
             remove(StorageKeys.ACCESS_TOKEN_EXPIRY)
             remove(StorageKeys.CLOUD_QUEUE)
             remove(StorageKeys.CLOUD_REPLAY_HISTORY)
+            remove(StorageKeys.CLOUD_365_BACKFILL)
         }
     }
 
