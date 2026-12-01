@@ -14,6 +14,8 @@ Tap **Eversense account** on **Status & Connection** to add or update the DMS lo
 
 An E3 can connect without a DMS account. A 365 needs an account and internet access for its initial registration. The account dialog fills in the stored username. To sign out of a saved account, open the account step under **Pair transmitter**. AAPS excludes your credentials from settings exports.
 
+<img src="docs/screenshots/4.1/account-e3.png" width="320" alt="Eversense account dialog with region selection for a paired E3">
+
 ## Pair your phone with the transmitter
 
 Use the official Eversense app to link a newly inserted sensor to the transmitter. With the sensor already linked, open **Status & Connection** in AAPS and tap **Pair transmitter**. The preparation screen tells you when to close the official app, put your transmitter into pairing mode, and keep it near the phone.
@@ -27,6 +29,8 @@ Continue through the account step and select your transmitter in the scan result
 ## Check the connection and readings
 
 The banner reports whether AAPS is connected and points out issues that need attention, such as a missing or refused DMS login. Open **Eversense account** if the banner asks you to sign in. The **Transmitter** and **Sensor** rows show the available hardware serial numbers for the current pairing. The sensor number belongs to the sensor linked to that transmitter. A dash means the serial is unavailable. AAPS currently displays a dash for the E3 transmitter serial, and some E3 firmware cannot supply the sensor serial.
+
+<img src="docs/screenshots/4.1/status-sign-in-required.png" width="320" alt="Eversense status banner asking for the DMS login required to connect">
 
 On screens with room for two columns, **Sync now** and **Pair transmitter** are on the left. **Transmitter Placement** and **Calibrate transmitter** are on the right.
 
