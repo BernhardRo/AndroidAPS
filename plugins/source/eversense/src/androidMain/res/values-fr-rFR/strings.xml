@@ -15,6 +15,7 @@
     <string name="eversense_sign_in_refused">Eversense a refusé les identifiants. Vérifiez-les ainsi que le modèle choisi.</string>
     <string name="eversense_sign_in_no_connection">Impossible de joindre Eversense. Vérifiez la connexion Internet.</string>
     <string name="eversense_sign_in_server_error">Eversense a renvoyé une erreur. Réessayez plus tard.</string>
+    <string name="eversense_sign_in_required">Connexion requise. Ouvrez Compte Eversense pour vous connecter.</string>
     <string name="eversense_sign_in_failed">Eversense a refusé les identifiants enregistrés. Touchez la ligne du compte Eversense pour vous reconnecter.</string>
     <string name="eversense_documentation">Documentation</string>
 
@@ -146,7 +147,8 @@
     <string name="eversense_upload_offline">Téléphone hors ligne</string>
     <string name="eversense_upload_unconfirmed">Envoi non confirmé</string>
     <string name="source_eversense">Eversense</string>
-    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_e3">Eversense E3 (autres pays)</string>
+    <string name="eversense_model_e3_usa">Eversense E3 (États-Unis)</string>
     <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
     <string name="eversense_signal_value">%1$s (%2$s)</string>
     <string name="eversense_upload_time_and_status">%1$s · %2$s</string>

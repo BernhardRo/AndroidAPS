@@ -15,6 +15,7 @@
     <string name="eversense_sign_in_refused">Eversense heeft de inloggegevens geweigerd. Controleer ze en controleer het gekozen model.</string>
     <string name="eversense_sign_in_no_connection">Eversense is niet bereikbaar. Controleer de internetverbinding.</string>
     <string name="eversense_sign_in_server_error">Eversense gaf een foutmelding. Probeer het later opnieuw.</string>
+    <string name="eversense_sign_in_required">Aanmelden vereist. Open Eversense-account om je aan te melden.</string>
     <string name="eversense_sign_in_failed">Eversense heeft de opgeslagen inloggegevens geweigerd. Tik op de rij voor het Eversense-account om opnieuw in te loggen.</string>
     <string name="eversense_documentation">Documentatie</string>
 
@@ -146,7 +147,8 @@
     <string name="eversense_upload_offline">Telefoon offline</string>
     <string name="eversense_upload_unconfirmed">Upload niet bevestigd</string>
     <string name="source_eversense">Eversense</string>
-    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_e3">Eversense E3 (andere landen)</string>
+    <string name="eversense_model_e3_usa">Eversense E3 (USA)</string>
     <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
     <string name="eversense_signal_value">%1$s (%2$s)</string>
     <string name="eversense_upload_time_and_status">%1$s · %2$s</string>

@@ -15,6 +15,7 @@
     <string name="eversense_sign_in_refused">Eversense rechazó las credenciales. Compruébalas y revisa el modelo seleccionado.</string>
     <string name="eversense_sign_in_no_connection">No se puede conectar con Eversense. Comprueba la conexión a Internet.</string>
     <string name="eversense_sign_in_server_error">Eversense devolvió un error. Inténtalo más tarde.</string>
+    <string name="eversense_sign_in_required">Debes iniciar sesión. Abre Cuenta de Eversense para iniciar sesión.</string>
     <string name="eversense_sign_in_failed">Eversense ha rechazado el inicio de sesión guardado. Toca la fila de la cuenta de Eversense para volver a iniciar sesión.</string>
     <string name="eversense_documentation">Documentación</string>
 
@@ -146,7 +147,8 @@
     <string name="eversense_upload_offline">Teléfono sin conexión</string>
     <string name="eversense_upload_unconfirmed">Subida sin confirmar</string>
     <string name="source_eversense">Eversense</string>
-    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_e3">Eversense E3 (otros países)</string>
+    <string name="eversense_model_e3_usa">Eversense E3 (EE. UU.)</string>
     <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
     <string name="eversense_signal_value">%1$s (%2$s)</string>
     <string name="eversense_upload_time_and_status">%1$s · %2$s</string>

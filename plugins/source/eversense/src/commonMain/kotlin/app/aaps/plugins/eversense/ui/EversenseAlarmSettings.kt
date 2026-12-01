@@ -23,11 +23,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.ui.CoreUiStrings
+import app.aaps.core.ui.compose.AapsSpacing
+import app.aaps.core.ui.compose.clearFocusOnTap
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.plugins.eversense.EversenseDriver
 import app.aaps.plugins.eversense.EversenseStrings
@@ -41,6 +44,7 @@ internal fun EversenseAlarmSettings(driver: EversenseDriver) {
     val connection by driver.connectionState.collectAsStateWithLifecycle()
     val connected = connection == EversenseDriver.ConnectionState.READY
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     var snapshot by remember { mutableStateOf<GlucoseAlarmThresholds?>(null) }
     var low by remember { mutableStateOf("") }
     var high by remember { mutableStateOf("") }
@@ -72,8 +76,8 @@ internal fun EversenseAlarmSettings(driver: EversenseDriver) {
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxWidth().clearFocusOnTap(focusManager).padding(AapsSpacing.extraLarge),
+        verticalArrangement = Arrangement.spacedBy(AapsSpacing.large)
     ) {
         Text(stringResource(EversenseStrings.eversense_alarm_thresholds_explanation), style = MaterialTheme.typography.bodyMedium)
         val current = snapshot

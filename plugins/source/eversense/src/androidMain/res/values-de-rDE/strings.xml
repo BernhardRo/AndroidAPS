@@ -16,6 +16,7 @@
     <string name="eversense_sign_in_refused">Eversense hat die Zugangsdaten abgelehnt. Prüfe sie und das gewählte Modell.</string>
     <string name="eversense_sign_in_no_connection">Eversense ist nicht erreichbar. Prüfe die Internetverbindung.</string>
     <string name="eversense_sign_in_server_error">Eversense hat einen Fehler gemeldet. Versuche es später erneut.</string>
+    <string name="eversense_sign_in_required">Anmeldung erforderlich. Öffne Eversense Konto, um dich anzumelden.</string>
     <string name="eversense_sign_in_failed">Eversense hat die gespeicherte Anmeldung abgelehnt. Tippe auf „Eversense-Konto“, um dich erneut anzumelden.</string>
 
     <string name="eversense_information_last_sync">Jetzt synchronisieren</string>
@@ -146,7 +147,8 @@
     <string name="eversense_upload_offline">Smartphone offline</string>
     <string name="eversense_upload_unconfirmed">Upload nicht bestätigt</string>
     <string name="source_eversense">Eversense</string>
-    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_e3">Eversense E3 (andere Länder)</string>
+    <string name="eversense_model_e3_usa">Eversense E3 (USA)</string>
     <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
     <string name="eversense_signal_value">%1$s (%2$s)</string>
     <string name="eversense_upload_time_and_status">%1$s · %2$s</string>

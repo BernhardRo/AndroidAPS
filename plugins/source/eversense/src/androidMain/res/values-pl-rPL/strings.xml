@@ -15,6 +15,7 @@
     <string name="eversense_sign_in_refused">Eversense odrzucił dane logowania. Sprawdź je oraz wybrany model.</string>
     <string name="eversense_sign_in_no_connection">Nie można połączyć się z Eversense. Sprawdź połączenie z Internetem.</string>
     <string name="eversense_sign_in_server_error">Eversense zwrócił błąd. Spróbuj ponownie później.</string>
+    <string name="eversense_sign_in_required">Wymagane logowanie. Otwórz Konto Eversense, aby się zalogować.</string>
     <string name="eversense_sign_in_failed">Eversense odrzucił zapisane dane logowania. Dotknij pozycji konta Eversense, aby zalogować się ponownie.</string>
     <string name="eversense_documentation">Dokumentacja</string>
 
@@ -146,7 +147,8 @@
     <string name="eversense_upload_offline">Telefon bez połączenia z internetem</string>
     <string name="eversense_upload_unconfirmed">Przesłanie niepotwierdzone</string>
     <string name="source_eversense">Eversense</string>
-    <string name="eversense_model_e3">Eversense E3</string>
+    <string name="eversense_model_e3">Eversense E3 (inne kraje)</string>
+    <string name="eversense_model_e3_usa">Eversense E3 (USA)</string>
     <string name="eversense_model_365_usa">Eversense 365 (USA)</string>
     <string name="eversense_signal_value">%1$s (%2$s)</string>
     <string name="eversense_upload_time_and_status">%1$s · %2$s</string>
