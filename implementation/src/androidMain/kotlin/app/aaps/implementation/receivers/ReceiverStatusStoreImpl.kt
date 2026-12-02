@@ -2,6 +2,8 @@ package app.aaps.implementation.receivers
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import app.aaps.core.interfaces.receivers.ReceiverStatusStore
 import app.aaps.core.interfaces.receivers.ReceiverStatusStore.ChargingStatus
 import app.aaps.core.interfaces.receivers.ReceiverStatusStore.NetworkStatus
@@ -32,6 +34,13 @@ class ReceiverStatusStoreImpl(val context: Context) : ReceiverStatusStore {
 
     override val isConnected: Boolean
         get() = _networkStatusFlow.value?.let { it.wifiConnected || it.mobileConnected } == true
+
+    override val hasInternet: Boolean
+        get() {
+            val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+            val network = manager.activeNetwork ?: return false
+            return manager.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }
 
     override fun updateNetworkStatus() {
         context.sendBroadcast(Intent(context, NetworkChangeReceiver::class.java))

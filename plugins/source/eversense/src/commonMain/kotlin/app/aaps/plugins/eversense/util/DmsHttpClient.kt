@@ -20,11 +20,18 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.io.IOException
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.io.encoding.Base64
 import kotlin.time.Instant
 
 /** The HTTP engine of the platform: OkHttp on Android, NSURLSession on iOS. */
 internal expect val dmsHttpEngine: HttpClientEngineFactory<*>
+
+internal fun dmsAppValues(appVersion: String): String = buildJsonObject {
+    put("AppName", "AAPS")
+    put("AppVersion", appVersion)
+}.toString()
 
 /** URL-safe Base64 with no padding, as the Eversense vault takes its query values. */
 internal val URL_BASE64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
@@ -119,8 +126,10 @@ internal object DmsSignIn {
     }
 
     /** Signs in once at [tokenBaseUrl] and stores nothing: the wizard's check of a login it has not stored yet. */
-    suspend fun check(tokenBaseUrl: String, username: String, password: String): Outcome = try {
-        outcome(DmsHttpClient.post("${tokenBaseUrl}connect/token", DmsHttpClient.passwordGrant(username, password), form = true))
+    suspend fun check(tokenBaseUrl: String, username: String, password: String): Outcome = checkUrl("${tokenBaseUrl}connect/token", username, password)
+
+    suspend fun checkUrl(tokenUrl: String, username: String, password: String): Outcome = try {
+        outcome(DmsHttpClient.post(tokenUrl, DmsHttpClient.passwordGrant(username, password), form = true))
     } catch (error: CancellationException) {
         throw error
     } catch (_: IOException) {
@@ -141,6 +150,13 @@ internal object DmsSignIn {
 
 /** Cache semantics are shared; the model-specific login still selects its own endpoint. */
 internal object DmsAccessTokens {
+
+    fun clear(preferences: EversenseStore) {
+        preferences.edit(commit = true) {
+            remove(StorageKeys.ACCESS_TOKEN)
+            remove(StorageKeys.ACCESS_TOKEN_EXPIRY)
+        }
+    }
 
     data class Login(val token: String, val expiresInSeconds: Int)
 
