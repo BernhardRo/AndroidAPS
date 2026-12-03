@@ -63,6 +63,7 @@
     <string name="eversense_placement_bars">%1$d von 5 Signalbalken</string>
     <string name="eversense_calibration_invalid_value">Gib einen gültigen Blutzuckerwert ein.</string>
     <string name="eversense_calibration_failed">Die Kalibrierung konnte nicht übertragen werden. Prüfe, ob der Transmitter verbunden und bereit ist.</string>
+    <string name="eversense_calibration_unconfirmed">Die Kalibrierung wurde nicht bestätigt. Prüfe vor einem erneuten Versuch den Transmitterstatus.</string>
     <string name="eversense_calibration_refused_rate">Eine Kalibrierung ist gerade nicht möglich, da sich der Glukosewert zu schnell ändert. Versuche es erneut, sobald er stabil ist.</string>
     <string name="eversense_calibration_refused_too_soon">Eine Kalibrierung ist gerade nicht möglich. Die letzte Kalibrierung liegt zu kurz zurück.</string>
     <string name="eversense_calibration_refused_no_data">Eine Kalibrierung ist gerade nicht möglich. Der Transmitter hat noch nicht genügend Sensordaten.</string>

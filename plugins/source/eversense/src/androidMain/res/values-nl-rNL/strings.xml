@@ -63,6 +63,7 @@
     <string name="eversense_placement_bars">%1$d van 5 signaalbalkjes</string>
     <string name="eversense_calibration_invalid_value">Voer een geldige bloedglucosewaarde in.</string>
     <string name="eversense_calibration_failed">Kalibratie kon niet worden verzonden. Controleer of de zender verbonden en gereed is.</string>
+    <string name="eversense_calibration_unconfirmed">De kalibratie is niet bevestigd. Controleer de status van de zender voordat je het opnieuw probeert.</string>
     <string name="eversense_calibration_refused_rate">Kalibreren kan nu niet: je glucose verandert te snel. Probeer het opnieuw als deze stabiel is.</string>
     <string name="eversense_calibration_refused_too_soon">Kalibreren kan nu niet: de laatste kalibratie was te kort geleden.</string>
     <string name="eversense_calibration_refused_no_data">Kalibreren kan nu niet: de zender heeft nog onvoldoende sensorgegevens.</string>

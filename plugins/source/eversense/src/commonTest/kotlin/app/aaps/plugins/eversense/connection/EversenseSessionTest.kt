@@ -44,6 +44,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * One connection to a transmitter: the frames it receives, the packets it sends and the sign-in. The test plays the
@@ -317,6 +318,36 @@ class EversenseSessionTest {
             // New work for an ended link is refused, and the caller gets an answer, not a hang
             assertIs<EversenseWriteException>(runCatching { session.perform { 42 } }.exceptionOrNull())
             release.complete(Unit)
+        }
+    }
+
+    @Test fun timedOutQueuedWorkNeverStarts(): Unit = sessionTest { setup ->
+        with(setup) {
+            val release = CompletableDeferred<Unit>()
+            val first = async { session.perform { release.await() } }
+            runCurrent()
+            var ran = false
+            val error = runCatching { session.perform(queueTimeout = 100.milliseconds) { ran = true } }.exceptionOrNull()
+            assertFalse(assertIs<EversenseWriteException>(error).mayHaveReachedTransmitter)
+            release.complete(Unit)
+            first.await()
+            runCurrent()
+            assertFalse(ran)
+            assertTrue(linkScope.isActive)
+        }
+    }
+
+    @Test fun queueTimeoutDoesNotInterruptAStartedExchange(): Unit = sessionTest { setup ->
+        with(setup) {
+            receiveOnly()
+            val error = runCatching {
+                session.perform(queueTimeout = 25.milliseconds) {
+                    writePacket<GetSignalStrengthRawPacket.Response>(GetSignalStrengthRawPacket(), 100)
+                }
+            }.exceptionOrNull()
+            assertTrue(assertIs<EversenseWriteException>(error).mayHaveReachedTransmitter)
+            assertEquals(1, link.writes.size)
+            assertEquals(listOf("no answer in 100 ms"), host.closes)
         }
     }
 

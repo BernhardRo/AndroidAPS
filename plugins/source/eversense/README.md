@@ -46,6 +46,10 @@ Use **Last sync** to see when AAPS refreshed the status. Other rows show the tra
 
 Tap **Calibrate transmitter** to enter a finger-stick reading in the AAPS calibration form. The form shows the allowed range and reports when the transmitter cannot accept a calibration. Use the calibration dates and phase on the status screen to check what the transmitter reports.
 
+If AAPS says a calibration was not confirmed, check the transmitter status before trying again. The transmitter may have received the value.
+
+<img src="docs/screenshots/4.1/calibration-unconfirmed.png" width="280" alt="Calibration form with a message that the transmitter did not confirm the calibration">
+
 Tap **Transmitter placement** to see the live signal from the sensor. Watch how the signal and its timestamp update as you reposition the transmitter over the sensor. The placement guide and the status row show signal strength on a scale from 0 to 100%.
 
 <img src="docs/screenshots/4.1/calibration.png" width="280" alt="AAPS calibration form opened from the Eversense status"> <img src="docs/screenshots/4.1/placement-365.png" width="280" alt="Live placement signal and last update time for an emulated Eversense 365">

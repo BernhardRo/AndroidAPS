@@ -223,6 +223,10 @@ The master hands the value to `EversensePlugin.calibrate` (calibration mode `SOU
 - A calibration the transmitter took is also stored as a BG check (through `insertCgmSourceData`, as a source that
   reports its calibrations does), so it shows on the graph and in the treatments and syncs to Nightscout (2026-11-29).
 
+A queued calibration expires before sending if it cannot start in time. Once the Bluetooth exchange starts, its
+own response deadline applies. If the transmitter may have received the value but the response is missing or
+invalid, AAPS reports an unconfirmed calibration and does not record a successful BG check.
+
 The calibration time sent is the time of sending, not of the finger stick; an SMS confirmation can make that some
 minutes later.
 
@@ -278,6 +282,9 @@ fails, the next upload retries PutDeviceEvents for the pending page. When it suc
 glucose cursor and clears the pending page in the same store write. Connectivity interruptions can retry
 after one minute. Server rejections normally retry on the hourly schedule. The 365 upload gate allows one
 minute of slack so small clock differences do not skip a scheduled check.
+Calibration-only uploads wait for a valid sensor ID before sending. E3 and 365 discard the cached
+upload token after an HTTP 401 on a glucose or device-event upload. The E3 also clears it if DMS
+rejects its app metadata with HTTP 401.
 
 Glucose recovered for the local AAPS graph uses its own record position and deduplicates against recent live readings.
 Cloud uploads do not insert anything into the local glucose database. AAPS sends only its name and version as app metadata.

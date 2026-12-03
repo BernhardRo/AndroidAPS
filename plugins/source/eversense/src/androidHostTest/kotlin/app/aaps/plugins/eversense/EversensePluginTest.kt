@@ -30,6 +30,7 @@ import app.aaps.plugins.eversense.alerts.EversenseAlertKind
 import app.aaps.plugins.eversense.callbacks.EversenseWatcher
 import app.aaps.plugins.eversense.enums.CalibrationReadiness
 import app.aaps.plugins.eversense.enums.EversenseAlarm
+import app.aaps.plugins.eversense.exceptions.EversenseCalibrationUnconfirmedException
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
@@ -160,6 +161,19 @@ class EversensePluginTest {
         assertThat(plugin.calibrate(100.0)).isEqualTo(text(EversenseStrings.eversense_calibration_failed))
         verify(preferences, never()).put(eq(LongNonKey.EversenseLastCalibrationSubmittedAt), any())
         verify(backend, never()).triggerFullSync(any())
+        verify(persistence, never()).insertCgmSourceData(any(), any(), any(), anyOrNull())
+    }
+
+    @Test fun anUnconfirmedCalibrationRefreshesStatusWithoutRecordingSuccess(): Unit = runBlocking {
+        val preferences: Preferences = mock()
+        val backend = connectedBackend()
+        whenever(backend.sendCalibration(any(), any())).thenAnswer { throw EversenseCalibrationUnconfirmedException("No response") }
+        val persistence: PersistenceLayer = mock()
+        val plugin = plugin(backend = backend, preferences = preferences, persistence = persistence)
+
+        assertThat(plugin.calibrate(100.0)).isEqualTo(text(EversenseStrings.eversense_calibration_unconfirmed))
+        verify(backend).triggerFullSync(force = true)
+        verify(preferences, never()).put(eq(LongNonKey.EversenseLastCalibrationSubmittedAt), any())
         verify(persistence, never()).insertCgmSourceData(any(), any(), any(), anyOrNull())
     }
 

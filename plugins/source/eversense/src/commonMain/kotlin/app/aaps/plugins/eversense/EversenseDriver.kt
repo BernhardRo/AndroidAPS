@@ -19,6 +19,7 @@ import app.aaps.plugins.eversense.connection.closedByTransmitter
 import app.aaps.plugins.eversense.connection.reconnectWithoutTimers
 import app.aaps.plugins.eversense.enums.CalibrationReadiness
 import app.aaps.plugins.eversense.enums.EversenseSecurityType
+import app.aaps.plugins.eversense.exceptions.EversenseCalibrationUnconfirmedException
 import app.aaps.plugins.eversense.exceptions.EversenseLinkUnavailableException
 import app.aaps.plugins.eversense.exceptions.EversenseWriteException
 import app.aaps.plugins.eversense.models.EversenseSecureState
@@ -384,9 +385,10 @@ class EversenseDriver internal constructor(
 
     // ── Work on the ready link ──
 
-    /** Sends a finger-stick calibration. False when not connected or the transmitter did not take it. */
+    /** False if the calibration was not sent or was rejected. An unconfirmed write is reported separately. */
     suspend fun sendCalibration(glucoseMgDl: Int, timestampMs: Long = PacketTime.nowMillis()): Boolean = try {
-        withReadySession(OPERATION_TIMEOUT) {
+        // Time out only while queued. An exchange that starts must report its own result.
+        withReadySession(OPERATION_TIMEOUT, queueTimeoutOnly = true) {
             if (is365) {
                 val result = writePacket<SetBloodGlucosePointPacket365.Response>(SetBloodGlucosePointPacket365(glucoseMgDl, timestampMs))
                 if (!result.usedForCalibration) {
@@ -438,6 +440,7 @@ class EversenseDriver internal constructor(
             true
         }
     } catch (e: EversenseWriteException) {
+        if (e.mayHaveReachedTransmitter) throw EversenseCalibrationUnconfirmedException(e.message)
         aapsLogger.error(LTag.BGSOURCE, "Failed to send calibration: $e")
         false
     }
@@ -541,10 +544,15 @@ class EversenseDriver internal constructor(
     }
 
     /** Runs [block] on the ready link, in its turn with the link's other work. */
-    private suspend fun <T> withReadySession(timeout: Duration, block: suspend EversenseSession.() -> T): T {
+    private suspend fun <T> withReadySession(
+        timeout: Duration,
+        queueTimeoutOnly: Boolean = false,
+        block: suspend EversenseSession.() -> T
+    ): T {
         val ready = withContext(dispatcher) { session?.takeIf { isConnected() } } ?: throw EversenseLinkUnavailableException("Transmitter is not connected")
+        if (queueTimeoutOnly) return withContext(dispatcher) { ready.perform(queueTimeout = timeout, block = block) }
         return try {
-            withTimeout(timeout) { withContext(dispatcher) { ready.perform(block) } }
+            withTimeout(timeout) { withContext(dispatcher) { ready.perform(block = block) } }
         } catch (e: TimeoutCancellationException) {
             throw EversenseWriteException("No answer in $timeout")
         }

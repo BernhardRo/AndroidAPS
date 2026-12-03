@@ -63,6 +63,7 @@
     <string name="eversense_placement_bars">%1$d barres de signal sur 5</string>
     <string name="eversense_calibration_invalid_value">Saisissez une valeur de glycémie valide.</string>
     <string name="eversense_calibration_failed">Impossible d’envoyer le calibrage. Vérifiez que le transmetteur est connecté et prêt.</string>
+    <string name="eversense_calibration_unconfirmed">Le calibrage n’a pas été confirmé. Vérifiez l’état du transmetteur avant de réessayer.</string>
     <string name="eversense_calibration_refused_rate">Calibrage impossible pour le moment : le glucose varie trop vite. Réessayez lorsqu’il est stable.</string>
     <string name="eversense_calibration_refused_too_soon">Calibrage impossible pour le moment : le dernier calibrage est trop récent.</string>
     <string name="eversense_calibration_refused_no_data">Calibrage impossible pour le moment : le transmetteur n’a pas encore assez de données du capteur.</string>
