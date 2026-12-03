@@ -7,7 +7,7 @@ How the Eversense E3 and 365 driver in this module works: who owns what, how dat
 and what is not known yet. It is not a claim that every transmitter and firmware works.
 
 See the [Eversense user guide](README.md) for the settings and status screens. The pairing wizard is on the plugin's screen.
-The [AAPS 4.1 screenshots](docs/screenshots/4.1/README.md) show the connected status, transmitter alarm editor, glucose history, pairing, calibration, and placement.
+The [AAPS 4.1 screenshots](docs/screenshots/4.1/README.md) show the plugin settings, connected status, transmitter alarm editor, glucose history, pairing, calibration, and placement.
 
 ## Status screen and related views
 
@@ -209,7 +209,7 @@ request current glucose. Keep-alives still handle live readings, history and sta
 ## Calibration
 
 The user calibrates in the AAPS calibration dialog; an SMS `CAL` and a client go through the master the same way.
-The master hands the value to `EversensePlugin.calibrate` (calibration mode `SOURCE`).
+The **Calibrate transmitter** entry in the Eversense settings dispatches the same `ElementType.CALIBRATION` navigation request as the status screen. It is available when the Eversense source is enabled and does not depend on the cloud upload switch. The master hands the value from the shared AAPS form to `EversensePlugin.calibrate` (calibration mode `SOURCE`).
 
 - Refused before the confirmation: no transmitter paired, or an E3 that is not ready (glucose changing too fast, too
   soon after the last one, not enough data, sensor or transmitter problem). Not known yet is left to the transmitter.

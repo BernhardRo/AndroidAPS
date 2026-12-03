@@ -6,7 +6,9 @@ Use the Eversense plugin to read glucose from an E3 or 365 transmitter over Blue
 
 Select **Eversense** as your CGM source in the AAPS Config Builder. Open the plugin through **Manage → CGM → Eversense** to see **Status & Connection** and **Glucose**. The gear in the upper right opens the same Eversense settings as **Settings → Eversense**.
 
-The gear contains **Enable cloud upload** and **Sync now** for Eversense DMS. The account, transmitter alarms, last upload and documentation are on **Status & Connection**.
+The settings contain **Enable cloud upload**, **Sync now** for Eversense DMS and **Calibrate transmitter** when Eversense is the active CGM source. The account, transmitter alarms, last upload and documentation are on **Status & Connection**.
+
+<img src="docs/screenshots/4.1/settings-calibration.png" width="360" alt="Eversense settings with cloud upload and Calibrate transmitter">
 
 ## Sign in to Eversense DMS
 
@@ -44,7 +46,7 @@ Use **Last sync** to see when AAPS refreshed the status. Other rows show the tra
 
 ## Calibrate and check transmitter placement
 
-Tap **Calibrate transmitter** to enter a finger-stick reading in the AAPS calibration form. The form shows the allowed range and reports when the transmitter cannot accept a calibration. Use the calibration dates and phase on the status screen to check what the transmitter reports.
+Tap **Calibrate transmitter** in the Eversense settings or on **Status & Connection** to enter a finger-stick reading in the AAPS calibration form. The form shows the allowed range and reports when the transmitter cannot accept a calibration. Use the calibration dates and phase on the status screen to check what the transmitter reports.
 
 If AAPS says a calibration was not confirmed, check the transmitter status before trying again. The transmitter may have received the value.
 

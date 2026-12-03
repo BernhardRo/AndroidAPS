@@ -15,6 +15,7 @@ import app.aaps.core.interfaces.configuration.ExternalOptions
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
+import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.notifications.NotificationId
 import app.aaps.core.interfaces.notifications.NotificationLevel
 import app.aaps.core.interfaces.notifications.NotificationManager
@@ -35,6 +36,7 @@ import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.keys.interfaces.TextRef.Companion.withArgs
 import app.aaps.core.ui.compose.icons.IcPluginEversense
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
+import app.aaps.core.ui.compose.preference.withNavigation
 import app.aaps.plugins.eversense.alerts.EversenseAlertKind
 import app.aaps.plugins.eversense.callbacks.EversenseWatcher
 import app.aaps.plugins.eversense.cloud.Eversense365CloudSync
@@ -46,6 +48,7 @@ import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.exceptions.EversenseCalibrationUnconfirmedException
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
+import app.aaps.plugins.eversense.keys.EversenseCalibrationAction.Calibrate
 import app.aaps.core.keys.interfaces.withClick
 import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
@@ -117,7 +120,7 @@ class EversensePlugin(
         .preferencesVisibleInSimpleMode(false)
         .description(EversenseStrings.description_source_eversense),
     // The account action opens a form; the login and transmitter are stored separately by the driver.
-    ownPreferences = EversenseBooleanKey.entries + EversenseRuntimeKey.entries + UploadNow,
+    ownPreferences = EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, Calibrate),
     aapsLogger, rh, preferences, config, notificationManager
 ), CgmDriver, EversenseWatcher {
 
@@ -399,12 +402,15 @@ class EversensePlugin(
         } else current.cloudUploader.flush(force = true)
     }
 
-    // Pairing, status, calibration, placement and the account are on the plugin's own screen (EversenseComposeContent),
-    // opened from Manage as a pump's screen is. These settings hold only the cloud upload.
+    // The status screen still offers calibration alongside pairing, placement and account management.
     override fun getPreferenceScreenContent() = PreferenceSubScreenDef(
         key = "eversense_settings",
         title = EversenseStrings.source_eversense,
-        items = listOf(EversenseBooleanKey.EversenseCloudUploadEnabled, UploadNow.withClick(::requestCloudSync)),
+        items = listOf(
+            EversenseBooleanKey.EversenseCloudUploadEnabled,
+            UploadNow.withClick(::requestCloudSync),
+            Calibrate.withNavigation(ElementType.CALIBRATION, available = ::isEnabled)
+        ),
         icon = pluginDescription.icon
     )
 

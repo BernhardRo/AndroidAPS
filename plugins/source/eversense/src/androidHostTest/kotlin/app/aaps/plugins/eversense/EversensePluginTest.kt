@@ -34,6 +34,7 @@ import app.aaps.plugins.eversense.exceptions.EversenseCalibrationUnconfirmedExce
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
+import app.aaps.plugins.eversense.keys.EversenseCalibrationAction.Calibrate
 import app.aaps.core.keys.interfaces.IntentPreferenceKey
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
 import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
@@ -112,20 +113,24 @@ class EversensePluginTest {
 
     private fun text(ref: TextRef) = texts.gs(ref)
 
-    /** The only setting is the cloud upload (logging is AAPS's own); the login is the pairing wizard's, not a setting to export. */
+    /** Settings expose upload and calibration actions. Login stays in the account flow. */
     @Test fun registersItsSettingsButNoLogin() {
         val preferences: Preferences = mock()
         val plugin = plugin(preferences = preferences)
-        verify(preferences).registerPreferences(EversenseBooleanKey.entries + EversenseRuntimeKey.entries + UploadNow)
+        verify(preferences).registerPreferences(EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, Calibrate))
         assertThat(plugin.pluginDescription.mainType).isEqualTo(PluginType.BGSOURCE)
         assertThat(plugin.pluginDescription.composeContentProvider).isNotNull()
         assertThat(plugin.pluginDescription.defaultPlugin).isFalse()
         val items = plugin.getPreferenceScreenContent().items
         assertThat(items).contains(EversenseBooleanKey.EversenseCloudUploadEnabled)
-        val sync = items.filterIsInstance<IntentPreferenceKey>().single()
-        assertThat(sync.key).isEqualTo(UploadNow.key)
+        val actions = items.filterIsInstance<IntentPreferenceKey>().associateBy { it.key }
+        val sync = actions.getValue(UploadNow.key)
         assertThat(sync.dependency).isEqualTo(EversenseBooleanKey.EversenseCloudUploadEnabled)
         assertThat(sync.onClick).isNotNull()
+        val calibration = actions.getValue(Calibrate.key)
+        assertThat(calibration.title).isEqualTo(EversenseStrings.eversense_calibration_action)
+        assertThat(calibration.dependency).isNull()
+        assertThat(calibration.exportable).isFalse()
     }
 
     /** What the bottom bar's "!" shows is the pairing's: not paired, or the login refused. */
