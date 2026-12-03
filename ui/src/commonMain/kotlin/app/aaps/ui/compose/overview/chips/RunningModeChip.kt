@@ -1,7 +1,9 @@
 package app.aaps.ui.compose.overview.chips
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,6 +29,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aaps.core.data.model.RM
@@ -70,6 +73,7 @@ fun RunningModeChip(
     sceneManaged: Boolean = false,
     smbEnabled: Boolean = false,
     enabled: Boolean = true,
+    twoRowHeight: Dp? = null,
     onClick: () -> Unit = {}
 ) {
     val iconColor = mode?.toColor() ?: MaterialTheme.colorScheme.onSurfaceVariant
@@ -80,6 +84,7 @@ fun RunningModeChip(
     val containerColor = if (isProblem) iconColor.copy(alpha = CHIP_PROBLEM_FILL_ALPHA) else Color.Transparent
 
     val haptic = LocalHapticFeedback.current
+    val spansTwoRows = twoRowHeight != null
 
     // Disable the clickable Surface's 48dp minimum interactive size so this content-width chip
     // isn't padded to 48dp and centered, which would inset it ~6dp from the column's left edge
@@ -91,21 +96,16 @@ fun RunningModeChip(
             shape = RoundedCornerShape(AapsSpacing.chipCornerRadius),
             color = containerColor,
             modifier = modifier
-                .height(AapsSpacing.chipHeight * LocalAapsScale.current)
+                .height(twoRowHeight ?: AapsSpacing.chipHeight * LocalAapsScale.current)
         ) {
             Box(
                 modifier = Modifier
-                    .width(IntrinsicSize.Max)
+                    .then(if (spansTwoRows) Modifier.width(64.dp) else Modifier.width(IntrinsicSize.Max))
                     .fillMaxHeight()
                     .chipShade(progress)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(start = AapsSpacing.medium, end = AapsSpacing.small, top = AapsSpacing.small, bottom = AapsSpacing.small)
-                ) {
-                    Box(modifier = Modifier.size(AapsSpacing.chipIconSize)) {
+                val content: @Composable () -> Unit = {
+                    Box(modifier = Modifier.size(if (spansTwoRows) 44.dp else AapsSpacing.chipIconSize)) {
                         Icon(
                             imageVector = mode?.toIcon() ?: IcQuestion,
                             contentDescription = text,
@@ -125,17 +125,37 @@ fun RunningModeChip(
                             )
                         }
                     }
-                    if (remaining.isNotEmpty()) {
-                        Text(
-                            text = remaining,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = AapsSpacing.small)
-                        )
+                    if (remaining.isNotEmpty() || sceneManaged) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (remaining.isNotEmpty()) {
+                                Text(
+                                    text = remaining,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.then(if (spansTwoRows) Modifier.weight(1f, fill = false) else Modifier).padding(start = AapsSpacing.small)
+                                )
+                            }
+                            if (sceneManaged) {
+                                SceneBadge(modifier = Modifier.padding(start = AapsSpacing.small))
+                            }
+                        }
                     }
-                    if (sceneManaged) {
-                        SceneBadge(modifier = Modifier.padding(start = AapsSpacing.small))
-                    }
+                }
+                if (spansTwoRows) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = AapsSpacing.small),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) { content() }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(start = AapsSpacing.medium, end = AapsSpacing.small, top = AapsSpacing.small, bottom = AapsSpacing.small)
+                    ) { content() }
                 }
             }
         }

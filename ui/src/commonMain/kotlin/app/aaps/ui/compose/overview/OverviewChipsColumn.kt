@@ -1,12 +1,15 @@
 package app.aaps.ui.compose.overview
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aaps.core.data.model.RM
 import app.aaps.core.data.model.TT
@@ -14,6 +17,7 @@ import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.overview.graph.TbrState
 import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.AapsSpacing
+import app.aaps.core.ui.compose.LocalAapsScale
 import app.aaps.core.ui.compose.LocalClientRole
 import app.aaps.core.ui.compose.navigation.NavigationRequest
 import app.aaps.core.ui.compose.stringResource
@@ -60,7 +64,7 @@ fun OverviewChipsColumn(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(chipRowSpacing)
     ) {
         NarrowChips(
             runningMode = runningMode,
@@ -121,11 +125,14 @@ private fun NarrowChips(
     onTbrChipClick: () -> Unit,
     commandsAllowed: Boolean
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (runningModeText.isNotEmpty()) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = LocalAapsScale.current
+        val fontScale = LocalDensity.current.fontScale
+        val hasLoop = runningModeText.isNotEmpty()
+        val spansTwoRows = hasLoop && maxWidth >= 216.dp * scale * maxOf(1f, fontScale)
+        val loopChip: @Composable (Dp?) -> Unit = { twoRowHeight ->
             RunningModeChip(
+                twoRowHeight = twoRowHeight,
                 mode = runningMode,
                 text = runningModeText,
                 progress = runningModeProgress,
@@ -136,40 +143,49 @@ private fun NarrowChips(
                 onClick = { onNavigate(NavigationRequest.Element(ElementType.RUNNING_MODE)) }
             )
         }
-        ProfileChip(
-            profileName = profileName.ifEmpty { stringResource(CoreUiStrings.no_profile_set) },
-            isModified = isProfileModified,
-            progress = profileProgress,
-            onClick = { onNavigate(NavigationRequest.Element(ElementType.PROFILE_MANAGEMENT)) },
-            sceneManaged = profileSceneManaged,
-            isNoProfile = profileName.isEmpty(),
-            // Stays clickable even on an unpaired client: profile management opens read-only there,
-            // so this is a view affordance, not a command one (unlike the running-mode / TT chips).
-            modifier = Modifier.weight(1f)
-        )
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AapsSpacing.small)
-    ) {
-        if (tempTargetText.isNotEmpty()) {
-            TempTargetChip(
-                targetText = tempTargetText,
-                state = tempTargetState,
-                progress = tempTargetProgress,
-                reason = tempTargetReason,
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigate(NavigationRequest.Element(ElementType.TEMP_TARGET_MANAGEMENT)) },
-                sceneManaged = tempTargetSceneManaged,
-                enabled = commandsAllowed && LocalClientRole.current.allows(ElementType.TEMP_TARGET_MANAGEMENT.role)
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(AapsSpacing.small)) {
+            if (spansTwoRows) loopChip(AapsSpacing.chipHeight * scale * 2 + chipRowSpacing)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(chipRowSpacing)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (hasLoop && !spansTwoRows) loopChip(null)
+                    ProfileChip(
+                        profileName = profileName.ifEmpty { stringResource(CoreUiStrings.no_profile_set) },
+                        isModified = isProfileModified,
+                        progress = profileProgress,
+                        onClick = { onNavigate(NavigationRequest.Element(ElementType.PROFILE_MANAGEMENT)) },
+                        sceneManaged = profileSceneManaged,
+                        isNoProfile = profileName.isEmpty(),
+                        // Stays clickable even on an unpaired client: profile management opens read-only there,
+                        // so this is a view affordance, not a command one (unlike the running-mode / TT chips).
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AapsSpacing.small)
+                ) {
+                    if (tempTargetText.isNotEmpty()) {
+                        TempTargetChip(
+                            targetText = tempTargetText,
+                            state = tempTargetState,
+                            progress = tempTargetProgress,
+                            reason = tempTargetReason,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigate(NavigationRequest.Element(ElementType.TEMP_TARGET_MANAGEMENT)) },
+                            sceneManaged = tempTargetSceneManaged,
+                            enabled = commandsAllowed && LocalClientRole.current.allows(ElementType.TEMP_TARGET_MANAGEMENT.role)
+                        )
+                    }
+                    TbrChip(
+                        state = tbrState,
+                        text = tbrText,
+                        progress = tbrProgress,
+                        onClick = onTbrChipClick
+                    )
+                }
+            }
         }
-        TbrChip(
-            state = tbrState,
-            text = tbrText,
-            progress = tbrProgress,
-            onClick = onTbrChipClick
-        )
     }
 }
 
+private val chipRowSpacing = 2.dp
