@@ -3,6 +3,7 @@ package app.aaps.plugins.eversense.util
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
+import app.aaps.plugins.eversense.models.ActiveAlarm
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseSecureState
 import app.aaps.plugins.eversense.packets.e365.CalibrationHistoryItem
@@ -119,7 +120,7 @@ class EversenseHttpE3Util {
             readings: List<EversenseCGMResult>,
             transmitterSerialNumber: String,
             calibrations: List<CalibrationHistoryItem> = emptyList(),
-            alerts: List<app.aaps.plugins.eversense.models.ActiveAlarm> = emptyList()
+            alerts: List<ActiveAlarm> = emptyList()
         ): Boolean {
             if (readings.isEmpty()) return true
             val token = getOrRefreshToken(aapsLogger, preferences) ?: run {
@@ -156,21 +157,6 @@ class EversenseHttpE3Util {
                 false
             }
         }
-
-
-        suspend fun putAppValues(aapsLogger: AAPSLogger, preferences: EversenseStore, appVersion: String) {
-            val body = dmsAppValues(appVersion)
-            try {
-                val token = getOrRefreshToken(aapsLogger, preferences) ?: return
-                val reply = DmsHttpClient.post("${careBaseUrl(preferences)}api/care/PutAppValues", body, token, readBody = false)
-                if (reply.status !in 200..299) aapsLogger.warn(LTag.BGSOURCE, "PutAppValues failed: HTTP ${reply.status}")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                aapsLogger.warn(LTag.BGSOURCE, "PutAppValues failed: ${e::class.simpleName}")
-            }
-        }
-
         private fun getState(preferences: EversenseStore): EversenseSecureState {
             val json = preferences.getString(StorageKeys.SECURE_STATE, null) ?: "{}"
             return JSON.decodeFromString<EversenseSecureState>(json)

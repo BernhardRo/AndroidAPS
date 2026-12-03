@@ -10,8 +10,6 @@ interface ReceiverStatusStore {
     val isWifiConnected: Boolean
     val isKnownNetworkStatus: Boolean
     val isConnected: Boolean
-    /** Whether the platform currently has a network configured for internet access. */
-    val hasInternet: Boolean get() = isConnected
     fun updateNetworkStatus()
 
     val chargingStatusFlow: StateFlow<ChargingStatus?>

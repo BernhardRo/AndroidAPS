@@ -158,4 +158,7 @@
     <string name="eversense_account_region_other">Andere Länder</string>
     <string name="eversense_force_cloud_upload_title">Jetzt synchronisieren</string>
     <string name="eversense_force_cloud_upload_summary">Ausstehende Daten an Eversense DMS senden</string>
+    <string name="eversense_unpair">Kopplung aufheben</string>
+    <string name="eversense_unpair_confirm">Transmitter %1$s entkoppeln? Die Anmeldung bleibt gespeichert, damit du einen Ersatztransmitter ohne erneute Anmeldung koppeln kannst.</string>
+    <string name="eversense_alarm_threshold_range">%1$d–%2$d %3$s</string>
 </resources>

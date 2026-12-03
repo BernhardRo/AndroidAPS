@@ -158,4 +158,7 @@
     <string name="eversense_account_region_other">Otros países</string>
     <string name="eversense_force_cloud_upload_title">Sincronizar ahora</string>
     <string name="eversense_force_cloud_upload_summary">Enviar los datos pendientes a Eversense DMS</string>
+    <string name="eversense_unpair">Desvincular</string>
+    <string name="eversense_unpair_confirm">¿Desvincular el transmisor %1$s? La sesión se conserva para poder vincular un transmisor de reemplazo sin volver a iniciar sesión.</string>
+    <string name="eversense_alarm_threshold_range">%1$d–%2$d %3$s</string>
 </resources>

@@ -3,6 +3,7 @@ package app.aaps.plugins.eversense.util
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
+import app.aaps.plugins.eversense.models.ActiveAlarm
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseSecureState
 import app.aaps.plugins.eversense.packets.e365.CalibrationHistoryItem
@@ -122,6 +123,9 @@ class EversenseHttp365Util {
         private fun effectiveUploadBaseUrl(state: EversenseSecureState) = if (state.isEuropeanRegion) euUploadBaseUrl else uploadBaseUrl
         private fun effectiveCareBaseUrl(state: EversenseSecureState) = if (state.isEuropeanRegion) euCareBaseUrl else careBaseUrl
         private fun effectiveVaultBaseUrl(state: EversenseSecureState) = if (state.isEuropeanRegion) euVaultBaseUrl else vaultBaseUrl
+
+        internal fun appValuesCareBaseUrl(preferences: EversenseStore): String =
+            effectiveCareBaseUrl(getState(preferences))
 
         suspend fun login(aapsLogger: AAPSLogger, preference: EversenseStore): LoginResponseModel? {
             val state = getState(preference)
@@ -337,7 +341,7 @@ class EversenseHttp365Util {
             readings: List<EversenseCGMResult>,
             transmitterSerialNumber: String,
             calibrations: List<CalibrationHistoryItem> = emptyList(),
-            alerts: List<app.aaps.plugins.eversense.models.ActiveAlarm> = emptyList(),
+            alerts: List<ActiveAlarm> = emptyList(),
             currentSensorId: String = ""
         ): UploadOutcome {
             if (readings.isEmpty() && calibrations.isEmpty()) return UploadOutcome(success = true)
@@ -390,21 +394,6 @@ class EversenseHttp365Util {
                 UploadOutcome(success = false, error = e.toString())
             }
         }
-
-
-        suspend fun putAppValues(aapsLogger: AAPSLogger, preferences: EversenseStore, appVersion: String) {
-            val body = dmsAppValues(appVersion)
-            try {
-                val token = getOrRefreshToken(aapsLogger, preferences) ?: return
-                val reply = DmsHttpClient.post("${effectiveCareBaseUrl(getState(preferences))}api/care/PutAppValues", body, token, readBody = false)
-                if (reply.status !in 200..299) aapsLogger.warn(LTag.BGSOURCE, "PutAppValues failed: HTTP ${reply.status}")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                aapsLogger.warn(LTag.BGSOURCE, "PutAppValues failed: ${e::class.simpleName}")
-            }
-        }
-
         private fun getState(preference: EversenseStore): EversenseSecureState {
             val stateJson = preference.getString(StorageKeys.SECURE_STATE, null) ?: "{}"
             return JSON.decodeFromString<EversenseSecureState>(stateJson)

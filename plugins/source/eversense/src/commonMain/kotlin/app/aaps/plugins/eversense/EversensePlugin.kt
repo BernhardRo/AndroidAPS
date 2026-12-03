@@ -55,6 +55,7 @@ import app.aaps.plugins.eversense.pairing.EversensePairing
 import app.aaps.plugins.eversense.storage.EversenseStore
 import app.aaps.plugins.eversense.storage.edit
 import app.aaps.plugins.eversense.ui.EversenseComposeContent
+import app.aaps.plugins.eversense.util.DmsHttpClient
 import app.aaps.plugins.eversense.util.EversenseHttpE3Util
 import app.aaps.plugins.eversense.util.StorageKeys
 import app.aaps.plugins.source.AbstractBgSourcePlugin
@@ -390,7 +391,8 @@ class EversensePlugin(
         } else current.cloudUploader.flush(force = true)
     }
 
-    // Pairing, status, calibration and placement are on the plugin's own screen (EversenseComposeContent), opened from
+    // Pairing, status, calibration, placement and the account are on the plugin's own screen (EversenseComposeContent),
+    // opened from Manage as a pump's screen is. These settings hold only the cloud upload.
     override fun getPreferenceScreenContent() = PreferenceSubScreenDef(
         key = "eversense_settings",
         title = EversenseStrings.source_eversense,
@@ -688,7 +690,12 @@ class EversensePlugin(
             aapsLogger, prefs, readings, txId, alerts = state.activeAlarms)
         aapsLogger.info(LTag.BGSOURCE, "Eversense batch upload (E3 device events): success=$deviceEvents")
         if (deviceEvents && cloudUploadEnabled()) {
-            EversenseHttpE3Util.putAppValues(aapsLogger, prefs, config.VERSION_NAME)
+            DmsHttpClient.putAppValues(
+                aapsLogger,
+                config.VERSION_NAME,
+                careBaseUrl = { EversenseHttpE3Util.careBaseUrl(prefs) },
+                getToken = { EversenseHttpE3Util.getOrRefreshToken(aapsLogger, prefs) }
+            )
         }
         return deviceEvents
     }

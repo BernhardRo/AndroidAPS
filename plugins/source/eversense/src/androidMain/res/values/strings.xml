@@ -139,6 +139,8 @@
     <string name="eversense_sign_in_required">Sign-in required. Open Eversense account to sign in.</string>
     <string name="eversense_sign_in_failed">Eversense refused the stored login. Open the Eversense account row to sign in again.</string>
 
+    <string name="eversense_unpair">Unpair</string>
+    <string name="eversense_unpair_confirm" comment="%1$s=the transmitter name, for example T123456">Forget transmitter %1$s? The login stays, so a replacement pairs without signing in again.</string>
 
     <!-- Status tab -->
     <string name="eversense_signal_value" comment="%1$s=the signal in words, for example Good; %2$s=the signal in percent, for example 63 %">%1$s (%2$s)</string>
@@ -193,13 +195,6 @@
     <string name="eversense_alarm_sensor_sync_confirmed">Sensor sync confirmed</string>
     <string name="eversense_alarm_sensor_stability">Sensor stability</string>
     <string name="eversense_alarm_unknown">Unknown transmitter error</string>
-
-
-
-
-
-
-
     <string name="eversense_documentation">Documentation</string>
     <string name="eversense_alarm_thresholds">Transmitter alarms (vibration)</string>
     <string name="eversense_alarm_threshold_low">Low glucose warning threshold</string>
@@ -208,6 +203,7 @@
     <string name="eversense_alarm_thresholds_read_failed">Could not read the alarm thresholds.</string>
     <string name="eversense_alarm_thresholds_saved">The transmitter confirmed the alarm settings.</string>
     <string name="eversense_alarm_thresholds_write_failed">Could not confirm all changes. Recheck the values shown.</string>
+    <string name="eversense_alarm_threshold_range" comment="%1$d=minimum allowed threshold; %2$d=maximum allowed threshold; %3$s=unit, for example mg/dL">%1$d–%2$d %3$s</string>
 
     <string name="eversense_alarm_transmitter_only" comment="A glucose alarm of the transmitter on the status screen. Only the transmitter alerts for it (it vibrates on the body); the phone rings by the BG alarms of AAPS. %1$s=the alarm, for example High glucose">%1$s (transmitter only)</string>
     <string name="eversense_alarm_thresholds_explanation">These limits control only the transmitter vibration. The phone uses the AAPS glucose alarm settings.</string>
@@ -218,10 +214,10 @@
     <string name="eversense_upload_offline">Phone offline</string>
     <string name="eversense_upload_unconfirmed">Upload not confirmed</string>
     <string name="eversense_upload_time_and_status" comment="%1$s=last successful cloud upload; %2$s=current upload status">%1$s · %2$s</string>
+    <string name="eversense_force_cloud_upload_title">Sync now</string>
+    <string name="eversense_force_cloud_upload_summary">Upload pending data to Eversense DMS</string>
     <string name="eversense_upload_simulated">Simulation</string>
     <string name="eversense_account_region">Region</string>
     <string name="eversense_account_region_usa">USA</string>
     <string name="eversense_account_region_other">Other countries</string>
-    <string name="eversense_force_cloud_upload_title">Sync now</string>
-    <string name="eversense_force_cloud_upload_summary">Upload pending data to Eversense DMS</string>
 </resources>

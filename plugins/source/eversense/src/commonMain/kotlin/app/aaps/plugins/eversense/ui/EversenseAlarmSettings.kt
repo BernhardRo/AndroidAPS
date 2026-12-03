@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.ui.CoreUiStrings
@@ -100,7 +99,7 @@ internal fun EversenseAlarmSettings(driver: EversenseDriver) {
                 ) { high = it; message = null }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AapsSpacing.large),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(stringResource(EversenseStrings.eversense_alarm_high_enabled), modifier = Modifier.weight(1f))
@@ -163,7 +162,7 @@ private fun ThresholdField(
         label = { Text(stringResource(label)) },
         suffix = { Text(unit) },
         supportingText = if (range.isEmpty()) null else {
-            { Text("${range.first}–${range.last} $unit") }
+            { Text(stringResource(EversenseStrings.eversense_alarm_threshold_range, range.first, range.last, unit)) }
         },
         isError = invalid,
         enabled = enabled && !range.isEmpty(),
