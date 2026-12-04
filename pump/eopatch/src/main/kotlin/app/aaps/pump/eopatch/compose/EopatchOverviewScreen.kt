@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,7 +40,7 @@ fun EopatchOverviewScreen(
     viewModel: EopatchOverviewViewModel
 ) {
     val baseState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val snackbarHostState = LocalSnackbarHostState.current
 
     // Dialog state
@@ -55,7 +56,7 @@ fun EopatchOverviewScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is EopatchOverviewEvent.ShowToast -> {
-                    snackbarHostState.showSnackbar(context.getString(event.messageResId))
+                    snackbarHostState.showSnackbar(resources.getString(event.messageResId))
                 }
 
                 is EopatchOverviewEvent.StartPatchWorkflow -> {

@@ -101,9 +101,9 @@ Jos yhteyttä ei ole muodostunut yli ~5 minuutin kuluttua:\n\n
     <string name="combov2_reservoir_low_warning">Pumpun säiliön insuliini on vähissä</string>
     <string name="combov2_setting_tbr_succeeded">TBR:n asetus onnistui</string>
     <string name="combov2_setting_tbr_failed">TBR:n asetus epäonnistui</string>
-    <string name="combov2_set_emulated_100_tbr">Aseta emuloitu 100 % TBR</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Annetaan käynnissä olevan emuloidun 100 % TBR:n päättyä</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Ohitetaan tarpeeton 100 % TBR -pyyntö</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Aseta emuloitu 100 % TBR</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Annetaan käynnissä olevan emuloidun 100 % TBR:n päättyä</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Ohitetaan tarpeeton 100 % TBR -pyyntö</string>
     <string name="combov2_hit_unexpected_tbr_limit">Odottamaton raja TBR:ää säädettäessä: tavoiteprosentti oli %1$d %%, raja tuli vastaan kohdassa %2$d %%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Absoluuttista TBR:ää ei voi asettaa, jos perusbasaalitaso on nolla</string>
     <string name="combov2_unpair_pump_summary">Pura AAPS:n ja Androidin pariliitos nyt pariksi yhdistetyn Accu-Chek Combo -pumpun kanssa</string>

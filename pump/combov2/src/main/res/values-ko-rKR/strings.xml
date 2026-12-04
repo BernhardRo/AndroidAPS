@@ -101,9 +101,9 @@
     <string name="combov2_reservoir_low_warning">펌프 레저버 양 적음</string>
     <string name="combov2_setting_tbr_succeeded">TBR 설정 성공함</string>
     <string name="combov2_setting_tbr_failed">TBR 설정 실패함</string>
-    <string name="combov2_set_emulated_100_tbr">에뮬레이트된 100% TBR 설정</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">진행 중인 에뮬레이션 100% TBR이 끝나도록 둠</string>
-    <string name="combov2_ignoring_redundant_100_tbr">중복된 100% TBR 요청 무시</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">에뮬레이트된 100% TBR 설정</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">진행 중인 에뮬레이션 100% TBR이 끝나도록 둠</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">중복된 100% TBR 요청 무시</string>
     <string name="combov2_hit_unexpected_tbr_limit">TBR을 조정하는 동안 예상치 못한 한도에 도달했습니다: 목표 퍼센트 %1$d%%이었고, %2$d%% 한도에 도달했습니다.</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">기본 기저 주입량이 0이면 절대 TBR을 설정할 수 없습니다.</string>
     <string name="combov2_unpair_pump_summary">AAPS와 Android에서 현재 페어링된 Accu-Chek Combo 펌프의 페어링을 해제합니다.</string>

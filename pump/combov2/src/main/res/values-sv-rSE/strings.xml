@@ -101,9 +101,9 @@ Om ingen anslutning har upprättats efter mer än ~5 minuter:\n\n
     <string name="combov2_reservoir_low_warning">Låg nivå i pumpreservoaren</string>
     <string name="combov2_setting_tbr_succeeded">Inställning av tillfällig basal lyckades</string>
     <string name="combov2_setting_tbr_failed">Inställning av tillfällig basal misslyckades</string>
-    <string name="combov2_set_emulated_100_tbr">Ställ in emulerad 100% tillfällig basal</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Låter pågående emulerad 100% tillfällig basal avsluta</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Ignorerar överflödig begäran av 100% tillfällig basal</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Ställ in emulerad 100% tillfällig basal</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Låter pågående emulerad 100% tillfällig basal avsluta</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Ignorerar överflödig begäran av 100% tillfällig basal</string>
     <string name="combov2_hit_unexpected_tbr_limit">Oväntad gräns påträffades vid justering av tillfällig basal: målprocenten var %1$d%%, nådde en gräns vid %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Kan inte ställa in absolut tillfällig basal om basaldosen är noll</string>
     <string name="combov2_unpair_pump_summary">Ta bort parkopplingen mellan AAPS/Android och den parkopplade Accu-Chek Combo-pumpen</string>

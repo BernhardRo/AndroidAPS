@@ -101,9 +101,9 @@
     <string name="combov2_reservoir_low_warning">Το επίπεδο δεξαμενής αντλίας είναι χαμηλό</string>
     <string name="combov2_setting_tbr_succeeded">Η ρύθμιση TBR ολοκληρώθηκε</string>
     <string name="combov2_setting_tbr_failed">Η ρύθμιση TBR απέτυχε</string>
-    <string name="combov2_set_emulated_100_tbr">Ορισμός εξομοίωσης 100% TBR</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Αφήνοντας την σε εξέλιξη εξομοιωθεί 100% TBR να ολοκληρωθεί</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Αγνόηση περιττού αιτήματος 100% TBR</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Ορισμός εξομοίωσης 100% TBR</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Αφήνοντας την σε εξέλιξη εξομοιωθεί 100% TBR να ολοκληρωθεί</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Αγνόηση περιττού αιτήματος 100% TBR</string>
     <string name="combov2_hit_unexpected_tbr_limit">Παρουσιάστηκε απρόσμενο όριο κατά τη ρύθμιση του TBR, το ποσοστό στόχος που ήταν %1$d%%, έφτασε το όριο %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Αδυναμία ορισμού απόλυτου TBR αν ο βασικός ρυθμός είναι μηδέν</string>
     <string name="combov2_unpair_pump_summary">Κατάργηση σύζευξης του AAPS και του Android από την τρέχουσα συζευγμένη αντλία Accu-Chek Combo</string>

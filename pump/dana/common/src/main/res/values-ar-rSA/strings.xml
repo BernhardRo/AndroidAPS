@@ -98,7 +98,7 @@
     <string name="option_off">إيقاف</string>
     <string name="danars_password_title">كلمة مرور المضخة (الإصدار v1 فقط)</string>
     <string name="danar_password_title">كلمة مرور المضخة</string>
-    <string name="danar_useextended_title">استخدام الجرعات الممتدة لنسب &gt;200%</string>
+    <string name="danar_useextended_title" formatted="false">استخدام الجرعات الممتدة لنسب &gt;200%</string>
     <string name="bolus_speed_12">12 ثانية/وحدة</string>
     <string name="bolus_speed_30">30 ثانية/وحدة</string>
     <string name="bolus_speed_60">60 ثانية/وحدة</string>

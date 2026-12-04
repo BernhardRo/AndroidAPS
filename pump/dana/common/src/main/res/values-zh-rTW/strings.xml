@@ -98,7 +98,7 @@
     <string name="option_off">關閉</string>
     <string name="danars_password_title">幫浦密碼（僅限 v1）</string>
     <string name="danar_password_title">幫浦密碼</string>
-    <string name="danar_useextended_title">對於 &gt;200% 使用延長注射</string>
+    <string name="danar_useextended_title" formatted="false">對於 &gt;200% 使用延長注射</string>
     <string name="bolus_speed_12">12 秒/單位</string>
     <string name="bolus_speed_30">30 秒/單位</string>
     <string name="bolus_speed_60">60 秒/單位</string>

@@ -101,9 +101,9 @@
     <string name="combov2_reservoir_low_warning">Рівень резервуара помпи низький</string>
     <string name="combov2_setting_tbr_succeeded">TBR успішно встановлено</string>
     <string name="combov2_setting_tbr_failed">Не вдалося встановити TBR</string>
-    <string name="combov2_set_emulated_100_tbr">Встановити емульований 100% TBR</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Очікування завершення поточного емульованого 100% TBR</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Ігнорування зайвого запиту на 100% TBR</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Встановити емульований 100% TBR</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Очікування завершення поточного емульованого 100% TBR</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Ігнорування зайвого запиту на 100% TBR</string>
     <string name="combov2_hit_unexpected_tbr_limit">Неочікуване обмеження при налаштуванні TBR: цільовий відсоток %1$d%%, досягнуто обмеження %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Неможливо встановити абсолютний TBR при нульовому базальному рівні</string>
     <string name="combov2_unpair_pump_summary">Розпарувати AAPS і Android з поточною спареною помпою Accu-Chek Combo</string>

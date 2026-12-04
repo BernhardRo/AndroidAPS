@@ -8,7 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalResources
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
 import app.aaps.core.ui.compose.metroViewModel
@@ -27,7 +29,7 @@ internal fun CarelevoAlarmHost(
     aapsLogger: AAPSLogger,
     snackbarHostState: SnackbarHostState
 ) {
-    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val viewModel: CarelevoAlarmViewModel = metroViewModel()
 
     val requestBtLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -46,7 +48,7 @@ internal fun CarelevoAlarmHost(
 
                 is AlarmEvent.ShowToastMessage    -> {
                     snackbarHostState.showSnackbar(
-                        message = context.getString(event.messageRes)
+                        message = resources.getString(event.messageRes)
                     )
                 }
 

@@ -101,9 +101,9 @@
     <string name="combov2_reservoir_low_warning">مستوى خزان الأنسولين بالمضخة منخفض</string>
     <string name="combov2_setting_tbr_succeeded">نجح ضبط معدل الأنسولين القاعدي المؤقت</string>
     <string name="combov2_setting_tbr_failed">فشل ضبط معدل الأنسولين القاعدي المؤقت</string>
-    <string name="combov2_set_emulated_100_tbr">تعيين معدل قاعدي مؤقت محاكى بنسبة 100%</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">السماح بتنفيذ وإنهاء معدل الأنسولين القاعدي المؤقت المحاكى بنسبة 100%</string>
-    <string name="combov2_ignoring_redundant_100_tbr">تجاهل طلب معدل الأنسولين القاعدي المؤقت المكرر بنسبة 100%</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">تعيين معدل قاعدي مؤقت محاكى بنسبة 100%</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">السماح بتنفيذ وإنهاء معدل الأنسولين القاعدي المؤقت المحاكى بنسبة 100%</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">تجاهل طلب معدل الأنسولين القاعدي المؤقت المكرر بنسبة 100%</string>
     <string name="combov2_hit_unexpected_tbr_limit">تم الوصول إلى حد غير متوقع أثناء ضبط معدل الأنسولين القاعدي المؤقت: كانت النسبة المستهدفة %1$d%%، وتم الوصول إلى الحد عند %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">لا يمكن تعيين معدل قاعدي مؤقت مطلق إذا كان معدل الأنسولين القاعدي صفرًا</string>
     <string name="combov2_unpair_pump_summary">إلغاء اقتران AAPS وأندرويد من مضخة Accu-Chek Combo المقترنة حاليًا</string>

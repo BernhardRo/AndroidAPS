@@ -85,13 +85,14 @@ class OmnipodErosComposeContent(
         }
 
         // Restore overview toolbar when not in wizard
-        LaunchedEffect(showWizard, showRileyLinkPairWizard, showRileyLinkStats, showHistory) {
+        val settingsTitle = stringResource(app.aaps.core.ui.R.string.settings)
+        LaunchedEffect(showWizard, showRileyLinkPairWizard, showRileyLinkStats, showHistory, settingsTitle) {
             if (!showWizard && !showRileyLinkPairWizard && !showRileyLinkStats && !showHistory) {
                 setToolbarConfig(ToolbarConfig(title = pluginName, navigationIcon = overviewNavIcon, actions = settingsAction))
             } else if (showRileyLinkStats) {
                 setToolbarConfig(
                     ToolbarConfig(
-                        title = context.getString(app.aaps.core.ui.R.string.settings),
+                        title = settingsTitle,
                         navigationIcon = {
                             IconButton(onClick = { showRileyLinkStats = false }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(app.aaps.core.ui.R.string.back))
@@ -239,10 +240,11 @@ class OmnipodErosComposeContent(
                 val records by historyViewModel.records.collectAsStateWithLifecycle()
 
                 // Set toolbar with back arrow for history
-                LaunchedEffect(Unit) {
+                val historyTitle = stringResource(app.aaps.pump.omnipod.common.R.string.omnipod_common_pod_management_button_pod_history)
+                LaunchedEffect(historyTitle) {
                     setToolbarConfig(
                         ToolbarConfig(
-                            title = context.getString(app.aaps.pump.omnipod.common.R.string.omnipod_common_pod_management_button_pod_history),
+                            title = historyTitle,
                             navigationIcon = {
                                 IconButton(onClick = { showHistory = false }) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(app.aaps.core.ui.R.string.back))

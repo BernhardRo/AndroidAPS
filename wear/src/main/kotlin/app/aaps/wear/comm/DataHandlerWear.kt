@@ -367,7 +367,11 @@ class DataHandlerWear(
                 .setOnlyAlertOnce(true)
                 .addAction(R.drawable.ic_cancel, context.getString(R.string.cancel_bolus), cancelPendingIntent)
         val notificationManager = NotificationManagerCompat.from(context)
-        notificationManager.notify(DataLayerListenerServiceWear.BOLUS_PROGRESS_NOTIF_ID, notificationBuilder.build())
+        try {
+            notificationManager.notify(DataLayerListenerServiceWear.BOLUS_PROGRESS_NOTIF_ID, notificationBuilder.build())
+        } catch (e: SecurityException) {
+            aapsLogger.warn(LTag.WEAR, "Cannot show bolus progress notification: ${e.message}")
+        }
         notificationManager.cancel(DataLayerListenerServiceWear.CONFIRM_NOTIF_ID) // multiple watch setup
         if (bolusProgress.percent == 100) {
             scheduleDismissBolusProgress(5)

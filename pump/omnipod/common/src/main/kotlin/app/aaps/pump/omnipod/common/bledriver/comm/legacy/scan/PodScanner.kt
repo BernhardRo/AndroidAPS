@@ -28,10 +28,17 @@ class PodScanner(private val logger: AAPSLogger, private val bluetoothAdapter: B
             .build()
         val scanCollector = ScanCollector(logger, podID)
         logger.debug(LTag.PUMPBTCOMM, "Scanning with filters: $filter settings$scanSettings")
-        scanner.startScan(Arrays.asList(filter), scanSettings, scanCollector)
-        Thread.sleep(SCAN_DURATION_MS.toLong())
-        scanner.flushPendingScanResults(scanCollector)
-        scanner.stopScan(scanCollector)
+        try {
+            scanner.startScan(Arrays.asList(filter), scanSettings, scanCollector)
+            try {
+                Thread.sleep(SCAN_DURATION_MS.toLong())
+                scanner.flushPendingScanResults(scanCollector)
+            } finally {
+                scanner.stopScan(scanCollector)
+            }
+        } catch (e: SecurityException) {
+            throw ScanException("Missing Bluetooth permission to scan for the pod").apply { initCause(e) }
+        }
         val collected = scanCollector.collect()
         if (collected.isEmpty()) {
             throw ScanException("Not found")

@@ -101,9 +101,9 @@ Ha ~5 percnél hosszabb idő után sem jön létre kapcsolat:\n\n
     <string name="combov2_reservoir_low_warning">Alacsony a pumpa tartályszintje</string>
     <string name="combov2_setting_tbr_succeeded">Átmeneti bázis beállítása sikerült</string>
     <string name="combov2_setting_tbr_failed">Átmeneti bázis beállítása sikertelen</string>
-    <string name="combov2_set_emulated_100_tbr">Emulált 100%-os átmeneti bázis beállítása</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Az emulált 100%-os átmeneti bázis lefutásának megvárása</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Felesleges 100%-os átmeneti bázis kérés figyelmen kívül hagyása</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Emulált 100%-os átmeneti bázis beállítása</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Az emulált 100%-os átmeneti bázis lefutásának megvárása</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Felesleges 100%-os átmeneti bázis kérés figyelmen kívül hagyása</string>
     <string name="combov2_hit_unexpected_tbr_limit">Váratlan korlát az átmeneti bázis módosítása közben: a cél %1$d%% volt, de %2$d%%-nál korlátba ütközött</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Nem lehet abszolút átmeneti bázist beállítani, ha az alap bázisütem nulla</string>
     <string name="combov2_unpair_pump_summary">Az AAPS és az Android párosításának törlése a jelenleg párosított Accu-Chek Combo pumpáról</string>

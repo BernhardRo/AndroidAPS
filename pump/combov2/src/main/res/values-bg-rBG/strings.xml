@@ -101,9 +101,9 @@
     <string name="combov2_reservoir_low_warning">Нивото на резервоара на помпата е ниско</string>
     <string name="combov2_setting_tbr_succeeded">Задаването на Временен базал е успешно</string>
     <string name="combov2_setting_tbr_failed">Задаването на Временен базал е неуспешно</string>
-    <string name="combov2_set_emulated_100_tbr">Задаване на емулиран 100% Временен базал</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Изчакване текущият емулиран 100% Временен базал да завърши</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Игнориране на излишна заявка за 100% Временен базал</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Задаване на емулиран 100% Временен базал</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Изчакване текущият емулиран 100% Временен базал да завърши</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Игнориране на излишна заявка за 100% Временен базал</string>
     <string name="combov2_hit_unexpected_tbr_limit">Достигнат е неочакван лимит при коригиране на Временния базал: целевият процент е %1$d%%, достигнатият лимит е %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Не може да се зададе абсолютен Временен базал, ако базалът е нула</string>
     <string name="combov2_unpair_pump_summary">Прекратяване на сдвояването на AAPS и Android със свързаната в момента помпа Accu-Chek Combo</string>

@@ -58,7 +58,12 @@ open class BleIO(
             return BleSendErrorSending("Could set setValue on $type")
         }
         bleCommCallbacks.flushConfirmationQueue()
-        val sent = gatt.writeCharacteristic(characteristic)
+        val sent = try {
+            gatt.writeCharacteristic(characteristic)
+        } catch (e: SecurityException) {
+            aapsLogger.error(LTag.PUMPBTCOMM, "Missing Bluetooth permission to write $type", e)
+            return BleSendErrorSending("Missing Bluetooth permission to write $type")
+        }
         if (!sent) {
             return BleSendErrorSending("Could not writeCharacteristic on $type")
         }
@@ -101,9 +106,8 @@ open class BleIO(
      * @return
      */
     @Suppress("DEPRECATION")
-    override fun readyToRead(): BleSendResult {
-        gatt.setCharacteristicNotification(characteristic, true)
-            .assertTrue("enable notifications")
+    override fun readyToRead(): BleSendResult = try {
+        gatt.setCharacteristicNotification(characteristic, true).assertTrue("enable notifications")
 
         val descriptors = characteristic.descriptors
         if (descriptors.size != 1) {
@@ -111,8 +115,7 @@ open class BleIO(
         }
         val descriptor = descriptors[0]
         descriptor.value = BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
-        gatt.writeDescriptor(descriptor)
-            .assertTrue("enable indications on descriptor")
+        gatt.writeDescriptor(descriptor).assertTrue("enable indications on descriptor")
 
         aapsLogger.debug(LTag.PUMPBTCOMM, "Enabling indications for $type")
         val confirmation = bleCommCallbacks.confirmWrite(
@@ -120,13 +123,15 @@ open class BleIO(
             descriptor.uuid.toString(),
             DEFAULT_IO_TIMEOUT_MS
         )
-        return when (confirmation) {
+        when (confirmation) {
             is WriteConfirmationError   ->
                 throw ConnectException(confirmation.msg)
 
             is WriteConfirmationSuccess ->
                 BleSendSuccess
         }
+    } catch (e: SecurityException) {
+        throw ConnectException("Missing Bluetooth permission to enable indications").apply { initCause(e) }
     }
 
     companion object {

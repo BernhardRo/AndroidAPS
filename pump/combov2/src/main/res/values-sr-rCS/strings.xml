@@ -101,9 +101,9 @@ Ako veza ne bude uspostavljena ni posle ~5 minuta:\n\n
     <string name="combov2_reservoir_low_warning">Nivo insulina u rezervoaru je nizak</string>
     <string name="combov2_setting_tbr_succeeded">Podešavanje TBR-a je uspelo</string>
     <string name="combov2_setting_tbr_failed">Podešavanje TBR-a nije uspelo</string>
-    <string name="combov2_set_emulated_100_tbr">Postavljanje emuliranog 100% TBR-a</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Dozvoljavanje da se tekući emulirani 100% TBR završi</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Zanemarivanje suvišnog zahteva za 100% TBR</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Postavljanje emuliranog 100% TBR-a</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Dozvoljavanje da se tekući emulirani 100% TBR završi</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Zanemarivanje suvišnog zahteva za 100% TBR</string>
     <string name="combov2_hit_unexpected_tbr_limit">Neočekivano ograničenje pri podešavanju TBR-a: cilj je bio %1$d%%, ali je dostignuto ograničenje na %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Nije moguće podesiti apsolutni TBR ako je osnovna bazalna stopa nula</string>
     <string name="combov2_unpair_pump_summary">Prekini uparivanje AAPS-a i Android-a sa trenutno uparenom Accu-Chek Combo pumpom</string>

@@ -146,6 +146,8 @@ class OrangeLinkImpl(
             if (isBluetoothAvailable())
                 rileyLinkBLE.bluetoothAdapter?.bluetoothLeScanner?.stopScan(scanCallback)
 
+        } catch (e: SecurityException) {
+            aapsLogger.error(LTag.PUMPBTCOMM, "Missing Bluetooth permission to stop scan", e)
         } catch (e: Exception) {
             aapsLogger.error(LTag.PUMPBTCOMM, "Stop scan: ${e.message}", e)
         }

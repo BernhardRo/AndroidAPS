@@ -94,16 +94,26 @@ abstract class SharedBleConnection(
         connectionWaitCondition = connectionWaitCond
         recordConnectionAttempt()
         updateConnectionState(LifecycleState.CONNECTING)
-        var gatt = gattConnection
-        if (gatt == null) {
-            gatt = connectGatt()
-            if (gatt == null) {
-                Thread.sleep(SLEEP_WHEN_FAILING_TO_CONNECT_GATT)
-                throw FailedToConnectException("connectGatt() returned null")
+        val gatt = try {
+            val currentGatt = gattConnection
+            if (currentGatt == null) {
+                val newGatt = connectGatt()
+                if (newGatt == null) {
+                    Thread.sleep(SLEEP_WHEN_FAILING_TO_CONNECT_GATT)
+                    throw FailedToConnectException("connectGatt() returned null")
+                }
+                gattConnection = newGatt
+                newGatt
+            } else {
+                if (!currentGatt.connect()) {
+                    throw FailedToConnectException("connect() returned false")
+                }
+                currentGatt
             }
-            gattConnection = gatt
-        } else if (!gatt.connect()) {
-            throw FailedToConnectException("connect() returned false")
+        } catch (e: SecurityException) {
+            connectionWaitCondition = null
+            updateConnectionState(LifecycleState.DISCONNECTED)
+            throw FailedToConnectException("Missing Bluetooth permission to connect").apply { initCause(e) }
         }
 
         val before = SystemClock.elapsedRealtime()
@@ -131,15 +141,19 @@ abstract class SharedBleConnection(
     @Synchronized
     final override fun disconnect(closeGatt: Boolean) {
         aapsLogger.debug(LTag.PUMPBTCOMM, "Disconnecting $connectionName closeGatt=$closeGatt")
-        if (!closeGatt && gattConnection != null) {
-            gattConnection?.disconnect()
-            updateConnectionState(LifecycleState.DISCONNECTED)
-        } else {
-            gattConnection?.close()
-            bleCommCallbacks.resetConnection()
-            gattConnection = null
-            session = null
-            msgIO = null
+        val gatt = gattConnection
+        try {
+            if (closeGatt) gatt?.close()
+            else gatt?.disconnect()
+        } catch (e: SecurityException) {
+            aapsLogger.error(LTag.PUMPBTCOMM, "Missing Bluetooth permission to disconnect $connectionName", e)
+        } finally {
+            if (closeGatt || gatt == null) {
+                bleCommCallbacks.resetConnection()
+                gattConnection = null
+                session = null
+                msgIO = null
+            }
             updateConnectionState(LifecycleState.DISCONNECTED)
         }
     }
@@ -164,7 +178,12 @@ abstract class SharedBleConnection(
     }
 
     final override fun connectionState(): ConnectionState {
-        val connectionState = bluetoothManager?.getConnectionState(podDevice, BluetoothProfile.GATT)
+        val connectionState = try {
+            bluetoothManager?.getConnectionState(podDevice, BluetoothProfile.GATT)
+        } catch (e: SecurityException) {
+            aapsLogger.error(LTag.PUMPBTCOMM, "Missing Bluetooth permission to read $connectionName state", e)
+            return NotConnected
+        }
         aapsLogger.debug(LTag.PUMPBTCOMM, "GATT connection state: $connectionState")
         return if (connectionState == BluetoothProfile.STATE_CONNECTED) {
             Connected

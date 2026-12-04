@@ -101,9 +101,9 @@ Se nenhuma ligação for estabelecida após mais de ~5 minutos:\n\n
     <string name="combov2_reservoir_low_warning">Nível do reservatório da bomba está baixo</string>
     <string name="combov2_setting_tbr_succeeded">Definição da basal temporária bem sucedida</string>
     <string name="combov2_setting_tbr_failed">Falha ao definir a basal temporária</string>
-    <string name="combov2_set_emulated_100_tbr">Definir basal temporária emulada de 100%</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">A deixar terminar a basal temporária emulada a 100% em curso</string>
-    <string name="combov2_ignoring_redundant_100_tbr">A ignorar o pedido redundante de basal temporária a 100%</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Definir basal temporária emulada de 100%</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">A deixar terminar a basal temporária emulada a 100% em curso</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">A ignorar o pedido redundante de basal temporária a 100%</string>
     <string name="combov2_hit_unexpected_tbr_limit">Limite inesperado encontrado ao definir a basal temporária: percentagem alvo era %1$d%%, e atingiu um limite em %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Não é possível definir uma basal temporária absoluta se a basal for zero</string>
     <string name="combov2_unpair_pump_summary">Desemparelhar o AAPS e o Android da bomba Accu-Chek Combo atualmente emparelhada</string>

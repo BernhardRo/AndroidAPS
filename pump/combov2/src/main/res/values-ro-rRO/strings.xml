@@ -101,9 +101,9 @@ Dacă nicio conexiune nu este stabilită după mai mult de ~5 minute:\n\n
     <string name="combov2_reservoir_low_warning">Nivelul rezervorului pompei este scăzut</string>
     <string name="combov2_setting_tbr_succeeded">Setarea RBT a reușit</string>
     <string name="combov2_setting_tbr_failed">Setarea RBT a eșuat</string>
-    <string name="combov2_set_emulated_100_tbr">Setare 100% RBT simulată</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Se permite finalizarea RBT 100% simulată</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Se ignoră cererea redundantă pentru 100% RBT</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Setare 100% RBT simulată</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Se permite finalizarea RBT 100% simulată</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Se ignoră cererea redundantă pentru 100% RBT</string>
     <string name="combov2_hit_unexpected_tbr_limit">Limită neprevăzută întâlnită în timpul ajustării RBT: procentul țintă a fost %1$d%%, dar s-a atins o limită la %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Nu se poate seta RBT absolută dacă rata bazală este zero</string>
     <string name="combov2_unpair_pump_summary">Dezasociați AAPS și Android de pompa Accu-Chek Combo asociată în prezent</string>

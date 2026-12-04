@@ -98,7 +98,7 @@
     <string name="option_off">Pois</string>
     <string name="danars_password_title">Pumpun salasana (vain v1)</string>
     <string name="danar_password_title">Pumpun salasana</string>
-    <string name="danar_useextended_title">Käytä jatkettuja boluksia, kun yli 200 %</string>
+    <string name="danar_useextended_title" formatted="false">Käytä jatkettuja boluksia, kun yli 200 %</string>
     <string name="bolus_speed_12">12 s/U</string>
     <string name="bolus_speed_30">30 s/U</string>
     <string name="bolus_speed_60">60 s/U</string>

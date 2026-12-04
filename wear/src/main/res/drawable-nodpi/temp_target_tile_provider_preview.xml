@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="384px"
+        android:height="384px"
+        android:drawable="@drawable/temp_target_tile_preview" />
+</layer-list>

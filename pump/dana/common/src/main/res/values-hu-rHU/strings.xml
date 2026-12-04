@@ -98,7 +98,7 @@
     <string name="option_off">Ki</string>
     <string name="danars_password_title">Pumpajelszó (csak v1)</string>
     <string name="danar_password_title">Pumpajelszó</string>
-    <string name="danar_useextended_title">Kiterjesztett bólusok használata &gt;200% esetén</string>
+    <string name="danar_useextended_title" formatted="false">Kiterjesztett bólusok használata &gt;200% esetén</string>
     <string name="bolus_speed_12">12 mp/E</string>
     <string name="bolus_speed_30">30 mp/E</string>
     <string name="bolus_speed_60">60 mp/E</string>

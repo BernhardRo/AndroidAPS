@@ -101,9 +101,9 @@
     <string name="combov2_reservoir_low_warning">泵储药器剩余胰岛素低</string>
     <string name="combov2_setting_tbr_succeeded">设置临时基础率成功</string>
     <string name="combov2_setting_tbr_failed">设置临时基础率失败</string>
-    <string name="combov2_set_emulated_100_tbr">设置模拟100% TBR</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">让正在进行的模拟 100% TBR 完成</string>
-    <string name="combov2_ignoring_redundant_100_tbr">忽略冗余的 100% TBR 请求</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">设置模拟100% TBR</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">让正在进行的模拟 100% TBR 完成</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">忽略冗余的 100% TBR 请求</string>
     <string name="combov2_hit_unexpected_tbr_limit">调整 TBR 时遇到意外限制：目标百分比为 %1$d%%，达到 %2$d%% 的限制</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">如果基础胰岛素输注率为零，则无法设置绝对 TBR</string>
     <string name="combov2_unpair_pump_summary">将 AAPS 和 Android 从当前配对的 Accu-Chek Combo 泵中解除配对</string>

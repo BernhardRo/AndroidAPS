@@ -96,9 +96,9 @@
     <string name="combov2_reservoir_low_warning">El nivel del reservorio de bomba es bajo</string>
     <string name="combov2_setting_tbr_succeeded">Configuración de TBR exitosa</string>
     <string name="combov2_setting_tbr_failed">Configuración de TBR fallida</string>
-    <string name="combov2_set_emulated_100_tbr">Establecer la emulación del TBR al 100%</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Permitir finalizar la emulación del 100% del TBR en curso</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Ignorar la solicitud del 100% del TBR redundate</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Establecer la emulación del TBR al 100%</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Permitir finalizar la emulación del 100% del TBR en curso</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Ignorar la solicitud del 100% del TBR redundate</string>
     <string name="combov2_hit_unexpected_tbr_limit">Se ha encontrado un límite inesperado al ajustar el TBR: El porcentaje objetivo era %1$d%%, se ha encontrado un límite en %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">No se puede establecer el TBR absoluto si la tasa basal base es cero</string>
     <string name="combov2_unpair_pump_summary">Desemparejar AAPS y Android de la bomba Accu-Chek Combo emparejada actualmente</string>

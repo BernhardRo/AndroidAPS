@@ -16,9 +16,9 @@ import java.util.concurrent.TimeUnit
 class CharacteristicReadOperation(private val aapsLogger: AAPSLogger, val gatt: BluetoothGatt, val characteristic: BluetoothGattCharacteristic) : BLECommOperation() {
 
     @Suppress("deprecation") override fun execute(comm: RileyLinkBLE) {
-        gatt.readCharacteristic(characteristic)
         // wait here for callback to notify us that value was read.
         try {
+            gatt.readCharacteristic(characteristic)
             val didAcquire = operationComplete.tryAcquire(getGattOperationTimeout_ms().toLong(), TimeUnit.MILLISECONDS)
             if (didAcquire) {
                 SystemClock.sleep(1) // This is to allow the IBinder thread to exit before we continue, allowing easier
@@ -28,6 +28,10 @@ class CharacteristicReadOperation(private val aapsLogger: AAPSLogger, val gatt: 
                 aapsLogger.error(LTag.PUMPBTCOMM, "Timeout waiting for gatt write operation to complete")
                 timedOut = true
             }
+        } catch (e: SecurityException) {
+            aapsLogger.error(LTag.PUMPBTCOMM, "Missing Bluetooth permission to read characteristic", e)
+            interrupted = true
+            return
         } catch (e: InterruptedException) {
             aapsLogger.error(LTag.PUMPBTCOMM, "Interrupted while waiting for gatt write operation to complete")
             interrupted = true

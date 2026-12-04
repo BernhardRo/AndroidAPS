@@ -213,9 +213,11 @@
              waiting to crash. -->
         <activity
             android:name="androidx.glance.appwidget.action.ActionTrampolineActivity"
+            tools:ignore="MissingClass"
             tools:node="remove" />
         <activity
             android:name="androidx.glance.appwidget.action.InvisibleActionTrampolineActivity"
+            tools:ignore="MissingClass"
             tools:node="remove" />
 
     </application>

@@ -101,9 +101,9 @@ Si no s\'estableix connexió al cap de més de ~5 minuts:\n\n
     <string name="combov2_reservoir_low_warning">Nivell baix del reservori de la bomba</string>
     <string name="combov2_setting_tbr_succeeded">TBR establerta correctament</string>
     <string name="combov2_setting_tbr_failed">Error en establir la TBR</string>
-    <string name="combov2_set_emulated_100_tbr">Establir TBR emulada del 100%</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Deixant acabar la TBR emulada del 100% en curs</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Ignorant la petició redundant de TBR del 100%</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Establir TBR emulada del 100%</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Deixant acabar la TBR emulada del 100% en curs</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Ignorant la petició redundant de TBR del 100%</string>
     <string name="combov2_hit_unexpected_tbr_limit">S\'ha trobat un límit inesperat en ajustar la TBR: el percentatge objectiu era %1$d%%, s\'ha arribat a un límit al %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">No es pot establir una TBR absoluta si la taxa basal base és zero</string>
     <string name="combov2_unpair_pump_summary">Desemparellar AAPS i Android de la bomba Accu-Chek Combo emparellada actualment</string>

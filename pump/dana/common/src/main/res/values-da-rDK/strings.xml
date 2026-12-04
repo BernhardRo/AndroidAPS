@@ -98,7 +98,7 @@
     <string name="option_off">Slukket</string>
     <string name="danars_password_title">Pumpeadgangskode (kun v1)</string>
     <string name="danar_password_title">Pumpeadgangskode</string>
-    <string name="danar_useextended_title">Brug forlængede boluser ved &gt;200%</string>
+    <string name="danar_useextended_title" formatted="false">Brug forlængede boluser ved &gt;200%</string>
     <string name="bolus_speed_12">12 s/E</string>
     <string name="bolus_speed_30">30 s/E</string>
     <string name="bolus_speed_60">60 s/E</string>

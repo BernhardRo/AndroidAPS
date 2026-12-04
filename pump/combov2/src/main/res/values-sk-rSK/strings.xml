@@ -101,9 +101,9 @@ Ak sa ani po viac ako ~5 minútach nenadviaže spojenie:\n\n
     <string name="combov2_reservoir_low_warning">V zásobníku je málo inzulínu</string>
     <string name="combov2_setting_tbr_succeeded">Nastavenie dočasného bazálu bolo úspešné</string>
     <string name="combov2_setting_tbr_failed">Nastavenie dočasného bazálu zlyhalo</string>
-    <string name="combov2_set_emulated_100_tbr">Nastaviť emulovaný 100% dočasný bazál</string>
-    <string name="combov2_letting_emulated_100_tbr_finish">Nechávam emulovaný 100% dočasný bazál dokončiť</string>
-    <string name="combov2_ignoring_redundant_100_tbr">Ignorovanie požiadavky 100% dočasného bazálu</string>
+    <string name="combov2_set_emulated_100_tbr" formatted="false">Nastaviť emulovaný 100% dočasný bazál</string>
+    <string name="combov2_letting_emulated_100_tbr_finish" formatted="false">Nechávam emulovaný 100% dočasný bazál dokončiť</string>
+    <string name="combov2_ignoring_redundant_100_tbr" formatted="false">Ignorovanie požiadavky 100% dočasného bazálu</string>
     <string name="combov2_hit_unexpected_tbr_limit">Pri úprave dočasného bazálu došlo k neočakávanému limitu: požadované %1$d%%, dosiahnutý limit %2$d%%</string>
     <string name="combov2_cannot_set_absolute_tbr_if_basal_zero">Nie je možné nastaviť absolútny dočasný bazál, pokiaľ je bazálna dávka nulová</string>
     <string name="combov2_unpair_pump_summary">Zrušiť párovanie AAPS a Androidu s aktuálne spárovanou pumpou Accu-Chek Combo</string>

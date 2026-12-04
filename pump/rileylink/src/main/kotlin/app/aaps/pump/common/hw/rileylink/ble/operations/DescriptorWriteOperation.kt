@@ -25,9 +25,9 @@ class DescriptorWriteOperation(private val aapsLogger: AAPSLogger, private val g
 
     @Suppress("deprecation") override fun execute(comm: RileyLinkBLE) {
         descr.setValue(value)
-        gatt.writeDescriptor(descr)
         // wait here for callback to notify us that value was read.
         try {
+            gatt.writeDescriptor(descr)
             val didAcquire = operationComplete.tryAcquire(getGattOperationTimeout_ms().toLong(), TimeUnit.MILLISECONDS)
             if (didAcquire) {
                 SystemClock.sleep(1) // This is to allow the IBinder thread to exit before we continue, allowing easier
@@ -37,6 +37,10 @@ class DescriptorWriteOperation(private val aapsLogger: AAPSLogger, private val g
                 aapsLogger.error(LTag.PUMPBTCOMM, "Timeout waiting for descriptor write operation to complete")
                 timedOut = true
             }
+        } catch (e: SecurityException) {
+            aapsLogger.error(LTag.PUMPBTCOMM, "Missing Bluetooth permission to write descriptor", e)
+            interrupted = true
+            return
         } catch (e: InterruptedException) {
             aapsLogger.error(LTag.PUMPBTCOMM, "Interrupted while waiting for descriptor write operation to complete")
             interrupted = true

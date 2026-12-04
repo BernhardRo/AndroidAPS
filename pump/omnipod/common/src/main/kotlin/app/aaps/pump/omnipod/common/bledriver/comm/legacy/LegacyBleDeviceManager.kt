@@ -31,13 +31,18 @@ class LegacyBleDeviceManager(
         if (!preferences.get(DashBooleanPreferenceKey.UseBonding)) return true
         val adapter = bluetoothAdapter ?: return false
         val device = adapter.getRemoteDevice(podAddress)
-        if (device.bondState != android.bluetooth.BluetoothDevice.BOND_NONE) return true
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-            ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-        ) {
-            val result = device.createBond()
-            aapsLogger.debug(LTag.PUMPBTCOMM, "Bonding with pod resulted $result")
-            Thread.sleep(10000)
+        try {
+            if (device.bondState != android.bluetooth.BluetoothDevice.BOND_NONE) return true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+                ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+            ) {
+                val result = device.createBond()
+                aapsLogger.debug(LTag.PUMPBTCOMM, "Bonding with pod resulted $result")
+                Thread.sleep(10000)
+            }
+        } catch (e: SecurityException) {
+            aapsLogger.error(LTag.PUMPBTCOMM, "Missing Bluetooth permission to check pod bonding", e)
+            return false
         }
         return true
     }
