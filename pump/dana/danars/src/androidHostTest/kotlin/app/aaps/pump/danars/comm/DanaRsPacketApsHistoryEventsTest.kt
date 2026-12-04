@@ -15,14 +15,17 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mock
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.verifyBlocking
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
+import java.time.Instant
 import java.util.Calendar
 import java.util.GregorianCalendar
+import kotlin.math.abs
 
 class DanaRsPacketApsHistoryEventsTest : DanaRSTestBase() {
 
@@ -179,7 +182,9 @@ class DanaRsPacketApsHistoryEventsTest : DanaRSTestBase() {
     }
 
     // ---- Dana-i2 BASAL_RATE_CHANGE (19) ---------------------------------------------------------
-    // Records taken from a real Dana-i2 (CFL00001TJ) history, without the B2 C2 header
+    // Records taken from a real Dana-i2 (CFL00001TJ: model 0x0B, protocol 0x30, product code 0x20) history, without the
+    // B2 C2 header. The date of each is in its seconds since 1970: 2026-09-30 and 2026-10-01 below, and one record
+    // dated 2018-01-01, the pump's own date before its clock was set.
 
     private fun realRecord(vararg bytes: Int): ByteArray =
         ByteArray(d) + bytes.map { it.toByte() }.toByteArray()
@@ -216,6 +221,56 @@ class DanaRsPacketApsHistoryEventsTest : DanaRSTestBase() {
         verifyBlocking(pumpSync) { syncStopTemporaryBasalWithPumpId(eq(0x6ABEB6F3L * 1000), any(), any(), any(), any()) }
         verifyNoMoreInteractions(pumpSync)
     }
+
+    /**
+     * Acceptance T1: an SMB and a loop temp basal as the same Dana-i2 recorded them, from the AAPS log of 2026-12-02,
+     * newest record first as the pump sends them.
+     */
+    @Test fun aRealSmbAndLoopTempBasal() {
+        feed(
+            realRecord(0x06, 0x93, 0x13, 0x6B, 0x10, 0x8D, 0x43, 0x00, 0x00, 0x00, 0x04), // BASAL_RATE_CHANGE, reason 4
+            realRecord(0x06, 0x92, 0x01, 0x6B, 0x10, 0x8D, 0x43, 0x00, 0x00, 0x00, 0x1E), // TEMP_START 0 % for 30 min
+            realRecord(0x06, 0x90, 0x02, 0x6B, 0x10, 0x8D, 0x42, 0x00, 0x00, 0x00, 0x00), // TEMP_STOP
+            realRecord(0x06, 0x77, 0x05, 0x6B, 0x10, 0x83, 0x96, 0x00, 0x05, 0x00, 0x00), // BOLUS 0.05 U
+            realRecord(0x06, 0x76, 0x12, 0x6B, 0x10, 0x83, 0x95, 0x00, 0x05, 0x00, 0x01)  // STEP_BOLUS_COMMAND 0.05 U, by the loop
+        )
+
+        verifyBlocking(pumpSync) {
+            syncBolusWithPumpId(eq(utc("2026-12-02T20:46:14Z")), argThat { abs(cU - 0.05) < 0.001 }, eq(BS.Type.SMB), any(), any(), any())
+        }
+        verifyBlocking(pumpSync) {
+            syncTemporaryBasalWithPumpId(eq(utc("2026-12-02T21:27:31Z")), argThat { cU == 0.0 }, eq(T.mins(30).msecs()), eq(false), anyOrNull(), any(), any(), any())
+        }
+        verifyBlocking(pumpSync) { syncStopTemporaryBasalWithPumpId(eq(utc("2026-12-02T21:27:30Z")), any(), any(), any(), any()) }
+        verifyNoMoreInteractions(pumpSync)
+    }
+
+    /**
+     * Acceptance T1, AAPS log of 2026-12-03: the loop stopped a temp basal and gave an SMB of 0.10 U at 08:52, then
+     * asked 110 % for 30 minutes at 08:57. Above 100 % the loop's command runs 15 minutes, and AAPS stores the 15 minutes
+     * the pump recorded, not the 30 the loop asked.
+     */
+    @Test fun aRealHighLoopTempBasalRuns15Minutes() {
+        feed(
+            realRecord(0x07, 0x87, 0x13, 0x6B, 0x11, 0x20, 0xE8, 0x00, 0x84, 0x00, 0x04), // BASAL_RATE_CHANGE to 1.32 U/h, reason 4
+            realRecord(0x07, 0x86, 0x01, 0x6B, 0x11, 0x20, 0xE8, 0x00, 0x6E, 0x00, 0x0F), // TEMP_START 110 % for 15 min
+            realRecord(0x07, 0x85, 0x05, 0x6B, 0x11, 0x1F, 0xC1, 0x00, 0x0A, 0x00, 0x00), // BOLUS 0.10 U
+            realRecord(0x07, 0x84, 0x12, 0x6B, 0x11, 0x1F, 0xBF, 0x00, 0x0A, 0x00, 0x01), // STEP_BOLUS_COMMAND 0.10 U, by the loop
+            realRecord(0x07, 0x83, 0x13, 0x6B, 0x11, 0x1F, 0xBC, 0x00, 0x78, 0x00, 0x05), // BASAL_RATE_CHANGE to 1.20 U/h, reason 5
+            realRecord(0x07, 0x82, 0x02, 0x6B, 0x11, 0x1F, 0xBC, 0x00, 0x00, 0x00, 0x00)  // TEMP_STOP
+        )
+
+        verifyBlocking(pumpSync) { syncStopTemporaryBasalWithPumpId(eq(utc("2026-12-03T07:52:28Z")), any(), any(), any(), any()) }
+        verifyBlocking(pumpSync) {
+            syncBolusWithPumpId(eq(utc("2026-12-03T07:52:33Z")), argThat { abs(cU - 0.10) < 0.001 }, eq(BS.Type.SMB), any(), any(), any())
+        }
+        verifyBlocking(pumpSync) {
+            syncTemporaryBasalWithPumpId(eq(utc("2026-12-03T07:57:28Z")), argThat { cU == 110.0 }, eq(T.mins(15).msecs()), eq(false), anyOrNull(), any(), any(), any())
+        }
+        verifyNoMoreInteractions(pumpSync)
+    }
+
+    private fun utc(time: String): Long = Instant.parse(time).toEpochMilli()
 
     private fun packet() =
         DanaRSPacketAPSHistoryEvents(aapsLogger, dateUtil, rxBus, rh, danaPump, detailedBolusInfoStorage, temporaryBasalStorage, preferences, pumpSync)
