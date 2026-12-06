@@ -2,6 +2,8 @@ package app.aaps.plugins.assistant
 
 import android.util.Base64
 import app.aaps.core.data.model.CarbsType
+import app.aaps.core.interfaces.bolus.ExtendedCarbInput
+import app.aaps.core.interfaces.utils.HardLimits
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -43,6 +45,7 @@ internal data class MealEstimate(
     val glycemicIndex: GlycemicIndex?,
     val absorption: CarbAbsorption?,
     val eCarbsPotentiallyUseful: Boolean?,
+    val suggestedExtendedCarbs: ExtendedCarbInput?,
     val reasoning: String,
     val suggestedType: CarbsType?,
     val followUp: String?
@@ -135,8 +138,13 @@ internal class MealAnalysisApi {
             - glycemic_index: LOW, MEDIUM or HIGH. Avoid an exact GI number for an estimated meal.
             - absorption: FAST, NORMAL or DELAYED. Consider how fat, protein and fiber may delay glucose impact.
             - ecarbs_potentially_useful: true if the meal may have a meaningful delayed impact, false if not indicated.
-              This is a qualitative observation. Do not suggest eCarbs grams, a delay, a duration, an insulin dose
-              or a change to therapy settings.
+            - ecarbs_grams, ecarbs_delay_minutes and ecarbs_duration_hours: a draft split of the meal's estimated
+              carbohydrates for user review, only if ecarbs_potentially_useful is true and all three can be reasonably
+              estimated from the meal. Give whole grams (at least 1 and less than carbs_grams), a start delay in
+              whole minutes (0–${ExtendedCarbInput.MAX_DELAY_MINUTES}) relative to the meal, and a duration in whole
+              hours (1–${HardLimits.MAX_CARBS_DURATION_HOURS.toInt()}). The extended grams are part of carbs_grams.
+              Do not turn fat or protein into additional grams. Use null for all three if the split or timing is
+              too uncertain. Never recommend an insulin dose or a change to therapy settings.
             - explanation: concise notes on portions, the main carbohydrate sources and their approximate grams,
               delayed impact and any significant uncertainty. Distinguish observed facts from assumptions.
             - follow_up: one focused question only if the answer could materially change the estimate.
@@ -279,6 +287,9 @@ internal class MealAnalysisApi {
               "anyOf": [{ "type": "string", "enum": ["FAST", "NORMAL", "DELAYED"] }, { "type": "null" }]
             },
             "ecarbs_potentially_useful": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] },
+            "ecarbs_grams": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+            "ecarbs_delay_minutes": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+            "ecarbs_duration_hours": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
             "meal_type": {
               "anyOf": [{ "type": "string", "enum": ["BREAD", "CAKE", "PIZZA"] }, { "type": "null" }]
             },
@@ -287,7 +298,8 @@ internal class MealAnalysisApi {
           },
           "required": [
             "carbs_grams", "carbs_min_grams", "carbs_max_grams", "glycemic_index", "absorption",
-            "ecarbs_potentially_useful", "meal_type", "explanation", "follow_up"
+            "ecarbs_potentially_useful", "ecarbs_grams", "ecarbs_delay_minutes", "ecarbs_duration_hours",
+            "meal_type", "explanation", "follow_up"
           ],
           "additionalProperties": false
         }
@@ -415,12 +427,21 @@ internal fun parseEstimate(response: String): MealEstimate {
     val range = if (grams != null && lower != null && upper != null && lower in 0..grams && upper in grams..1000) {
         lower..upper
     } else null
+    val eCarbsPotentiallyUseful = json.opt("ecarbs_potentially_useful") as? Boolean
+    val extendedGrams = json.opt("ecarbs_grams") as? Int
+    val extendedDelay = json.opt("ecarbs_delay_minutes") as? Int
+    val extendedDuration = json.opt("ecarbs_duration_hours") as? Int
+    val suggestedExtendedCarbs =
+        if (eCarbsPotentiallyUseful == true && grams != null && extendedGrams != null && extendedDelay != null && extendedDuration != null) {
+            ExtendedCarbInput(extendedGrams, extendedDelay, extendedDuration).takeIf { it.isValidFor(grams - 1) }
+        } else null
     return MealEstimate(
         grams = grams,
         range = range,
         glycemicIndex = GlycemicIndex.entries.firstOrNull { it.name == json.opt("glycemic_index") },
         absorption = CarbAbsorption.entries.firstOrNull { it.name == json.opt("absorption") },
-        eCarbsPotentiallyUseful = json.opt("ecarbs_potentially_useful") as? Boolean,
+        eCarbsPotentiallyUseful = eCarbsPotentiallyUseful,
+        suggestedExtendedCarbs = suggestedExtendedCarbs,
         reasoning = explanation,
         suggestedType = suggestedType,
         followUp = followUp

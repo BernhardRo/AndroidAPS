@@ -1,6 +1,9 @@
 package app.aaps.plugins.assistant
 
 import app.aaps.core.data.model.CarbsType
+import app.aaps.core.interfaces.bolus.ExtendedCarbInput
+import app.aaps.core.interfaces.utils.HardLimits
+import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -67,6 +70,50 @@ class MealEstimateTest {
             """{"carbs_grams":null,"carbs_min_grams":30,"carbs_max_grams":50,"explanation":"Unclear."}"""
         )
         assertNull(withoutEstimate.range)
+    }
+
+    @Test
+    fun `a complete extended portion is retained with a zero minute start`() {
+        val estimate = parseEstimate(
+            """
+            {
+              "carbs_grams": 78, "explanation": "Meal estimate.", "meal_type": "PIZZA",
+              "ecarbs_potentially_useful": true, "ecarbs_grams": 20, "ecarbs_delay_minutes": 0, "ecarbs_duration_hours": 3
+            }
+            """.trimIndent()
+        )
+        assertEquals(78, estimate.grams)
+        assertEquals(CarbsType.PIZZA, estimate.suggestedType)
+        assertEquals(ExtendedCarbInput(20, 0, 3), estimate.suggestedExtendedCarbs)
+    }
+
+    @Test
+    fun `invalid or incomplete extended portions leave the total estimate usable`() {
+        val response = JSONObject(
+            """
+            {
+              "carbs_grams": 78, "explanation": "Meal estimate.",
+              "ecarbs_potentially_useful": true, "ecarbs_grams": 20, "ecarbs_delay_minutes": 60, "ecarbs_duration_hours": 3
+            }
+            """.trimIndent()
+        )
+        val invalidFields = listOf(
+            "ecarbs_grams" to 0,
+            "ecarbs_grams" to 78,
+            "ecarbs_grams" to "20",
+            "ecarbs_delay_minutes" to -1,
+            "ecarbs_delay_minutes" to ExtendedCarbInput.MAX_DELAY_MINUTES + 1,
+            "ecarbs_duration_hours" to JSONObject.NULL,
+            "ecarbs_duration_hours" to 1.5,
+            "ecarbs_duration_hours" to HardLimits.MAX_CARBS_DURATION_HOURS.toInt() + 1,
+            "ecarbs_potentially_useful" to false
+        )
+        for ((key, value) in invalidFields) {
+            val estimate = parseEstimate(JSONObject(response.toString()).put(key, value).toString())
+            assertEquals(78, estimate.grams, key)
+            assertNull(estimate.suggestedExtendedCarbs, key)
+        }
+        assertNull(parseEstimate(response.put("carbs_grams", JSONObject.NULL).toString()).suggestedExtendedCarbs)
     }
 
     @Test

@@ -327,10 +327,11 @@ fun AssistantMealScreen(
                             estimate = answer
                             reviewedGrams = answer.grams?.toString().orEmpty()
                             carbType = answer.suggestedType
-                            custom = false
-                            extendedGrams = ""
-                            extendedDelay = ""
-                            extendedHours = ""
+                            val suggested = answer.suggestedExtendedCarbs
+                            custom = suggested != null
+                            extendedGrams = suggested?.grams?.toString().orEmpty()
+                            extendedDelay = suggested?.delayMinutes?.toString().orEmpty()
+                            extendedHours = suggested?.durationHours?.toString().orEmpty()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: MealMediaFailure) {
@@ -425,6 +426,11 @@ private fun MealEstimateDetails(estimate: MealEstimate) {
     Text(stringResource(R.string.assistant_result_gi, stringResource(gi)))
     Text(stringResource(R.string.assistant_result_absorption, stringResource(absorption)))
     Text(stringResource(R.string.assistant_result_ecarbs, stringResource(eCarbs)))
+    val total = estimate.grams
+    val suggested = estimate.suggestedExtendedCarbs
+    if (total != null && suggested != null) {
+        Text(stringResource(R.string.assistant_split, total - suggested.grams, suggested.grams, suggested.delayMinutes, suggested.durationHours))
+    }
 }
 
 @Composable
