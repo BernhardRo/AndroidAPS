@@ -27,9 +27,13 @@ Wähle **OpenAI → ChatGPT-Konto → Mit ChatGPT anmelden**. Erteile im Browser
 
 Eine erfolgreiche Anmeldung bestätigt zunächst die Identität. Ob dein Tarif für die Modellnutzung in AAPS freigegeben ist, entscheidet OpenAI. Die Kontoverbindung gibt AAPS keinen Zugriff auf deine vorhandenen ChatGPT-Unterhaltungen. [OpenAI-Anleitung zur Kontoanmeldung](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)
 
+## Mahlzeitenassistent im Schnellstart
+
+Öffne das Zahnrad in der **Schnellstartleiste**. Füge bei den verfügbaren Aktionen unter **Kommunikation** den **AI Assistant** hinzu. Das KI-Symbol in der Leiste öffnet jetzt direkt den Mahlzeitenassistenten. Der Eintrag ist verfügbar, sobald das Plugin aktiviert ist.
+
 ## Mahlzeit analysieren
 
-1. Öffne **Behandlungen** und tippe auf das KI-Symbol neben dem **Bolusrechner**.
+1. Tippe auf das KI-Symbol in der **Schnellstartleiste** oder öffne **Behandlungen** und tippe dort auf das KI-Symbol neben dem **Bolusrechner**.
 2. Beschreibe die Mahlzeit und, wenn bekannt, die Menge. Links kannst du ein Foto aufnehmen oder auswählen. Rechts findest du **Diktieren** und **Senden**.
 3. Lies die Antwortkarte. Sie enthält eine Begründung und gegebenenfalls Angaben zur Aufnahme, zu eCarbs und zu Unsicherheiten. Wenn die KI nachfragt, antworte im Feld **Antwort oder Ergänzung**.
 4. Prüfe **KH jetzt** und gegebenenfalls **eCarbs**, Start und Dauer. Alle Werte bleiben vor der Übergabe bearbeitbar.

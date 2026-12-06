@@ -47,8 +47,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import app.aaps.appshell.navigation.AppRoute
-import app.aaps.core.interfaces.constraints.ConstraintsChecker
-import app.aaps.plugins.assistant.AssistantMealScreen
 import app.aaps.plugins.assistant.AssistantPlugin
 import app.aaps.plugins.assistant.R as AssistantR
 import app.aaps.appshell.navigation.ElementNavigator
@@ -165,7 +163,6 @@ class ComposeMainActivity : MetroAppCompatActivity() {
     @Inject lateinit var fabricPrivacy: FabricPrivacy
     @Inject lateinit var protectionCheck: ProtectionCheck
     @Inject lateinit var assistantPlugin: AssistantPlugin
-    @Inject lateinit var constraintsChecker: ConstraintsChecker
     @Inject lateinit var passwordCheck: PasswordCheck
     @Inject lateinit var cryptoUtil: CryptoUtil
     @Inject lateinit var exportPasswordDataStore: ExportPasswordDataStore
@@ -613,7 +610,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                                     enabled = enabled,
                                     onClick = {
                                         dismiss()
-                                        navController.navigate(MEAL_ASSISTANT_ROUTE)
+                                        handleNavigationRequest(NavigationRequest.Plugin(assistantPlugin::class.simpleName.orEmpty()), navController)
                                     }
                                 ) {
                                     Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(AssistantR.string.assistant_title))
@@ -623,22 +620,15 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     )
                 },
             )
+            // Restore a chat that was open before the assistant moved to the standard plugin route.
             composable(MEAL_ASSISTANT_ROUTE) {
-                if (assistantPlugin.isEnabled()) {
-                    AssistantMealScreen(
-                        plugin = assistantPlugin,
-                        maxCarbs = constraintsChecker.getMaxCarbsAllowed().value(),
-                        onBack = { navController.popBackStack() },
-                        onReviewInWizard = { grams, type, extendedCarbs ->
-                            navigator(navController).guarded(ElementType.BOLUS_WIZARD.protection) {
-                                navController.navigate(AppRoute.WizardDialog.createRoute(
-                                    carbs = grams, carbsType = type, extendedCarbs = extendedCarbs
-                                )) {
-                                    popUpTo(MEAL_ASSISTANT_ROUTE) { inclusive = true }
-                                }
-                            }
+                LaunchedEffect(Unit) {
+                    val index = activePlugin.getPluginsList().indexOf(assistantPlugin)
+                    if (index >= 0 && assistantPlugin.isEnabled()) {
+                        navController.navigate(AppRoute.PluginContent.createRoute(index)) {
+                            popUpTo(MEAL_ASSISTANT_ROUTE) { inclusive = true }
                         }
-                    )
+                    } else navController.popBackStack()
                 }
             }
         }

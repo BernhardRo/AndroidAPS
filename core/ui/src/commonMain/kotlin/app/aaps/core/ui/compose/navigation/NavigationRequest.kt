@@ -1,12 +1,15 @@
 package app.aaps.core.ui.compose.navigation
 
 import androidx.compose.runtime.compositionLocalOf
+import app.aaps.core.data.model.CarbsType
 import app.aaps.core.data.plugin.PluginType
+import app.aaps.core.interfaces.bolus.ExtendedCarbInput
 import app.aaps.core.interfaces.navigation.ElementType
 
 sealed class NavigationRequest {
     data class Element(val type: ElementType) : NavigationRequest()
     data class QuickWizard(val guid: String) : NavigationRequest()
+    data class BolusWizard(val carbs: Int, val carbsType: CarbsType?, val extendedCarbs: ExtendedCarbInput?) : NavigationRequest()
     data class Plugin(val className: String) : NavigationRequest()
     data class PluginPreferences(val pluginKey: String) : NavigationRequest()
 

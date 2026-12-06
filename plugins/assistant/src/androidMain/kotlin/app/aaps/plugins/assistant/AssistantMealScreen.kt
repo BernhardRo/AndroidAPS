@@ -28,12 +28,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Close
@@ -42,7 +40,6 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -54,7 +51,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +74,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import app.aaps.core.data.model.CarbsType
 import app.aaps.core.interfaces.bolus.ExtendedCarbInput
+import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.utils.HardLimits
+import app.aaps.core.ui.compose.masterEditingEnabled
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -86,12 +84,11 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AssistantMealScreen(
+internal fun AssistantMealScreen(
     plugin: AssistantPlugin,
     maxCarbs: Int,
-    onBack: () -> Unit,
     onReviewInWizard: (Int, CarbsType?, ExtendedCarbInput?) -> Unit
 ) {
     val context = LocalContext.current
@@ -265,18 +262,10 @@ fun AssistantMealScreen(
             .takeIf { it.isValidFor(maxCarbs - now) }
     } else null
     val result = estimate
+    val canReviewInWizard = masterEditingEnabled(ElementType.BOLUS_WIZARD.role)
     Scaffold(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.assistant_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.assistant_back))
-                    }
-                }
-            )
-        },
+        modifier = Modifier.fillMaxSize().imePadding(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Surface(tonalElevation = 2.dp) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -372,7 +361,7 @@ fun AssistantMealScreen(
                         }
                         Button(
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !busy && !attachmentPending && meal.isBlank() && validNow &&
+                            enabled = canReviewInWizard && !busy && !attachmentPending && meal.isBlank() && validNow &&
                                 (manual != null || preset != null),
                             onClick = {
                                 if (validNow && enteredGrams != null) {

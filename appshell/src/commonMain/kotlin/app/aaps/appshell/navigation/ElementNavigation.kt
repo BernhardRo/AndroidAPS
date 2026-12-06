@@ -62,6 +62,15 @@ class ElementNavigator(
                 mainViewModel.executeQuickWizard(request.guid)
             }
 
+            is NavigationRequest.BolusWizard       -> guarded(ElementType.BOLUS_WIZARD.protection) {
+                val route = AppRoute.WizardDialog.createRoute(
+                    carbs = request.carbs, carbsType = request.carbsType, extendedCarbs = request.extendedCarbs
+                )
+                navController.navigate(route) {
+                    popUpTo(AppRoute.PluginContent.route) { inclusive = true }
+                }
+            }
+
             is NavigationRequest.Plugin            -> {
                 val plugin = activePlugin.getPluginsList()
                     .find { it::class.simpleName == request.className } ?: return

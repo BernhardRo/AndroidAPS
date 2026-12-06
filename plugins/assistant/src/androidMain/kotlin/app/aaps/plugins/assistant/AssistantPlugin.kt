@@ -1,7 +1,16 @@
 package app.aaps.plugins.assistant
 
 import android.content.Context
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import app.aaps.core.data.plugin.PluginType
+import app.aaps.core.interfaces.constraints.ConstraintsChecker
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.notifications.NotificationManager
 import app.aaps.core.interfaces.plugin.PluginBase
@@ -11,7 +20,11 @@ import app.aaps.core.interfaces.resources.ResourceHelper
 import app.aaps.core.keys.BooleanComposedKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.TextRef
+import app.aaps.core.ui.compose.ComposablePluginContent
 import app.aaps.core.ui.compose.ComposeScreenContent
+import app.aaps.core.ui.compose.ToolbarConfig
+import app.aaps.core.ui.compose.navigation.LocalPluginNavigationRequest
+import app.aaps.core.ui.compose.navigation.NavigationRequest
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -26,6 +39,7 @@ import dev.zacsweers.metro.binding
 class AssistantPlugin(
     context: Context,
     private val secureEncrypt: SecureEncrypt,
+    private val constraintsChecker: ConstraintsChecker,
     preferences: Preferences,
     aapsLogger: AAPSLogger,
     rh: ResourceHelper,
@@ -33,9 +47,11 @@ class AssistantPlugin(
 ) : PluginBase(
     PluginDescription()
         .mainType(PluginType.SYNC)
-        .pluginName(TextRef.AndroidRes(R.string.assistant_plugin_name)),
+        .pluginName(TextRef.AndroidRes(R.string.assistant_plugin_name))
+        .icon(Icons.Default.AutoAwesome)
+        .composeContent { it },
     aapsLogger, rh, notificationManager
-) {
+), ComposablePluginContent {
 
     private val settings = context.getSharedPreferences("ai_assistant", Context.MODE_PRIVATE)
     private val api = MealAnalysisApi()
@@ -47,6 +63,29 @@ class AssistantPlugin(
         if (preferences.getIfExists(enablement, "SYNC_AssistantPlugin") == null) {
             preferences.getIfExists(enablement, "GENERAL_AssistantPlugin")?.let { previous ->
                 preferences.put(enablement, "SYNC_AssistantPlugin", value = previous)
+            }
+        }
+    }
+
+    @Composable
+    override fun Render(setToolbarConfig: (ToolbarConfig) -> Unit, onNavigateBack: () -> Unit, onSettings: (() -> Unit)?) {
+        val title = stringResource(R.string.assistant_title)
+        LaunchedEffect(title) {
+            setToolbarConfig(ToolbarConfig(
+                title = title,
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.assistant_back))
+                    }
+                },
+                actions = {}
+            ))
+        }
+
+        if (isEnabled()) {
+            val navigate = LocalPluginNavigationRequest.current
+            AssistantMealScreen(this, constraintsChecker.getMaxCarbsAllowed().value()) { carbs, type, extendedCarbs ->
+                navigate(NavigationRequest.BolusWizard(carbs, type, extendedCarbs))
             }
         }
     }

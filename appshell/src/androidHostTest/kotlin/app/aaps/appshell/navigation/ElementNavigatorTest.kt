@@ -2,6 +2,7 @@ package app.aaps.appshell.navigation
 
 import androidx.navigation.NavController
 import app.aaps.core.data.plugin.PluginType
+import app.aaps.core.interfaces.bolus.ExtendedCarbInput
 import app.aaps.core.interfaces.configuration.ConfigBuilder
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.plugin.ActivePlugin
@@ -97,6 +98,27 @@ class ElementNavigatorTest {
             val onResult = invocation.arguments[1] as (ProtectionResult) -> Unit
             onResult(outcome)
         }
+    }
+
+    @Test
+    fun `prefilled bolus wizard retains the split after protection is granted`() {
+        resolveProtection(ProtectionResult.GRANTED)
+
+        sut.handleNavigationRequest(NavigationRequest.BolusWizard(45, null, ExtendedCarbInput(20, 60, 3)))
+
+        assertThat(mockingDetails(protectionCheck).invocations.single().arguments.first()).isEqualTo(ProtectionCheck.Protection.BOLUS)
+        assertThat(navigatedRoutes()).containsExactly(AppRoute.WizardDialog.createRoute(
+            carbs = 45, extendedCarbs = ExtendedCarbInput(20, 60, 3)
+        ))
+    }
+
+    @Test
+    fun `prefilled bolus wizard stays closed when protection is denied`() {
+        resolveProtection(ProtectionResult.DENIED)
+
+        sut.handleNavigationRequest(NavigationRequest.BolusWizard(45, null, null))
+
+        assertThat(navigatedRoutes()).isEmpty()
     }
 
     // region guarded

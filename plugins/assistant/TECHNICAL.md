@@ -1,6 +1,6 @@
 # Technische Dokumentation zum AI Assistant
 
-Das Android-Modul `:plugins:assistant` enthält die Einstellungen, den Mahlzeitenchat, die Anbieteradapter und die ChatGPT-Anmeldung. Der Zweig `dev_ai` baut auf `dev41` auf. AAPS öffnet den Assistenten aus der Behandlungsübersicht und verwendet für die Übernahme den bestehenden Bolusrechner mit dessen Schutzabfrage und Bestätigung.
+Das Android-Modul `:plugins:assistant` enthält die Einstellungen, den Mahlzeitenchat, die Anbieteradapter und die ChatGPT-Anmeldung. Der Zweig `dev_ai` baut auf `dev41` auf. AAPS öffnet den Assistenten aus der Schnellstartleiste oder der Behandlungsübersicht und verwendet für die Übernahme den bestehenden Bolusrechner mit dessen Schutzabfrage und Bestätigung.
 
 [Bedienung und Screenshots](README.md)
 
@@ -10,8 +10,8 @@ Das Android-Modul `:plugins:assistant` enthält die Einstellungen, den Mahlzeite
 flowchart LR
     subgraph Android["Android-App"]
         Config["Konfiguration → Kommunikation"]
-        Treatments["Behandlungen → KI-Symbol"]
-        Host["ComposeMainActivity"]
+        Treatments["Schnellstart oder Behandlungen → KI-Symbol"]
+        Host["AAPS-Plugin-Navigation"]
     end
     subgraph Plugin["plugins/assistant"]
         Connection["AssistantConnectionScreen"]
@@ -50,8 +50,10 @@ flowchart LR
 | [AssistantMealScreen](src/androidMain/kotlin/app/aaps/plugins/assistant/AssistantMealScreen.kt) | Chatverlauf, Kamera, Bildauswahl, Diktat, Medienaufbereitung und Übernahmeansicht |
 | [MealAnalysisApi](src/androidMain/kotlin/app/aaps/plugins/assistant/MealAnalysisApi.kt) | Modellkataloge, gemeinsamer Prompt und JSON-Vertrag, HTTP-Adapter und Auswertung der Antwort |
 | [OpenAiAccountAuth](src/androidMain/kotlin/app/aaps/plugins/assistant/OpenAiAccountAuth.kt) und [OpenAiLoopback](src/androidMain/kotlin/app/aaps/plugins/assistant/OpenAiLoopback.kt) | OAuth-Anmeldung, Tokenprüfung, Erneuerung und Sitzungswechsel |
-| [ComposeMainActivity](../../app/src/main/kotlin/app/aaps/ComposeMainActivity.kt) | Android-Navigation, Eintritt über das KI-Symbol und geschützte Übergabe an den Rechner |
+| [ElementNavigator](../../appshell/src/commonMain/kotlin/app/aaps/appshell/navigation/ElementNavigation.kt) | Standardnavigation für Plugin-Schnellstart und geschützte Übergabe an den Rechner |
 | [WizardDialogViewModel](../../ui/src/commonMain/kotlin/app/aaps/ui/compose/wizardDialog/WizardDialogViewModel.kt) | Übernimmt Mahlzeitentyp oder individuelle eCarbs, prüft die Eingabe gegen das KH-Limit und verwendet die reguläre Berechnung |
+
+Der Assistent registriert sein Symbol und den Mahlzeitenchat über `PluginDescription`. Die vorhandene Schnellstart-Konfiguration führt den aktivierten Assistenten als `PluginAction`. Die Behandlungsübersicht öffnet dieselbe Plugin-Route. Beim Übernehmen sendet die Plugin-Oberfläche eine `NavigationRequest.BolusWizard` an den Host.
 
 ## Aufbau des Mahlzeitenchats
 
