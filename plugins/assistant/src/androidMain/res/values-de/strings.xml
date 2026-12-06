@@ -22,7 +22,7 @@
     <string name="assistant_photo_attached">Foto angehängt</string>
     <string name="assistant_audio_attached">Audio angehängt</string>
     <string name="assistant_busy">Mahlzeit wird analysiert…</string>
-    <string name="assistant_review">Prüfe die Schätzung anhand der Portionsgröße und der Nährwerte, bevor du sie übernimmst. KI-Modelle neigen bei Mahlzeitenfotos dazu, die Kohlenhydratmenge zu überschätzen. Die Portionsgröße ist auf einem Foto oft schwer einzuschätzen.</string>
+    <string name="assistant_review">Prüfe die Schätzung anhand der Portionsgröße und der Nährwerte, bevor du sie übernimmst. Auf einem Foto ist die Portionsgröße oft schwer einzuschätzen. KI-Modelle neigen bei Mahlzeitenfotos dazu, die Kohlenhydratmenge zu überschätzen.</string>
     <string name="assistant_no_estimate">Die Angaben reichen für eine Schätzung nicht aus.</string>
     <string name="assistant_grams_now">KH jetzt (g)</string>
     <string name="assistant_result_now">KH jetzt: %1$d g</string>

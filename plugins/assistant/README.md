@@ -55,6 +55,6 @@ Bei einer individuellen Aufteilung zeigt **KH jetzt** die Menge für das KH-Feld
 
 ## Was an den Anbieter gesendet wird
 
-Erst beim Tippen auf **Senden** übermittelt der Assistent die Mahlzeitenbeschreibung, den aktuellen Anhang und bei einer Rückfrage den relevanten bisherigen Chatkontext an den ausgewählten Anbieter. Wenn ein Anhang noch ausgewählt ist, wird er auch bei einer Folgefrage mitgesendet. Die Antwort kann unvollständig sein. Prüfe die Schätzung anhand der Portionsgröße und der Nährwerte, bevor du sie übernimmst. KI-Modelle neigen bei Mahlzeitenfotos dazu, die Kohlenhydratmenge zu überschätzen. Die Portionsgröße ist auf einem Foto oft schwer einzuschätzen. [Studie zu KI-Schätzungen aus Mahlzeitenfotos](https://arxiv.org/html/2610.26538#S5.SS4)
+Erst beim Tippen auf **Senden** übermittelt der Assistent die Mahlzeitenbeschreibung, den aktuellen Anhang und bei einer Rückfrage den relevanten bisherigen Chatkontext an den ausgewählten Anbieter. Wenn ein Anhang noch ausgewählt ist, wird er auch bei einer Folgefrage mitgesendet. Die Antwort kann unvollständig sein. Prüfe die Schätzung anhand der Portionsgröße und der Nährwerte, bevor du sie übernimmst. Auf einem Foto ist die Portionsgröße oft schwer einzuschätzen. KI-Modelle neigen bei Mahlzeitenfotos dazu, die Kohlenhydratmenge zu überschätzen. [Studie zu KI-Schätzungen aus Mahlzeitenfotos](https://arxiv.org/html/2610.26538#S5.SS4)
 
 [Technische Dokumentation mit Architektur- und Ablaufdiagrammen](TECHNICAL.md)
