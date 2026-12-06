@@ -24,7 +24,9 @@
     <string name="assistant_busy">Analyzing the meal…</string>
     <string name="assistant_review">Check the estimate against the portion and nutrition information before using it.</string>
     <string name="assistant_no_estimate">The information was insufficient for an estimate.</string>
-    <string name="assistant_grams">Carbohydrates (g)</string>
+    <string name="assistant_total_grams">Total carbs (g)</string>
+    <string name="assistant_wizard_now">Carbs now in the bolus calculator: %1$d g</string>
+    <string name="assistant_ecarbs_ai_suggestion">AI estimate for eCarbs</string>
     <string name="assistant_meal_type">AAPS meal type</string>
     <string name="assistant_suggested_type">The assistant suggested a meal type. Check it before continuing.</string>
     <string name="assistant_choose_type">Select a meal type to continue.</string>

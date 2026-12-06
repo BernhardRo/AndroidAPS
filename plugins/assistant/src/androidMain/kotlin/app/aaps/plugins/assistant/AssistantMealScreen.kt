@@ -402,12 +402,14 @@ fun AssistantMealScreen(
                     OutlinedTextField(
                         value = reviewedGrams,
                         onValueChange = { reviewedGrams = it.filter { char -> char in '0'..'9' }.take(4) },
-                        label = { Text(stringResource(R.string.assistant_grams)) },
+                        label = { Text(stringResource(R.string.assistant_total_grams)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = grams == null,
-                        supportingText = if (grams == null) {
-                            { Text(stringResource(R.string.assistant_too_many, maxCarbs)) }
-                        } else null,
+                        supportingText = when {
+                            grams == null -> { { Text(stringResource(R.string.assistant_too_many, maxCarbs)) } }
+                            manual != null -> { { Text(stringResource(R.string.assistant_wizard_now, grams - manual.grams)) } }
+                            else -> null
+                        },
                         singleLine = true
                     )
                     TextButton(onClick = { custom = !custom }) {
@@ -511,6 +513,7 @@ private fun MealEstimateDetails(estimate: MealEstimate) {
     val total = estimate.grams
     val suggested = estimate.suggestedExtendedCarbs
     if (total != null && suggested != null) {
+        Text(stringResource(R.string.assistant_ecarbs_ai_suggestion), style = MaterialTheme.typography.labelLarge)
         Text(stringResource(R.string.assistant_split, total - suggested.grams, suggested.grams, suggested.delayMinutes, suggested.durationHours))
     }
 }

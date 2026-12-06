@@ -24,7 +24,9 @@
     <string name="assistant_busy">Mahlzeit wird analysiert…</string>
     <string name="assistant_review">Prüfe die Schätzung anhand der Portionsgröße und der Nährwerte, bevor du sie übernimmst.</string>
     <string name="assistant_no_estimate">Die Angaben reichen für eine Schätzung nicht aus.</string>
-    <string name="assistant_grams">Kohlenhydrate (g)</string>
+    <string name="assistant_total_grams">Gesamt-KH (g)</string>
+    <string name="assistant_wizard_now">KH jetzt im Bolusrechner: %1$d g</string>
+    <string name="assistant_ecarbs_ai_suggestion">KI-Schätzung für eCarbs</string>
     <string name="assistant_meal_type">AAPS-Mahlzeitentyp</string>
     <string name="assistant_suggested_type">Prüfe den vorausgewählten Mahlzeitentyp vor der Übernahme.</string>
     <string name="assistant_choose_type">Wähle einen Mahlzeitentyp, um fortzufahren.</string>

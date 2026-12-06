@@ -146,7 +146,9 @@ internal class MealAnalysisApi {
               Do not turn fat or protein into additional grams. Use null for all three if the split or timing is
               too uncertain. Never recommend an insulin dose or a change to therapy settings.
             - explanation: concise notes on portions, the main carbohydrate sources and their approximate grams,
-              delayed impact and any significant uncertainty. Distinguish observed facts from assumptions.
+              delayed impact and any significant uncertainty. For an eCarbs proposal, briefly explain why that
+              start delay and duration were chosen and identify timing assumptions as estimates. Distinguish
+              observed facts from assumptions.
             - follow_up: one focused question only if the answer could materially change the estimate.
             - meal_type: BREAD for an uncomplicated meal with little fat or protein, CAKE for cake or a clearly
               similar rich baked dessert, or PIZZA for pizza. Use null if no AAPS type clearly fits.
