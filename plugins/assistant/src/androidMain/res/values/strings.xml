@@ -22,7 +22,7 @@
     <string name="assistant_photo_attached">Photo attached</string>
     <string name="assistant_audio_attached">Audio attached</string>
     <string name="assistant_busy">Analyzing the meal…</string>
-    <string name="assistant_review">Check the estimate against the portion and nutrition information before using it.</string>
+    <string name="assistant_review">Check the estimate against the portion and nutrition information before using it. AI models tend to overestimate carbohydrate amounts from meal photos. Portion size is often hard to judge from a photo.</string>
     <string name="assistant_no_estimate">The information was insufficient for an estimate.</string>
     <string name="assistant_grams_now">Carbs now (g)</string>
     <string name="assistant_result_now">Carbs now: %1$d g</string>
