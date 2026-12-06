@@ -228,9 +228,9 @@ fun AssistantMealScreen(
                 meal = ""
                 attachmentPending = false
                 estimate = answer
-                reviewedGrams = answer.grams?.toString().orEmpty()
-                carbType = answer.suggestedType
                 val suggested = answer.suggestedExtendedCarbs
+                reviewedGrams = answer.grams?.let { it - (suggested?.grams ?: 0) }?.toString().orEmpty()
+                carbType = answer.suggestedType
                 custom = suggested != null
                 extendedGrams = suggested?.grams?.toString().orEmpty()
                 extendedDelay = suggested?.delayMinutes?.toString().orEmpty()
@@ -253,11 +253,16 @@ fun AssistantMealScreen(
         }
     }
 
-    val grams = reviewedGrams.toIntOrNull()?.takeIf { it in 0..maxCarbs }
-    val selectedType = carbType
-    val manual = if (custom && grams != null) {
-        ExtendedCarbInput(extendedGrams.toIntOrNull() ?: 0, extendedDelay.toIntOrNull() ?: -1, extendedHours.toIntOrNull() ?: 0)
-            .takeIf { it.isValidFor(grams - 1) }
+    // Presets use the meal amount as the wizard input. Custom eCarbs use the immediate amount.
+    val preset = carbType.takeUnless { custom }
+    val enteredGrams = reviewedGrams.toIntOrNull()
+    val extendedAmount = extendedGrams.toIntOrNull() ?: 0
+    val now = enteredGrams?.let { preset?.carbsNow(it) ?: it }
+    val maxNow = if (custom) (maxCarbs - extendedAmount).coerceAtLeast(0) else preset?.carbsNow(maxCarbs) ?: maxCarbs
+    val validNow = enteredGrams != null && now != null && now in 0..maxNow && (custom || enteredGrams in 0..maxCarbs)
+    val manual = if (custom && now != null && now > 0) {
+        ExtendedCarbInput(extendedAmount, extendedDelay.toIntOrNull() ?: -1, extendedHours.toIntOrNull() ?: 0)
+            .takeIf { it.isValidFor(maxCarbs - now) }
     } else null
     val result = estimate
     Scaffold(
@@ -352,26 +357,27 @@ fun AssistantMealScreen(
 
                     if (!keyboardVisible && result?.grams != null) {
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                        if (grams != null) {
-                            Text(stringResource(R.string.assistant_result_grams, grams), style = MaterialTheme.typography.titleSmall)
-                            when {
-                                manual != null -> Text(stringResource(
-                                    R.string.assistant_split, grams - manual.grams, manual.grams, manual.delayMinutes, manual.durationHours
-                                ), style = MaterialTheme.typography.bodySmall)
-                                !custom && selectedType != null && selectedType != CarbsType.BREAD -> Text(stringResource(
-                                    R.string.assistant_split, selectedType.carbsNow(grams), selectedType.eCarbs(grams),
-                                    selectedType.eCarbsDelayMinutes, selectedType.eCarbsDurationHours
+                        if (validNow && now != null && enteredGrams != null) {
+                            Text(stringResource(R.string.assistant_result_now, now), style = MaterialTheme.typography.titleSmall)
+                            if (manual != null) {
+                                Text(
+                                    stringResource(R.string.assistant_ecarbs_summary, manual.grams, manual.delayMinutes, manual.durationHours),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            } else if (preset != null && preset != CarbsType.BREAD) {
+                                Text(stringResource(
+                                    R.string.assistant_ecarbs_summary, preset.eCarbs(enteredGrams), preset.eCarbsDelayMinutes, preset.eCarbsDurationHours
                                 ), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         Button(
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !busy && !attachmentPending && meal.isBlank() && grams != null &&
-                                (if (custom) manual != null else selectedType != null),
+                            enabled = !busy && !attachmentPending && meal.isBlank() && validNow &&
+                                (manual != null || preset != null),
                             onClick = {
-                                if (grams != null) {
-                                    if (manual != null) onReviewInWizard(grams - manual.grams, null, manual)
-                                    else if (!custom && selectedType != null) onReviewInWizard(grams, selectedType, null)
+                                if (validNow && enteredGrams != null) {
+                                    if (manual != null) onReviewInWizard(enteredGrams, null, manual)
+                                    else if (preset != null) onReviewInWizard(enteredGrams, preset, null)
                                 }
                             }
                         ) { Text(stringResource(R.string.assistant_use)) }
@@ -400,25 +406,40 @@ fun AssistantMealScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.assistant_review))
                     OutlinedTextField(
-                        value = reviewedGrams,
-                        onValueChange = { reviewedGrams = it.filter { char -> char in '0'..'9' }.take(4) },
-                        label = { Text(stringResource(R.string.assistant_total_grams)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = grams == null,
-                        supportingText = when {
-                            grams == null -> { { Text(stringResource(R.string.assistant_too_many, maxCarbs)) } }
-                            manual != null -> { { Text(stringResource(R.string.assistant_wizard_now, grams - manual.grams)) } }
-                            else -> null
+                        value = now?.toString().orEmpty(),
+                        onValueChange = { input ->
+                            val digits = input.filter { it in '0'..'9' }.take(4)
+                            val newNow = digits.toIntOrNull()
+                            if (newNow != now || !validNow) {
+                                reviewedGrams = if (newNow != null && preset != null) preset.mealGramsForNow(newNow).toString() else digits
+                            }
                         },
+                        label = { Text(stringResource(R.string.assistant_grams_now)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = !validNow,
+                        supportingText = if (!validNow) {
+                            { Text(stringResource(R.string.assistant_too_many, maxNow)) }
+                        } else null,
                         singleLine = true
                     )
-                    TextButton(onClick = { custom = !custom }) {
+                    TextButton(onClick = {
+                        if (enteredGrams != null) {
+                            if (custom) {
+                                reviewedGrams = (enteredGrams + extendedAmount).toString()
+                            } else if (extendedAmount < enteredGrams) {
+                                reviewedGrams = (enteredGrams - extendedAmount).toString()
+                            } else {
+                                extendedGrams = ""
+                            }
+                        }
+                        custom = !custom
+                    }) {
                         Text(stringResource(if (custom) R.string.assistant_use_type else R.string.assistant_custom))
                     }
                     if (custom) {
                         Text(stringResource(
                             R.string.assistant_custom_limits,
-                            ExtendedCarbInput.MAX_DELAY_MINUTES, HardLimits.MAX_CARBS_DURATION_HOURS.toInt()
+                            maxCarbs, ExtendedCarbInput.MAX_DELAY_MINUTES, HardLimits.MAX_CARBS_DURATION_HOURS.toInt()
                         ))
                         ExtendedCarbField(extendedGrams, { extendedGrams = it }, R.string.assistant_extended_grams)
                         ExtendedCarbField(extendedDelay, { extendedDelay = it }, R.string.assistant_extended_delay)
@@ -470,7 +491,6 @@ private fun MealResultCard(estimate: MealEstimate, providerLabel: String) {
             Text(estimate.reasoning)
             if (estimate.grams != null) {
                 HorizontalDivider()
-                Text(stringResource(R.string.assistant_result_grams, estimate.grams), style = MaterialTheme.typography.titleSmall)
                 MealEstimateDetails(estimate)
             } else {
                 Text(stringResource(R.string.assistant_no_estimate), style = MaterialTheme.typography.bodySmall)
@@ -489,7 +509,6 @@ private fun MealResultCard(estimate: MealEstimate, providerLabel: String) {
 
 @Composable
 private fun MealEstimateDetails(estimate: MealEstimate) {
-    estimate.range?.let { Text(stringResource(R.string.assistant_result_range, it.first, it.last)) }
     val gi = when (estimate.glycemicIndex) {
         GlycemicIndex.LOW    -> R.string.assistant_gi_low
         GlycemicIndex.MEDIUM -> R.string.assistant_gi_medium
@@ -517,6 +536,10 @@ private fun MealEstimateDetails(estimate: MealEstimate) {
         Text(stringResource(R.string.assistant_split, total - suggested.grams, suggested.grams, suggested.delayMinutes, suggested.durationHours))
     }
 }
+
+// Round up to the smallest preset input that produces the edited immediate grams.
+internal fun CarbsType.mealGramsForNow(gramsNow: Int): Int =
+    (gramsNow * 100 + carbsPercent - 1) / carbsPercent
 
 @Composable
 private fun ExtendedCarbField(value: String, onChange: (String) -> Unit, label: Int) {

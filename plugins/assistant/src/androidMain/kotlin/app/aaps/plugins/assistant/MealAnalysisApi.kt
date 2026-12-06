@@ -148,7 +148,8 @@ internal class MealAnalysisApi {
             - explanation: concise notes on portions, the main carbohydrate sources and their approximate grams,
               delayed impact and any significant uncertainty. For an eCarbs proposal, briefly explain why that
               start delay and duration were chosen and identify timing assumptions as estimates. Distinguish
-              observed facts from assumptions.
+              observed facts from assumptions. Keep the overall carbohydrate total and range in their structured
+              fields. Do not repeat them in the explanation.
             - follow_up: one focused question only if the answer could materially change the estimate.
             - meal_type: BREAD for an uncomplicated meal with little fat or protein, CAKE for cake or a clearly
               similar rich baked dessert, or PIZZA for pizza. Use null if no AAPS type clearly fits.

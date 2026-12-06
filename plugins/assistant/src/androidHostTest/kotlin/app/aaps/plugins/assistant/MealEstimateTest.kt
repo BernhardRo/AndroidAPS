@@ -117,6 +117,17 @@ class MealEstimateTest {
     }
 
     @Test
+    fun `editing immediate carbs with a preset preserves the requested immediate grams`() {
+        assertEquals(50, CarbsType.CAKE.mealGramsForNow(45))
+        assertEquals(57, CarbsType.PIZZA.mealGramsForNow(45))
+        for (preset in CarbsType.entries) {
+            for (now in 0..preset.carbsNow(1000)) {
+                assertEquals(now, preset.carbsNow(preset.mealGramsForNow(now)))
+            }
+        }
+    }
+
+    @Test
     fun `invalid model quantities fail closed`() {
         for (invalid in listOf("-1", "3.5", "\"42\"", "true", "1001", "{}")) {
             assertThrows(IllegalStateException::class.java) {
