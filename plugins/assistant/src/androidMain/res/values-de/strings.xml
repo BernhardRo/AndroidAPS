@@ -12,7 +12,10 @@
     <string name="assistant_send">An %1$s senden</string>
     <string name="assistant_share">Der ausgewählte Anbieter erhält deine Mahlzeitenbeschreibung und den Anhang.</string>
     <string name="assistant_no_key">Hinterlege einen API-Schlüssel unter Konfiguration → Kommunikation → AI Assistant.</string>
-    <string name="assistant_image">Foto</string>
+    <string name="assistant_image">Bild auswählen</string>
+    <string name="assistant_camera">Kamera</string>
+    <string name="assistant_camera_error">Die Kamera konnte kein Foto aufnehmen. Versuche es erneut oder wähle ein Bild aus.</string>
+    <string name="assistant_camera_permission">Erlaube den Kamerazugriff, um ein neues Foto aufzunehmen.</string>
     <string name="assistant_speech">Diktieren</string>
     <string name="assistant_audio">Audiodatei</string>
     <string name="assistant_remove_media">Anhang entfernen</string>
@@ -37,7 +40,7 @@
     <string name="assistant_http_error">Der Anbieter meldet einen Fehler (HTTP %1$d). Prüfe das Modell und versuche es erneut.</string>
     <string name="assistant_bad_result">Die Analyse ist fehlgeschlagen oder hat keine verwertbare Schätzung geliefert. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="assistant_settings_error">Die Verbindung konnte nicht gespeichert werden. Prüfe die Modell-ID und den API-Schlüssel.</string>
-    <string name="assistant_media_error">Der Anhang konnte nicht geöffnet werden. Wähle eine unterstützte Bild- oder Audiodatei bis 5 MB.</string>
+    <string name="assistant_media_error">Der Anhang konnte nicht geöffnet werden. Wähle ein unterstütztes Bild oder eine Audiodatei bis 5 MB.</string>
     <string name="assistant_speech_error">Die Spracherkennung ist nicht verfügbar.</string>
     <string name="assistant_result_empty">Noch keine KH-Schätzung</string>
     <string name="assistant_result_grams">Geschätzte Kohlenhydrate: %1$d g</string>
@@ -78,4 +81,10 @@
     <string name="assistant_chatgpt_signout">Abmelden</string>
     <string name="assistant_chatgpt_signin_error">Die ChatGPT-Anmeldung konnte nicht abgeschlossen werden. Versuche es erneut.</string>
     <string name="assistant_chatgpt_signout_error">ChatGPT hat die Abmeldung nicht bestätigt. Prüfe die verbundenen Apps in den ChatGPT-Einstellungen.</string>
+    <string name="assistant_chatgpt_models_error">Die ChatGPT-Modellliste konnte nicht gelesen werden. Aktualisiere die Modelle erneut.</string>
+    <string name="assistant_chatgpt_not_eligible">OpenAI erlaubt die Tarifnutzung für dieses Konto oder diesen Arbeitsbereich nicht.</string>
+    <string name="assistant_chatgpt_login_again">OpenAI hat die Sitzung abgelehnt. Melde dich erneut mit ChatGPT an.</string>
+    <string name="assistant_chatgpt_models_forbidden">OpenAI hat den Zugriff auf die Modellliste verweigert. Prüfe das ausgewählte ChatGPT-Konto und seine Freigaben.</string>
+    <string name="assistant_chatgpt_models_http_error">OpenAI konnte die Modelle nicht laden (HTTP %1$d).</string>
+    <string name="assistant_chatgpt_request_id">OpenAI-Anfrage-ID: %1$s</string>
 </resources>

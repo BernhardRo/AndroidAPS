@@ -49,7 +49,21 @@ internal data class MealEstimate(
 
 internal data class MealTurn(val userText: String, val response: MealEstimate)
 
-internal class MealAnalysisFailure(val status: Int) : IOException()
+internal class MealAnalysisFailure(
+    val status: Int,
+    val code: String? = null,
+    val requestId: String? = null
+) : IOException()
+
+internal fun Response.toMealAnalysisFailure(): MealAnalysisFailure {
+    val body = runCatching { JSONObject(peekBody(16 * 1024L).string()) }.getOrNull()
+    val errorCode = body?.optJSONObject("error")?.opt("code") as? String ?: body?.opt("error") as? String
+    return MealAnalysisFailure(
+        status = code,
+        code = errorCode?.takeIf { it.matches(Regex("[a-z][a-z0-9_]{0,80}")) },
+        requestId = header("x-request-id")?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,120}")) }
+    )
+}
 
 internal class MealAnalysisApi {
 
@@ -206,7 +220,7 @@ internal class MealAnalysisApi {
             override fun onResponse(call: Call, response: Response) {
                 val result = runCatching {
                     response.use {
-                        if (!it.isSuccessful) throw MealAnalysisFailure(it.code)
+                        if (!it.isSuccessful) throw it.toMealAnalysisFailure()
                         read(it.body.source())
                     }
                 }
@@ -297,7 +311,11 @@ internal fun readCompletedOpenAiResponse(source: BufferedSource): JSONObject {
 }
 
 internal fun parseChatGptModels(response: JSONObject): List<AssistantModel> {
-    val items = response.getJSONArray("models")
+    val items = response.optJSONArray("models")
+    if (items == null) {
+        check(response.optJSONArray("data") != null)
+        return parseAssistantModelPage(AssistantProvider.OPENAI, response, LocalDate.now()).models
+    }
     return (0 until items.length()).mapNotNull { index ->
         val item = items.getJSONObject(index)
         val slug = item.optString("slug")

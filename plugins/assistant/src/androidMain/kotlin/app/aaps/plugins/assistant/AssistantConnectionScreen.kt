@@ -63,6 +63,7 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
     var connected by remember(plugin, provider) { mutableStateOf(plugin.hasKey(provider)) }
     var busy by remember { mutableStateOf(false) }
     var error by remember(provider) { mutableStateOf<Int?>(null) }
+    var chatGptModelFailure by remember(provider, useAccount) { mutableStateOf<MealAnalysisFailure?>(null) }
     var refreshingModels by remember { mutableStateOf(false) }
     var signingIn by remember { mutableStateOf(false) }
     var pendingJob by remember { mutableStateOf<Job?>(null) }
@@ -72,6 +73,7 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
     fun updateConnection(errorMessage: Int = R.string.assistant_settings_error, action: suspend () -> Unit) {
         busy = true
         error = null
+        chatGptModelFailure = null
         pendingJob = scope.launch {
             try {
                 action()
@@ -89,6 +91,22 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
         }
     }
 
+    suspend fun loadChatGptModels() {
+        refreshingModels = true
+        try {
+            models = withContext(Dispatchers.IO) { plugin.refreshModels(AssistantProvider.OPENAI, "", useAccount = true) }
+        } catch (e: MealAnalysisFailure) {
+            chatGptModelFailure = e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            error = R.string.assistant_chatgpt_models_error
+        } finally {
+            activeAccount = plugin.openAiAccount.activeAccount()
+            refreshingModels = false
+        }
+    }
+
     fun signIn(clientId: String?) {
         signingIn = true
         updateConnection(R.string.assistant_chatgpt_signin_error) {
@@ -102,6 +120,8 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                 if (activeAccount?.clientId != result.clientId) model = ""
                 activeAccount = result
                 models = null
+                signingIn = false
+                loadChatGptModels()
             }
         }
     }
@@ -171,6 +191,7 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                                         if (activeAccount?.clientId != account.clientId) model = ""
                                         activeAccount = account
                                         models = null
+                                        if (account.hasSession) loadChatGptModels()
                                     }
                                 }
                             )
@@ -251,14 +272,17 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                 }
             }
             TextButton(
-                enabled = !busy && canConnect,
+                enabled = !busy && (if (useAccount) activeAccount?.hasSession == true else canConnect),
                 onClick = {
                     val selectedProvider = provider
-                    val useChatGptPlan = useAccount
                     val draftKey = key.trim()
                     refreshingModels = true
-                    updateConnection(R.string.assistant_models_error) {
-                        models = withContext(Dispatchers.IO) { plugin.refreshModels(selectedProvider, draftKey, useChatGptPlan) }
+                    if (useAccount) {
+                        updateConnection(R.string.assistant_chatgpt_models_error) { loadChatGptModels() }
+                    } else {
+                        updateConnection(R.string.assistant_models_error) {
+                            models = withContext(Dispatchers.IO) { plugin.refreshModels(selectedProvider, draftKey, useAccount = false) }
+                        }
                     }
                 }
             ) {
@@ -301,6 +325,20 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                 }
             }
             error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            chatGptModelFailure?.let { failure ->
+                val message = when {
+                    failure.code == "plan_permission_missing" -> stringResource(R.string.assistant_chatgpt_plan_unavailable)
+                    failure.code == "subscription_sharing_user_not_eligible" -> stringResource(R.string.assistant_chatgpt_not_eligible)
+                    failure.status == 401 || (failure.status == 400 &&
+                        failure.code in setOf("invalid_grant", "invalid_refresh_token", "refresh_token_expired")) ->
+                        stringResource(R.string.assistant_chatgpt_login_again)
+                    failure.status == 403 -> stringResource(R.string.assistant_chatgpt_models_forbidden)
+                    failure.status == 429 -> stringResource(R.string.assistant_limit_error)
+                    else -> stringResource(R.string.assistant_chatgpt_models_http_error, failure.status)
+                }
+                Text(message, color = MaterialTheme.colorScheme.error)
+                failure.requestId?.let { Text(stringResource(R.string.assistant_chatgpt_request_id, it)) }
+            }
         }
     }
 }

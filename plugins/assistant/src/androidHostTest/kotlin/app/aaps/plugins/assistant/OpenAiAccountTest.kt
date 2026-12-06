@@ -52,10 +52,11 @@ class OpenAiAccountTest {
         val header = encoder.encodeToString("""{"alg":"RS256","kid":"test"}""".toByteArray())
         val payload = encoder.encodeToString(claims.toString().toByteArray())
         val input = "$header.$payload"
-        val signature = Signature.getInstance("SHA256withRSA").apply {
+        fun sign(value: String): ByteArray = Signature.getInstance("SHA256withRSA").apply {
             initSign(pair.private)
-            update(input.toByteArray())
+            update(value.toByteArray())
         }.sign()
+        val signature = sign(input)
         val token = "$input.${encoder.encodeToString(signature)}"
 
         assertEquals("user-test", validateOpenAiIdentity(token, jwks, "oaiapp_test", "expected", now).getString("sub"))
@@ -67,6 +68,20 @@ class OpenAiAccountTest {
         }
         assertThrows(IllegalStateException::class.java) {
             validateOpenAiIdentity(token, jwks, "oaiapp_test", "expected", now + 400)
+        }
+        val accessClaims = JSONObject(claims.toString()).put("aud", "https://api.openai.com/v1")
+            .put("client_id", "oaiapp_test").put("scope", "resource.invoke chatgpt.tokens.use.direct")
+        val accessInput = "$header.${encoder.encodeToString(accessClaims.toString().toByteArray())}"
+        val accessToken = "$accessInput.${encoder.encodeToString(sign(accessInput))}"
+        assertEquals(
+            "resource.invoke chatgpt.tokens.use.direct",
+            validateOpenAiAccessToken(accessToken, jwks, "oaiapp_test", now).getString("scope")
+        )
+        assertThrows(IllegalStateException::class.java) {
+            validateOpenAiAccessToken(accessToken, jwks, "oaiapp_other", now)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            validateOpenAiAccessToken(token, jwks, "oaiapp_test", now)
         }
         signature[signature.lastIndex] = (signature.last().toInt() xor 1).toByte()
         assertThrows(IllegalStateException::class.java) {
@@ -84,6 +99,24 @@ class OpenAiAccountTest {
             ]}"""
         ))
         assertEquals(listOf(AssistantModel("gpt-b", "B"), AssistantModel("gpt-a", "A")), catalog)
+    }
+
+    @Test
+    fun `the fallback catalog accepts the standard response from the authenticated endpoint`() {
+        val catalog = parseChatGptModels(JSONObject(
+            """{"data":[{"id":"gpt-5.2"},{"id":"gpt-image-2"}]}"""
+        ))
+        assertEquals(listOf(AssistantModel("gpt-5.2")), catalog)
+        assertThrows(IllegalStateException::class.java) { parseChatGptModels(JSONObject("""{"detail":"Unavailable"}""")) }
+    }
+
+    @Test
+    fun `token renewal accepts absolute times in epoch and RFC 3339 formats`() {
+        val expected = 1760000000L
+        assertEquals(expected, oauthEpochSeconds(expected))
+        assertEquals(expected, oauthEpochSeconds(expected.toString()))
+        assertEquals(expected, oauthEpochSeconds(java.time.Instant.ofEpochSecond(expected).toString()))
+        assertEquals(0L, oauthEpochSeconds("unknown"))
     }
 
     @Test
