@@ -69,4 +69,13 @@
     <string name="assistant_models_error">Could not load models. Check the API key and try again.</string>
     <string name="assistant_models_empty">The provider returned no models for meal analysis.</string>
     <string name="assistant_model_unavailable">Choose a model from the updated list.</string>
+    <string name="assistant_chatgpt_account">ChatGPT account</string>
+    <string name="assistant_chatgpt_active_account">ChatGPT account: %1$s</string>
+    <string name="assistant_chatgpt_plan_unavailable">Authorize ChatGPT plan usage in the browser to use this account for analysis.</string>
+    <string name="assistant_chatgpt_signin">Continue with ChatGPT</string>
+    <string name="assistant_chatgpt_cancel">Cancel sign-in</string>
+    <string name="assistant_chatgpt_add_account">Add another account</string>
+    <string name="assistant_chatgpt_signout">Sign out</string>
+    <string name="assistant_chatgpt_signin_error">ChatGPT sign-in could not be completed. Try again.</string>
+    <string name="assistant_chatgpt_signout_error">Sign-out could not be confirmed by ChatGPT. Check your connected apps in ChatGPT settings.</string>
 </resources>

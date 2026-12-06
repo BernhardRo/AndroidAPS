@@ -64,7 +64,7 @@ fun AssistantMealScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val provider = remember(plugin) { plugin.selectedProvider() }
-    val connected = remember(plugin, provider) { plugin.hasKey(provider) }
+    val connected = remember(plugin, provider) { plugin.hasConnection(provider) }
     var meal by remember { mutableStateOf("") }
     var attachment by remember { mutableStateOf<Uri?>(null) }
     var audioAttachment by remember { mutableStateOf(false) }

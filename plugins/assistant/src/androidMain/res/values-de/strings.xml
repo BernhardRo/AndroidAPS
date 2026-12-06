@@ -69,4 +69,13 @@
     <string name="assistant_models_error">Modelle konnten nicht geladen werden. Prüfe den API-Schlüssel und versuche es erneut.</string>
     <string name="assistant_models_empty">Der Anbieter hat keine Modelle für die Mahlzeitenanalyse gemeldet.</string>
     <string name="assistant_model_unavailable">Wähle ein Modell aus der aktualisierten Liste.</string>
+    <string name="assistant_chatgpt_account">ChatGPT-Konto</string>
+    <string name="assistant_chatgpt_active_account">ChatGPT-Konto: %1$s</string>
+    <string name="assistant_chatgpt_plan_unavailable">Gib die Nutzung deines ChatGPT-Tarifs im Browser frei, um dieses Konto für die Analyse zu verwenden.</string>
+    <string name="assistant_chatgpt_signin">Mit ChatGPT anmelden</string>
+    <string name="assistant_chatgpt_cancel">Anmeldung abbrechen</string>
+    <string name="assistant_chatgpt_add_account">Weiteres Konto hinzufügen</string>
+    <string name="assistant_chatgpt_signout">Abmelden</string>
+    <string name="assistant_chatgpt_signin_error">Die ChatGPT-Anmeldung konnte nicht abgeschlossen werden. Versuche es erneut.</string>
+    <string name="assistant_chatgpt_signout_error">ChatGPT hat die Abmeldung nicht bestätigt. Prüfe die verbundenen Apps in den ChatGPT-Einstellungen.</string>
 </resources>

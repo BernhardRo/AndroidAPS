@@ -39,6 +39,7 @@ class AssistantPlugin(
 
     private val settings = context.getSharedPreferences("ai_assistant", Context.MODE_PRIVATE)
     private val api = MealAnalysisApi()
+    internal val openAiAccount = OpenAiAccountAuth(settings, secureEncrypt)
 
     init {
         // Config Builder stores enablement under the category and class name.
@@ -57,14 +58,29 @@ class AssistantPlugin(
     internal fun selectedProvider(): AssistantProvider =
         AssistantProvider.entries.firstOrNull { it.name == settings.getString("provider", null) } ?: AssistantProvider.GOOGLE
 
-    internal fun model(provider: AssistantProvider): String =
-        settings.getString("model_${provider.name}", null) ?: provider.defaultModel
+    internal fun usesOpenAiAccount(provider: AssistantProvider): Boolean =
+        provider == AssistantProvider.OPENAI && settings.getBoolean("openai_use_chatgpt_account", false)
+
+    internal fun model(provider: AssistantProvider, useAccount: Boolean = usesOpenAiAccount(provider)): String =
+        if (useAccount) settings.getString("chatgpt_model", "").orEmpty()
+        else settings.getString("model_${provider.name}", null) ?: provider.defaultModel
+
+    internal fun hasConnection(provider: AssistantProvider): Boolean =
+        if (usesOpenAiAccount(provider)) openAiAccount.activeAccount()?.canUsePlan == true
+        else hasKey(provider)
 
     internal fun hasKey(provider: AssistantProvider): Boolean = settings.contains("key_${provider.name}")
 
-    internal fun saveConnection(provider: AssistantProvider, model: String, newKey: String) {
+    internal fun saveConnection(provider: AssistantProvider, model: String, newKey: String, useAccount: Boolean) {
         require(validAssistantModelId(model))
-        val edit = settings.edit().putString("provider", provider.name).putString("model_${provider.name}", model)
+        val edit = settings.edit().putString("provider", provider.name)
+        if (provider == AssistantProvider.OPENAI) edit.putBoolean("openai_use_chatgpt_account", useAccount)
+        if (useAccount) {
+            require(provider == AssistantProvider.OPENAI && openAiAccount.activeAccount()?.canUsePlan == true)
+            check(edit.putString("chatgpt_model", model).commit())
+            return
+        }
+        edit.putString("model_${provider.name}", model)
         if (newKey.isNotEmpty()) {
             require(newKey.length <= 2048 && newKey.all { it in '!'..'~' })
             val encrypted = secureEncrypt.encrypt(newKey, "AapsAiAssistant")
@@ -78,7 +94,11 @@ class AssistantPlugin(
         check(settings.edit().remove("key_${provider.name}").commit())
     }
 
-    internal suspend fun refreshModels(provider: AssistantProvider, draftKey: String): List<AssistantModel> {
+    internal suspend fun refreshModels(provider: AssistantProvider, draftKey: String, useAccount: Boolean): List<AssistantModel> {
+        if (useAccount) {
+            require(provider == AssistantProvider.OPENAI)
+            return api.listChatGptModels(openAiAccount.accessToken())
+        }
         val key = draftKey.ifEmpty { loadKey(provider) }
         if (key.isEmpty()) throw MealAnalysisFailure(401)
         require(key.length <= 2048 && key.all { it in '!'..'~' })
@@ -89,9 +109,10 @@ class AssistantPlugin(
         provider: AssistantProvider, text: String, media: MealMedia?, history: List<MealTurn>, language: String
     ): MealEstimate {
         check(isEnabled())
-        val key = loadKey(provider)
+        val useAccount = usesOpenAiAccount(provider)
+        val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
         if (key.isEmpty()) throw MealAnalysisFailure(401)
-        return api.estimate(provider, model(provider), key, text, media, history, language)
+        return api.estimate(provider, model(provider, useAccount), key, text, media, history, language, useAccount)
     }
 
     private fun loadKey(provider: AssistantProvider): String {

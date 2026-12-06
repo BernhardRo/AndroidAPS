@@ -13,6 +13,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import okio.BufferedSource
 import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -84,9 +85,14 @@ internal class MealAnalysisApi {
         return models.distinctBy { it.id }.sortedBy { it.label }
     }
 
+    suspend fun listChatGptModels(accessToken: String): List<AssistantModel> {
+        val request = providerRequest(AssistantProvider.OPENAI, accessToken).url("https://api.openai.com/v1/models").build()
+        return parseChatGptModels(execute(request, maxResponseBytes = 512 * 1024L))
+    }
+
     suspend fun estimate(
         provider: AssistantProvider, model: String, key: String, text: String, media: MealMedia?,
-        history: List<MealTurn>, language: String
+        history: List<MealTurn>, language: String, useChatGptPlan: Boolean = false
     ): MealEstimate {
         require(validAssistantModelId(model))
         require(media == null || media.mimeType.startsWith("image/") || provider == AssistantProvider.GOOGLE)
@@ -137,10 +143,13 @@ internal class MealAnalysisApi {
                 val content = JSONArray().put(json("type" to "input_text", "text" to mealInput))
                 if (media != null) content.put(json("type" to "input_image", "image_url" to "data:${media.mimeType};base64,$encoded"))
                 json(
-                    "model" to model, "instructions" to instructions, "store" to false, "max_output_tokens" to 2400,
+                    "model" to model, "instructions" to instructions, "store" to false,
                     "text" to json("format" to json("type" to "json_schema", "name" to "meal_estimate", "strict" to true, "schema" to schema)),
                     "input" to JSONArray().put(json("role" to "user", "content" to content))
-                )
+                ).apply {
+                    if (useChatGptPlan) put("stream", true)
+                    else put("max_output_tokens", 2400)
+                }
             }
             AssistantProvider.ANTHROPIC -> {
                 builder.url("https://api.anthropic.com/v1/messages")
@@ -165,7 +174,11 @@ internal class MealAnalysisApi {
             }
         }
         val request = builder.post(body.toString().toRequestBody("application/json".toMediaType())).build()
-        return parseEstimate(extractEstimateText(provider, execute(request)))
+        val response = if (useChatGptPlan) {
+            check(provider == AssistantProvider.OPENAI)
+            readResponse(request, ::readCompletedOpenAiResponse)
+        } else execute(request)
+        return parseEstimate(extractEstimateText(provider, response))
     }
 
     private fun providerRequest(provider: AssistantProvider, key: String): Request.Builder = Request.Builder().apply {
@@ -176,7 +189,13 @@ internal class MealAnalysisApi {
         }
     }
 
-    private suspend fun execute(request: Request, maxResponseBytes: Long = 128 * 1024L): JSONObject = suspendCancellableCoroutine { continuation ->
+    private suspend fun execute(request: Request, maxResponseBytes: Long = 128 * 1024L): JSONObject =
+        readResponse(request) { source ->
+            check(!source.request(maxResponseBytes))
+            JSONObject(source.readUtf8())
+        }
+
+    private suspend fun <T> readResponse(request: Request, read: (BufferedSource) -> T): T = suspendCancellableCoroutine { continuation ->
         val call = client.newCall(request)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
@@ -188,9 +207,7 @@ internal class MealAnalysisApi {
                 val result = runCatching {
                     response.use {
                         if (!it.isSuccessful) throw MealAnalysisFailure(it.code)
-                        val source = it.body.source()
-                        check(!source.request(maxResponseBytes))
-                        JSONObject(source.readUtf8())
+                        read(it.body.source())
                     }
                 }
                 result.fold({ continuation.resume(it) }, { continuation.resumeWithException(it) })
@@ -254,6 +271,40 @@ internal class MealAnalysisApi {
     private fun json(vararg entries: Pair<String, Any?>): JSONObject = JSONObject().apply {
         entries.forEach { (key, value) -> put(key, value) }
     }
+}
+
+internal fun readCompletedOpenAiResponse(source: BufferedSource): JSONObject {
+    var receivedBytes = 0L
+    val event = StringBuilder()
+    while (!source.exhausted()) {
+        val line = source.readUtf8LineStrict(256 * 1024L)
+        receivedBytes += line.length + 1
+        check(receivedBytes <= 2 * 1024 * 1024)
+        if (line.startsWith("data:")) {
+            event.append(line.removePrefix("data:").removePrefix(" ")).append('\n')
+        } else if (line.isEmpty() && event.isNotEmpty()) {
+            val payload = event.toString().trimEnd()
+            check(payload != "[DONE]")
+            val json = JSONObject(payload)
+            when (json.optString("type")) {
+                "response.completed" -> return json.getJSONObject("response")
+                "response.failed", "response.incomplete", "error" -> error("ChatGPT response was not completed")
+            }
+            event.clear()
+        }
+    }
+    error("Missing completed ChatGPT response")
+}
+
+internal fun parseChatGptModels(response: JSONObject): List<AssistantModel> {
+    val items = response.getJSONArray("models")
+    return (0 until items.length()).mapNotNull { index ->
+        val item = items.getJSONObject(index)
+        val slug = item.optString("slug")
+        if (item.optString("visibility") == "list" && validAssistantModelId(slug)) {
+            AssistantModel(slug, item.optString("display_name", slug))
+        } else null
+    }.distinctBy { it.id }
 }
 
 internal fun parseAssistantModelPage(provider: AssistantProvider, response: JSONObject, today: LocalDate): AssistantModelPage {

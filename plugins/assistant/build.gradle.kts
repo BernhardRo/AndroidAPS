@@ -19,6 +19,7 @@ kotlin {
                 implementation(project(":core:keys"))
                 implementation(project(":core:ui"))
                 implementation(libs.androidx.activity.compose)
+                implementation(libs.androidx.browser)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.jetbrains.compose.material3)
                 implementation(libs.jetbrains.compose.ui)

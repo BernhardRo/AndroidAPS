@@ -1,5 +1,7 @@
 package app.aaps.plugins.assistant
 
+import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import app.aaps.core.ui.compose.AapsTopAppBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -48,32 +53,60 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var provider by remember(plugin) { mutableStateOf(plugin.selectedProvider()) }
-    var model by remember(plugin, provider) { mutableStateOf(plugin.model(provider)) }
-    var models by remember(provider) { mutableStateOf<List<AssistantModel>?>(null) }
-    var modelMenuOpen by remember(provider) { mutableStateOf(false) }
+    var useAccount by remember(provider) { mutableStateOf(plugin.usesOpenAiAccount(provider)) }
+    var model by remember(plugin, provider, useAccount) { mutableStateOf(plugin.model(provider, useAccount)) }
+    var models by remember(provider, useAccount) { mutableStateOf<List<AssistantModel>?>(null) }
+    var modelMenuOpen by remember(provider, useAccount) { mutableStateOf(false) }
     var key by remember(provider) { mutableStateOf("") }
     var connected by remember(plugin, provider) { mutableStateOf(plugin.hasKey(provider)) }
     var busy by remember { mutableStateOf(false) }
     var error by remember(provider) { mutableStateOf<Int?>(null) }
     var refreshingModels by remember { mutableStateOf(false) }
+    var signingIn by remember { mutableStateOf(false) }
+    var pendingJob by remember { mutableStateOf<Job?>(null) }
+    var accounts by remember { mutableStateOf(plugin.openAiAccount.accounts()) }
+    var activeAccount by remember { mutableStateOf(plugin.openAiAccount.activeAccount()) }
 
     fun updateConnection(errorMessage: Int = R.string.assistant_settings_error, action: suspend () -> Unit) {
         busy = true
         error = null
-        scope.launch {
+        pendingJob = scope.launch {
             try {
                 action()
+            } catch (_: TimeoutCancellationException) {
+                error = errorMessage
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 error = errorMessage
             } finally {
                 refreshingModels = false
+                signingIn = false
                 busy = false
             }
         }
     }
+
+    fun signIn(clientId: String?) {
+        signingIn = true
+        updateConnection(R.string.assistant_chatgpt_signin_error) {
+            val result = withContext(Dispatchers.IO) {
+                plugin.openAiAccount.signIn(clientId) { url ->
+                    CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, Uri.parse(url))
+                }
+            }
+            if (result != null) {
+                accounts = plugin.openAiAccount.accounts()
+                if (activeAccount?.clientId != result.clientId) model = ""
+                activeAccount = result
+                models = null
+            }
+        }
+    }
+
+    val canConnect = if (useAccount) activeAccount?.canUsePlan == true else connected || key.isNotBlank()
 
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
@@ -103,7 +136,76 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                     )
                 }
             }
-            OutlinedTextField(
+            if (provider == AssistantProvider.OPENAI) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = !useAccount,
+                        enabled = !busy,
+                        onClick = { useAccount = false; error = null },
+                        label = { Text(stringResource(R.string.assistant_key)) }
+                    )
+                    FilterChip(
+                        selected = useAccount,
+                        enabled = !busy,
+                        onClick = { useAccount = true; error = null },
+                        label = { Text(stringResource(R.string.assistant_chatgpt_account)) }
+                    )
+                }
+            }
+            if (useAccount) {
+                val active = activeAccount
+                if (active != null) {
+                    Text(stringResource(R.string.assistant_chatgpt_active_account, active.label))
+                    if (!active.canUsePlan) Text(stringResource(R.string.assistant_chatgpt_plan_unavailable))
+                }
+                if (accounts.size > 1 || (accounts.isNotEmpty() && active == null)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        accounts.forEach { account ->
+                            FilterChip(
+                                selected = account.clientId == active?.clientId,
+                                enabled = !busy,
+                                label = { Text(account.label) },
+                                onClick = {
+                                    updateConnection(R.string.assistant_chatgpt_signin_error) {
+                                        withContext(Dispatchers.IO) { plugin.openAiAccount.select(account.clientId) }
+                                        if (activeAccount?.clientId != account.clientId) model = ""
+                                        activeAccount = account
+                                        models = null
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (signingIn) {
+                        TextButton(onClick = { pendingJob?.cancel() }) { Text(stringResource(R.string.assistant_chatgpt_cancel)) }
+                    } else {
+                        Button(enabled = !busy, onClick = { signIn(active?.clientId) }) {
+                            Text(stringResource(R.string.assistant_chatgpt_signin))
+                        }
+                        if (active != null) {
+                            TextButton(enabled = !busy, onClick = { signIn(null) }) {
+                                Text(stringResource(R.string.assistant_chatgpt_add_account))
+                            }
+                            if (active.hasSession) {
+                                TextButton(
+                                    enabled = !busy,
+                                    onClick = {
+                                        updateConnection(R.string.assistant_chatgpt_signout_error) {
+                                            val confirmed = withContext(Dispatchers.IO) { plugin.openAiAccount.signOut() }
+                                            accounts = plugin.openAiAccount.accounts()
+                                            activeAccount = plugin.openAiAccount.activeAccount()
+                                            models = null
+                                            if (!confirmed) error = R.string.assistant_chatgpt_signout_error
+                                        }
+                                    }
+                                ) { Text(stringResource(R.string.assistant_chatgpt_signout)) }
+                            }
+                        }
+                    }
+                }
+            } else OutlinedTextField(
                 value = key,
                 onValueChange = {
                     key = it.take(2048)
@@ -118,7 +220,7 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                 visualTransformation = PasswordVisualTransformation()
             )
             val refreshedModels = models
-            val modelOptions = refreshedModels ?: listOf(AssistantModel(model))
+            val modelOptions = refreshedModels ?: listOfNotNull(model.takeIf(String::isNotBlank)?.let { AssistantModel(it) })
             val selectedModel = modelOptions.firstOrNull { it.id == model }
             ExposedDropdownMenuBox(
                 expanded = modelMenuOpen,
@@ -149,13 +251,14 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                 }
             }
             TextButton(
-                enabled = !busy && (connected || key.isNotBlank()),
+                enabled = !busy && canConnect,
                 onClick = {
                     val selectedProvider = provider
+                    val useChatGptPlan = useAccount
                     val draftKey = key.trim()
                     refreshingModels = true
                     updateConnection(R.string.assistant_models_error) {
-                        models = withContext(Dispatchers.IO) { plugin.refreshModels(selectedProvider, draftKey) }
+                        models = withContext(Dispatchers.IO) { plugin.refreshModels(selectedProvider, draftKey, useChatGptPlan) }
                     }
                 }
             ) {
@@ -168,20 +271,21 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    enabled = !busy && validAssistantModelId(model) && (connected || key.isNotBlank()) &&
+                    enabled = !busy && validAssistantModelId(model) && canConnect &&
                         (refreshedModels == null || selectedModel != null),
                     onClick = {
                         val selectedProvider = provider
                         val selectedModel = model.trim()
                         val newKey = key.trim()
+                        val useChatGptPlan = useAccount
                         updateConnection {
-                            withContext(Dispatchers.IO) { plugin.saveConnection(selectedProvider, selectedModel, newKey) }
+                            withContext(Dispatchers.IO) { plugin.saveConnection(selectedProvider, selectedModel, newKey, useChatGptPlan) }
                             key = ""
                             onBack()
                         }
                     }
                 ) { Text(stringResource(R.string.assistant_save)) }
-                if (connected) {
+                if (!useAccount && connected) {
                     TextButton(
                         enabled = !busy,
                         onClick = {
