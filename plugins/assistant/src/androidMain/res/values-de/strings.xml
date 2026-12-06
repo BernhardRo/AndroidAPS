@@ -87,4 +87,10 @@
     <string name="assistant_chatgpt_models_forbidden">OpenAI hat den Zugriff auf die Modellliste verweigert. Prüfe das ausgewählte ChatGPT-Konto und seine Freigaben.</string>
     <string name="assistant_chatgpt_models_http_error">OpenAI konnte die Modelle nicht laden (HTTP %1$d).</string>
     <string name="assistant_chatgpt_request_id">OpenAI-Anfrage-ID: %1$s</string>
+    <string name="assistant_chatgpt_models_timeout">Der Abruf der ChatGPT-Modelle hat zu lange gedauert.</string>
+    <string name="assistant_chatgpt_models_dns">Die Adresse des OpenAI-Servers konnte nicht aufgelöst werden.</string>
+    <string name="assistant_chatgpt_models_tls">Die sichere Verbindung zu OpenAI konnte nicht hergestellt werden.</string>
+    <string name="assistant_chatgpt_models_response">OpenAI hat einen unerwarteten Modellkatalog zurückgegeben.</string>
+    <string name="assistant_chatgpt_models_too_large">Der OpenAI-Modellkatalog überschreitet die maximale Antwortgröße.</string>
+    <string name="assistant_chatgpt_error_code">Fehlercode: %1$s</string>
 </resources>

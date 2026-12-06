@@ -48,6 +48,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.InterruptedIOException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -99,6 +102,12 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
             chatGptModelFailure = e
         } catch (e: CancellationException) {
             throw e
+        } catch (_: InterruptedIOException) {
+            error = R.string.assistant_chatgpt_models_timeout
+        } catch (_: UnknownHostException) {
+            error = R.string.assistant_chatgpt_models_dns
+        } catch (_: SSLException) {
+            error = R.string.assistant_chatgpt_models_tls
         } catch (_: Exception) {
             error = R.string.assistant_chatgpt_models_error
         } finally {
@@ -328,7 +337,10 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
             chatGptModelFailure?.let { failure ->
                 val message = when {
                     failure.code == "plan_permission_missing" -> stringResource(R.string.assistant_chatgpt_plan_unavailable)
-                    failure.code == "subscription_sharing_user_not_eligible" -> stringResource(R.string.assistant_chatgpt_not_eligible)
+                    failure.code in setOf("subscription_sharing_user_not_eligible", "subscription_sharing_v2_user_not_eligible") ->
+                        stringResource(R.string.assistant_chatgpt_not_eligible)
+                    failure.code == "invalid_model_catalog" -> stringResource(R.string.assistant_chatgpt_models_response)
+                    failure.code == "model_catalog_too_large" -> stringResource(R.string.assistant_chatgpt_models_too_large)
                     failure.status == 401 || (failure.status == 400 &&
                         failure.code in setOf("invalid_grant", "invalid_refresh_token", "refresh_token_expired")) ->
                         stringResource(R.string.assistant_chatgpt_login_again)
@@ -337,6 +349,9 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                     else -> stringResource(R.string.assistant_chatgpt_models_http_error, failure.status)
                 }
                 Text(message, color = MaterialTheme.colorScheme.error)
+                failure.code?.takeUnless { it == "plan_permission_missing" }?.let {
+                    Text(stringResource(R.string.assistant_chatgpt_error_code, it))
+                }
                 failure.requestId?.let { Text(stringResource(R.string.assistant_chatgpt_request_id, it)) }
             }
         }

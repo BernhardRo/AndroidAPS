@@ -111,6 +111,38 @@ class OpenAiAccountTest {
     }
 
     @Test
+    fun `a large account catalog keeps valid models alongside incomplete entries`() {
+        val catalog = JSONObject().put("models", JSONArray()
+            .put(JSONObject.NULL)
+            .put(JSONObject().put("visibility", "list"))
+            .put(JSONObject().put("slug", "gpt-5.2").put("visibility", "list").put("display_name", "GPT-5.2")
+                .put("base_instructions", "x".repeat(600 * 1024))))
+        val source = Buffer().writeUtf8("\uFEFF" + catalog.toString())
+
+        assertEquals(listOf(AssistantModel("gpt-5.2", "GPT-5.2")), readChatGptModelCatalog(source, 200, null))
+    }
+
+    @Test
+    fun `an unexpected account response preserves the request ID`() {
+        val failure = assertThrows(MealAnalysisFailure::class.java) {
+            readChatGptModelCatalog(Buffer().writeUtf8("<html>Unavailable</html>"), 200, "req_example")
+        }
+
+        assertEquals("invalid_model_catalog", failure.code)
+        assertEquals("req_example", failure.requestId)
+    }
+
+    @Test
+    fun `an oversized account catalog reports its own error`() {
+        val failure = assertThrows(MealAnalysisFailure::class.java) {
+            readChatGptModelCatalog(Buffer().writeUtf8("""{"models":[]}"""), 200, "req_example", maxResponseBytes = 12)
+        }
+
+        assertEquals("model_catalog_too_large", failure.code)
+        assertEquals("req_example", failure.requestId)
+    }
+
+    @Test
     fun `token renewal accepts absolute times in epoch and RFC 3339 formats`() {
         val expected = 1760000000L
         assertEquals(expected, oauthEpochSeconds(expected))
