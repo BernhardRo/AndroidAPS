@@ -67,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -84,7 +85,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +95,7 @@ fun AssistantMealScreen(
     onReviewInWizard: (Int, CarbsType?, ExtendedCarbInput?) -> Unit
 ) {
     val context = LocalContext.current
+    val uiLanguageTag = LocalConfiguration.current.locales[0]?.toLanguageTag() ?: "en"
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
     val provider = remember(plugin) { plugin.selectedProvider() }
@@ -221,7 +222,7 @@ fun AssistantMealScreen(
                             throw MealMediaFailure()
                         }
                     }
-                    plugin.analyze(provider, submittedText, media, previousTurns, Locale.getDefault().toLanguageTag())
+                    plugin.analyze(provider, submittedText, media, previousTurns, uiLanguageTag)
                 }
                 history = (previousTurns + MealTurn(submittedText, answer)).takeLast(20)
                 meal = ""
@@ -333,9 +334,11 @@ fun AssistantMealScreen(
                             enabled = !busy,
                             onClick = {
                                 try {
-                                    recognizer.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(
-                                        RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                                    ))
+                                    recognizer.launch(
+                                        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, uiLanguageTag)
+                                    )
                                 } catch (_: android.content.ActivityNotFoundException) {
                                     error = context.getString(R.string.assistant_speech_error)
                                 }

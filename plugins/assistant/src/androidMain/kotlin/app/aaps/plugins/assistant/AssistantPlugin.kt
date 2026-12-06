@@ -106,13 +106,13 @@ class AssistantPlugin(
     }
 
     internal suspend fun analyze(
-        provider: AssistantProvider, text: String, media: MealMedia?, history: List<MealTurn>, language: String
+        provider: AssistantProvider, text: String, media: MealMedia?, history: List<MealTurn>, uiLanguageTag: String
     ): MealEstimate {
         check(isEnabled())
         val useAccount = usesOpenAiAccount(provider)
         val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
         if (key.isEmpty()) throw MealAnalysisFailure(401)
-        return api.estimate(provider, model(provider, useAccount), key, text, media, history, language, useAccount)
+        return api.estimate(provider, model(provider, useAccount), key, text, media, history, uiLanguageTag, useAccount)
     }
 
     private fun loadKey(provider: AssistantProvider): String {
