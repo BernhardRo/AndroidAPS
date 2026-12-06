@@ -51,4 +51,17 @@
     <string name="assistant_extended_grams">Extended portion (g)</string>
     <string name="assistant_extended_delay">Start in (minutes)</string>
     <string name="assistant_extended_hours">Duration (hours)</string>
+    <string name="assistant_result_range">Estimated range: %1$d–%2$d g</string>
+    <string name="assistant_result_gi">Glycemic index: %1$s</string>
+    <string name="assistant_result_absorption">Absorption: %1$s</string>
+    <string name="assistant_result_ecarbs">eCarbs: %1$s</string>
+    <string name="assistant_gi_low">Low</string>
+    <string name="assistant_gi_medium">Medium</string>
+    <string name="assistant_gi_high">High</string>
+    <string name="assistant_absorption_fast">Fast</string>
+    <string name="assistant_absorption_normal">Normal</string>
+    <string name="assistant_absorption_delayed">Delayed</string>
+    <string name="assistant_ecarbs_potentially_useful">Potentially useful</string>
+    <string name="assistant_ecarbs_not_indicated">Not indicated</string>
+    <string name="assistant_unknown">Unable to estimate</string>
 </resources>

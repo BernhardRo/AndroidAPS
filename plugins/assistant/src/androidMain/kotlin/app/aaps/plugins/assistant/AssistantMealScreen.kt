@@ -136,6 +136,7 @@ fun AssistantMealScreen(
                     result?.grams == null -> Text(stringResource(R.string.assistant_result_empty))
                     grams != null -> {
                         Text(stringResource(R.string.assistant_result_grams, grams), style = MaterialTheme.typography.titleMedium)
+                        result.range?.let { Text(stringResource(R.string.assistant_result_range, it.first, it.last)) }
                         when {
                             manual != null -> Text(stringResource(
                                 R.string.assistant_split, grams - manual.grams, manual.grams, manual.delayMinutes, manual.durationHours
@@ -265,8 +266,9 @@ fun AssistantMealScreen(
                     Text(stringResource(R.string.assistant_you), style = MaterialTheme.typography.labelLarge)
                     Text(turn.userText.ifBlank { stringResource(R.string.assistant_attachment_turn) })
                     Text(provider.label, style = MaterialTheme.typography.labelLarge)
-                    Text(turn.response.reasoning)
                     turn.response.grams?.let { Text(stringResource(R.string.assistant_result_grams, it)) }
+                    MealEstimateDetails(turn.response)
+                    Text(turn.response.reasoning)
                     turn.response.followUp?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
                 }
             }
@@ -418,6 +420,31 @@ fun AssistantMealScreen(
             }
         }
     }
+}
+
+@Composable
+private fun MealEstimateDetails(estimate: MealEstimate) {
+    estimate.range?.let { Text(stringResource(R.string.assistant_result_range, it.first, it.last)) }
+    val gi = when (estimate.glycemicIndex) {
+        GlycemicIndex.LOW    -> R.string.assistant_gi_low
+        GlycemicIndex.MEDIUM -> R.string.assistant_gi_medium
+        GlycemicIndex.HIGH   -> R.string.assistant_gi_high
+        null                 -> R.string.assistant_unknown
+    }
+    val absorption = when (estimate.absorption) {
+        CarbAbsorption.FAST    -> R.string.assistant_absorption_fast
+        CarbAbsorption.NORMAL  -> R.string.assistant_absorption_normal
+        CarbAbsorption.DELAYED -> R.string.assistant_absorption_delayed
+        null                   -> R.string.assistant_unknown
+    }
+    val eCarbs = when (estimate.eCarbsPotentiallyUseful) {
+        true  -> R.string.assistant_ecarbs_potentially_useful
+        false -> R.string.assistant_ecarbs_not_indicated
+        null  -> R.string.assistant_unknown
+    }
+    Text(stringResource(R.string.assistant_result_gi, stringResource(gi)))
+    Text(stringResource(R.string.assistant_result_absorption, stringResource(absorption)))
+    Text(stringResource(R.string.assistant_result_ecarbs, stringResource(eCarbs)))
 }
 
 @Composable

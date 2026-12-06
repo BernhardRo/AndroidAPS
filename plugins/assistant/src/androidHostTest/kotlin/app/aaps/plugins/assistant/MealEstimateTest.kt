@@ -30,6 +30,46 @@ class MealEstimateTest {
     }
 
     @Test
+    fun `structured nutrition fields are read without changing the meal type`() {
+        val estimate = parseEstimate(
+            """
+            {
+              "carbs_grams": 42, "carbs_min_grams": 35, "carbs_max_grams": 50,
+              "glycemic_index": "MEDIUM", "absorption": "DELAYED",
+              "ecarbs_potentially_useful": true, "meal_type": null, "explanation": "Based on the portion and filling."
+            }
+            """.trimIndent()
+        )
+        assertEquals(35..50, estimate.range)
+        assertEquals(GlycemicIndex.MEDIUM, estimate.glycemicIndex)
+        assertEquals(CarbAbsorption.DELAYED, estimate.absorption)
+        assertEquals(true, estimate.eCarbsPotentiallyUseful)
+        assertNull(estimate.suggestedType)
+    }
+
+    @Test
+    fun `unknown nutrition fields and inconsistent ranges stay unknown`() {
+        val estimate = parseEstimate(
+            """
+            {
+              "carbs_grams": 42, "carbs_min_grams": 45, "carbs_max_grams": 50,
+              "glycemic_index": "UNKNOWN", "absorption": null,
+              "ecarbs_potentially_useful": "false", "explanation": "An approximate portion."
+            }
+            """.trimIndent()
+        )
+        assertEquals(42, estimate.grams)
+        assertNull(estimate.range)
+        assertNull(estimate.glycemicIndex)
+        assertNull(estimate.absorption)
+        assertNull(estimate.eCarbsPotentiallyUseful)
+        val withoutEstimate = parseEstimate(
+            """{"carbs_grams":null,"carbs_min_grams":30,"carbs_max_grams":50,"explanation":"Unclear."}"""
+        )
+        assertNull(withoutEstimate.range)
+    }
+
+    @Test
     fun `invalid model quantities fail closed`() {
         for (invalid in listOf("-1", "3.5", "\"42\"", "true", "1001", "{}")) {
             assertThrows(IllegalStateException::class.java) {
