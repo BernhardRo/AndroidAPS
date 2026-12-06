@@ -5,6 +5,7 @@ import app.aaps.core.data.model.CarbsType
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -13,6 +14,7 @@ import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -20,8 +22,12 @@ import kotlin.coroutines.resumeWithException
 internal enum class AssistantProvider(val label: String, val defaultModel: String) {
     OPENAI("OpenAI", "gpt-5.2"),
     ANTHROPIC("Anthropic", "claude-haiku-4-5"),
-    GOOGLE("Google Gemini", "gemini-2.5-flash")
+    GOOGLE("Google Gemini", "gemini-3.8-flash")
 }
+
+internal data class AssistantModel(val id: String, val label: String = id)
+
+internal data class AssistantModelPage(val models: List<AssistantModel>, val nextCursor: String?)
 
 internal data class MealMedia(val mimeType: String, val bytes: ByteArray)
 
@@ -53,11 +59,36 @@ internal class MealAnalysisApi {
         .callTimeout(50, TimeUnit.SECONDS)
         .build()
 
+    suspend fun listModels(provider: AssistantProvider, key: String): List<AssistantModel> {
+        val today = LocalDate.now()
+        val models = mutableListOf<AssistantModel>()
+        val requestedCursors = mutableSetOf<String?>()
+        var cursor: String? = null
+        do {
+            check(requestedCursors.size < 20 && requestedCursors.add(cursor))
+            val url = when (provider) {
+                AssistantProvider.OPENAI    -> "https://api.openai.com/v1/models".toHttpUrl()
+                AssistantProvider.ANTHROPIC -> "https://api.anthropic.com/v1/models".toHttpUrl().newBuilder()
+                    .addQueryParameter("limit", "100")
+                    .apply { cursor?.let { addQueryParameter("after_id", it) } }.build()
+                AssistantProvider.GOOGLE    -> "https://generativelanguage.googleapis.com/v1beta/models".toHttpUrl().newBuilder()
+                    .addQueryParameter("pageSize", "100")
+                    .apply { cursor?.let { addQueryParameter("pageToken", it) } }.build()
+            }
+            val request = providerRequest(provider, key).url(url).build()
+            val page = parseAssistantModelPage(provider, execute(request, maxResponseBytes = 512 * 1024L), today)
+            models += page.models
+            cursor = page.nextCursor
+        } while (cursor != null)
+
+        return models.distinctBy { it.id }.sortedBy { it.label }
+    }
+
     suspend fun estimate(
         provider: AssistantProvider, model: String, key: String, text: String, media: MealMedia?,
         history: List<MealTurn>, language: String
     ): MealEstimate {
-        require(model.matches(Regex("[A-Za-z0-9._-]{1,120}")))
+        require(validAssistantModelId(model))
         require(media == null || media.mimeType.startsWith("image/") || provider == AssistantProvider.GOOGLE)
         val instructions = """
             You are a meal analysis assistant for AndroidAPS (AAPS).
@@ -99,10 +130,10 @@ internal class MealAnalysisApi {
         ).toString()
         val encoded = media?.let { Base64.encodeToString(it.bytes, Base64.NO_WRAP) }
         val schema = responseSchema()
-        val builder = Request.Builder()
+        val builder = providerRequest(provider, key)
         val body = when (provider) {
             AssistantProvider.OPENAI    -> {
-                builder.url("https://api.openai.com/v1/responses").header("Authorization", "Bearer $key")
+                builder.url("https://api.openai.com/v1/responses")
                 val content = JSONArray().put(json("type" to "input_text", "text" to mealInput))
                 if (media != null) content.put(json("type" to "input_image", "image_url" to "data:${media.mimeType};base64,$encoded"))
                 json(
@@ -112,7 +143,7 @@ internal class MealAnalysisApi {
                 )
             }
             AssistantProvider.ANTHROPIC -> {
-                builder.url("https://api.anthropic.com/v1/messages").header("x-api-key", key).header("anthropic-version", "2023-06-01")
+                builder.url("https://api.anthropic.com/v1/messages")
                 val content = JSONArray()
                 if (media != null) content.put(json("type" to "image", "source" to json("type" to "base64", "media_type" to media.mimeType, "data" to encoded)))
                 content.put(json("type" to "text", "text" to mealInput))
@@ -123,7 +154,7 @@ internal class MealAnalysisApi {
                 )
             }
             AssistantProvider.GOOGLE    -> {
-                builder.url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").header("x-goog-api-key", key)
+                builder.url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
                 val parts = JSONArray().put(json("text" to mealInput))
                 if (media != null) parts.put(json("inlineData" to json("mimeType" to media.mimeType, "data" to encoded)))
                 json(
@@ -137,7 +168,15 @@ internal class MealAnalysisApi {
         return parseEstimate(extractEstimateText(provider, execute(request)))
     }
 
-    private suspend fun execute(request: Request): JSONObject = suspendCancellableCoroutine { continuation ->
+    private fun providerRequest(provider: AssistantProvider, key: String): Request.Builder = Request.Builder().apply {
+        when (provider) {
+            AssistantProvider.OPENAI    -> header("Authorization", "Bearer $key")
+            AssistantProvider.ANTHROPIC -> header("x-api-key", key).header("anthropic-version", "2023-06-01")
+            AssistantProvider.GOOGLE    -> header("x-goog-api-key", key)
+        }
+    }
+
+    private suspend fun execute(request: Request, maxResponseBytes: Long = 128 * 1024L): JSONObject = suspendCancellableCoroutine { continuation ->
         val call = client.newCall(request)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
@@ -150,7 +189,7 @@ internal class MealAnalysisApi {
                     response.use {
                         if (!it.isSuccessful) throw MealAnalysisFailure(it.code)
                         val source = it.body.source()
-                        check(!source.request(128 * 1024L))
+                        check(!source.request(maxResponseBytes))
                         JSONObject(source.readUtf8())
                     }
                 }
@@ -216,6 +255,49 @@ internal class MealAnalysisApi {
         entries.forEach { (key, value) -> put(key, value) }
     }
 }
+
+internal fun parseAssistantModelPage(provider: AssistantProvider, response: JSONObject, today: LocalDate): AssistantModelPage {
+    val items = response.optJSONArray(if (provider == AssistantProvider.GOOGLE) "models" else "data") ?: JSONArray()
+    val date = today.toString()
+    val models = (0 until items.length()).mapNotNull { index ->
+        val item = items.getJSONObject(index)
+        when (provider) {
+            AssistantProvider.OPENAI    -> {
+                val id = item.getString("id")
+                val shutdownDate = item.opt("shutdown_date") as? String
+                // The OpenAI model catalog does not expose modality flags. Exclude known single-purpose families.
+                if (!openAiSpecializedModel.containsMatchIn(id) && (shutdownDate == null || shutdownDate > date)) AssistantModel(id) else null
+            }
+            AssistantProvider.ANTHROPIC -> {
+                val capabilities = item.optJSONObject("capabilities")
+                val image = capabilities?.optJSONObject("image_input")?.optBoolean("supported")
+                val structured = capabilities?.optJSONObject("structured_outputs")?.optBoolean("supported")
+                val id = item.getString("id")
+                if (image != false && structured != false && item.optString("lifecycle") != "retired") {
+                    AssistantModel(id, item.optString("display_name", id))
+                } else null
+            }
+            AssistantProvider.GOOGLE    -> {
+                val methods = item.optJSONArray("supportedGenerationMethods") ?: JSONArray()
+                val id = item.getString("name").removePrefix("models/")
+                if ((0 until methods.length()).any { methods.optString(it) == "generateContent" }) {
+                    AssistantModel(id, item.optString("displayName", id))
+                } else null
+            }
+        }?.takeIf { validAssistantModelId(it.id) }
+    }
+    val cursor = when (provider) {
+        AssistantProvider.OPENAI    -> null
+        AssistantProvider.ANTHROPIC -> if (response.optBoolean("has_more")) response.getString("last_id") else null
+        AssistantProvider.GOOGLE    -> response.opt("nextPageToken") as? String
+    }
+    return AssistantModelPage(models, cursor?.takeIf { it.isNotBlank() })
+}
+
+private val openAiSpecializedModel = Regex("(^|[-_])(audio|codex|embedding|image|live|moderation|realtime|search|transcribe|tts)([-_]|$)")
+private val assistantModelId = Regex("[A-Za-z0-9._:-]{1,200}")
+
+internal fun validAssistantModelId(id: String): Boolean = assistantModelId.matches(id)
 
 internal fun parseEstimate(response: String): MealEstimate {
     val json = JSONObject(response.trim().removePrefix("```json").removeSuffix("```").trim())

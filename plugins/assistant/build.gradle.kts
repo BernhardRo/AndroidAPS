@@ -17,6 +17,7 @@ kotlin {
                 implementation(project(":core:data"))
                 implementation(project(":core:interfaces"))
                 implementation(project(":core:keys"))
+                implementation(project(":core:ui"))
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.jetbrains.compose.material3)

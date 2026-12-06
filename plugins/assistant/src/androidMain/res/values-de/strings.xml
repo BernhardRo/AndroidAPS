@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="assistant_plugin_name">AI Assistant</string>
     <string name="assistant_title">KI-Mahlzeitenassistent</string>
-    <string name="assistant_connection">API-Verbindung</string>
     <string name="assistant_provider">Anbieter</string>
     <string name="assistant_model">Modell-ID</string>
     <string name="assistant_key">API-Schlüssel</string>
@@ -11,7 +11,7 @@
     <string name="assistant_input">Mahlzeit und Portionsgröße</string>
     <string name="assistant_send">An %1$s senden</string>
     <string name="assistant_share">Der ausgewählte Anbieter erhält deine Mahlzeitenbeschreibung und den Anhang.</string>
-    <string name="assistant_no_key">Speichere zuerst einen API-Schlüssel.</string>
+    <string name="assistant_no_key">Hinterlege einen API-Schlüssel unter Konfiguration → Kommunikation → AI Assistant.</string>
     <string name="assistant_image">Foto</string>
     <string name="assistant_speech">Diktieren</string>
     <string name="assistant_audio">Audiodatei</string>
@@ -64,4 +64,9 @@
     <string name="assistant_ecarbs_potentially_useful">Potenziell sinnvoll</string>
     <string name="assistant_ecarbs_not_indicated">Kein Hinweis auf einen Nutzen</string>
     <string name="assistant_unknown">Nicht einschätzbar</string>
+    <string name="assistant_models_refresh">Modelle aktualisieren</string>
+    <string name="assistant_models_loading">Modelle werden geladen…</string>
+    <string name="assistant_models_error">Modelle konnten nicht geladen werden. Prüfe den API-Schlüssel und versuche es erneut.</string>
+    <string name="assistant_models_empty">Der Anbieter hat keine Modelle für die Mahlzeitenanalyse gemeldet.</string>
+    <string name="assistant_model_unavailable">Wähle ein Modell aus der aktualisierten Liste.</string>
 </resources>

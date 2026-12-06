@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="assistant_plugin_name">AI Assistant</string>
     <string name="assistant_title">AI meal assistant</string>
-    <string name="assistant_connection">API connection</string>
     <string name="assistant_provider">Provider</string>
     <string name="assistant_model">Model ID</string>
     <string name="assistant_key">API key</string>
@@ -11,7 +11,7 @@
     <string name="assistant_input">Meal and portion size</string>
     <string name="assistant_send">Send to %1$s</string>
     <string name="assistant_share">The selected provider receives your meal description and attachment.</string>
-    <string name="assistant_no_key">Save an API key to start.</string>
+    <string name="assistant_no_key">Set an API key in Configuration → Communication → AI Assistant.</string>
     <string name="assistant_image">Photo</string>
     <string name="assistant_speech">Dictate</string>
     <string name="assistant_audio">Audio file</string>
@@ -64,4 +64,9 @@
     <string name="assistant_ecarbs_potentially_useful">Potentially useful</string>
     <string name="assistant_ecarbs_not_indicated">Not indicated</string>
     <string name="assistant_unknown">Unable to estimate</string>
+    <string name="assistant_models_refresh">Refresh models</string>
+    <string name="assistant_models_loading">Loading models…</string>
+    <string name="assistant_models_error">Could not load models. Check the API key and try again.</string>
+    <string name="assistant_models_empty">The provider returned no models for meal analysis.</string>
+    <string name="assistant_model_unavailable">Choose a model from the updated list.</string>
 </resources>

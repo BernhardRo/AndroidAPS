@@ -75,6 +75,8 @@ fun PluginPreferencesScreen(
             LocalNavigateToCompose provides { screen -> composeScreen = screen }
         ) {
             when (preferenceScreenContent) {
+                is ComposeScreenContent -> preferenceScreenContent.Content(onBack = onBackClick)
+
                 is PreferenceSubScreenDef -> {
                     // PreferenceSubScreenDef - use same rendering as AllPreferencesScreen
                     SinglePluginPreferencesRenderer(

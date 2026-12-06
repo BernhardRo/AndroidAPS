@@ -8,7 +8,10 @@ import app.aaps.core.interfaces.plugin.PluginBase
 import app.aaps.core.interfaces.plugin.PluginDescription
 import app.aaps.core.interfaces.protection.SecureEncrypt
 import app.aaps.core.interfaces.resources.ResourceHelper
+import app.aaps.core.keys.BooleanComposedKey
+import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.TextRef
+import app.aaps.core.ui.compose.ComposeScreenContent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -23,18 +26,33 @@ import dev.zacsweers.metro.binding
 class AssistantPlugin(
     context: Context,
     private val secureEncrypt: SecureEncrypt,
+    preferences: Preferences,
     aapsLogger: AAPSLogger,
     rh: ResourceHelper,
     notificationManager: NotificationManager
 ) : PluginBase(
     PluginDescription()
-        .mainType(PluginType.GENERAL)
-        .pluginName(TextRef.AndroidRes(R.string.assistant_title)),
+        .mainType(PluginType.SYNC)
+        .pluginName(TextRef.AndroidRes(R.string.assistant_plugin_name)),
     aapsLogger, rh, notificationManager
 ) {
 
     private val settings = context.getSharedPreferences("ai_assistant", Context.MODE_PRIVATE)
     private val api = MealAnalysisApi()
+
+    init {
+        // Config Builder stores enablement under the category and class name.
+        val enablement = BooleanComposedKey.ConfigBuilderEnabled
+        if (preferences.getIfExists(enablement, "SYNC_AssistantPlugin") == null) {
+            preferences.getIfExists(enablement, "GENERAL_AssistantPlugin")?.let { previous ->
+                preferences.put(enablement, "SYNC_AssistantPlugin", value = previous)
+            }
+        }
+    }
+
+    override fun getPreferenceScreenContent() = ComposeScreenContent { onBack ->
+        AssistantConnectionScreen(plugin = this, onBack = onBack)
+    }
 
     internal fun selectedProvider(): AssistantProvider =
         AssistantProvider.entries.firstOrNull { it.name == settings.getString("provider", null) } ?: AssistantProvider.GOOGLE
@@ -45,7 +63,7 @@ class AssistantPlugin(
     internal fun hasKey(provider: AssistantProvider): Boolean = settings.contains("key_${provider.name}")
 
     internal fun saveConnection(provider: AssistantProvider, model: String, newKey: String) {
-        require(model.matches(Regex("[A-Za-z0-9._-]{1,120}")))
+        require(validAssistantModelId(model))
         val edit = settings.edit().putString("provider", provider.name).putString("model_${provider.name}", model)
         if (newKey.isNotEmpty()) {
             require(newKey.length <= 2048 && newKey.all { it in '!'..'~' })
@@ -60,13 +78,24 @@ class AssistantPlugin(
         check(settings.edit().remove("key_${provider.name}").commit())
     }
 
+    internal suspend fun refreshModels(provider: AssistantProvider, draftKey: String): List<AssistantModel> {
+        val key = draftKey.ifEmpty { loadKey(provider) }
+        if (key.isEmpty()) throw MealAnalysisFailure(401)
+        require(key.length <= 2048 && key.all { it in '!'..'~' })
+        return api.listModels(provider, key)
+    }
+
     internal suspend fun analyze(
         provider: AssistantProvider, text: String, media: MealMedia?, history: List<MealTurn>, language: String
     ): MealEstimate {
-        check(isEnabled(PluginType.GENERAL))
-        val encrypted = settings.getString("key_${provider.name}", null).orEmpty()
-        val key = if (encrypted.isEmpty()) "" else secureEncrypt.decrypt(encrypted)
+        check(isEnabled())
+        val key = loadKey(provider)
         if (key.isEmpty()) throw MealAnalysisFailure(401)
         return api.estimate(provider, model(provider), key, text, media, history, language)
+    }
+
+    private fun loadKey(provider: AssistantProvider): String {
+        val encrypted = settings.getString("key_${provider.name}", null).orEmpty()
+        return if (encrypted.isEmpty()) "" else secureEncrypt.decrypt(encrypted)
     }
 }

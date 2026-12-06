@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.aaps.core.data.model.CarbsType
 import app.aaps.core.interfaces.bolus.ExtendedCarbInput
@@ -64,11 +63,8 @@ fun AssistantMealScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var provider by remember { mutableStateOf(plugin.selectedProvider()) }
-    var model by remember { mutableStateOf(plugin.model(provider)) }
-    var key by remember { mutableStateOf("") }
-    var connected by remember { mutableStateOf(plugin.hasKey(provider)) }
-    var showSettings by remember { mutableStateOf(!connected) }
+    val provider = remember(plugin) { plugin.selectedProvider() }
+    val connected = remember(plugin, provider) { plugin.hasKey(provider) }
     var meal by remember { mutableStateOf("") }
     var attachment by remember { mutableStateOf<Uri?>(null) }
     var audioAttachment by remember { mutableStateOf(false) }
@@ -168,97 +164,6 @@ fun AssistantMealScreen(
         ) {
             TextButton(onClick = onBack) { Text(stringResource(R.string.assistant_back)) }
             Text(stringResource(R.string.assistant_title), style = MaterialTheme.typography.headlineSmall)
-            TextButton(onClick = { showSettings = !showSettings }, enabled = !busy) {
-                Text(stringResource(R.string.assistant_connection))
-            }
-            if (showSettings) {
-                Text(stringResource(R.string.assistant_provider))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistantProvider.entries.forEach { option ->
-                        FilterChip(
-                            selected = option == provider,
-                            enabled = !busy,
-                            onClick = {
-                                if (provider != option) {
-                                    provider = option
-                                    model = plugin.model(option)
-                                    connected = plugin.hasKey(option)
-                                    key = ""
-                                    estimate = null
-                                    history = emptyList()
-                                    error = ""
-                                    if (audioAttachment && option != AssistantProvider.GOOGLE) {
-                                        attachment = null
-                                        audioAttachment = false
-                                        attachmentPending = false
-                                    }
-                                }
-                            },
-                            label = { Text(option.label) }
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = model, onValueChange = { model = it.take(120) },
-                    label = { Text(stringResource(R.string.assistant_model)) },
-                    enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = key, onValueChange = { key = it.take(2048) },
-                    label = { Text(stringResource(if (connected) R.string.assistant_replace_key else R.string.assistant_key)) },
-                    enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = PasswordVisualTransformation()
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        enabled = !busy && (connected || key.isNotBlank()),
-                        onClick = {
-                            busy = true
-                            error = ""
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) { plugin.saveConnection(provider, model.trim(), key.trim()) }
-                                    connected = true
-                                    showSettings = false
-                                    key = ""
-                                    estimate = null
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (_: Exception) {
-                                    error = context.getString(R.string.assistant_settings_error)
-                                } finally {
-                                    busy = false
-                                }
-                            }
-                        }
-                    ) { Text(stringResource(R.string.assistant_save)) }
-                    if (connected) {
-                        TextButton(
-                            enabled = !busy,
-                            onClick = {
-                                busy = true
-                                error = ""
-                                scope.launch {
-                                    try {
-                                        withContext(Dispatchers.IO) { plugin.disconnect(provider) }
-                                        connected = false
-                                        key = ""
-                                        estimate = null
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (_: Exception) {
-                                        error = context.getString(R.string.assistant_settings_error)
-                                    } finally {
-                                        busy = false
-                                    }
-                                }
-                            }
-                        ) { Text(stringResource(R.string.assistant_disconnect)) }
-                    }
-                }
-                HorizontalDivider()
-            }
             if (history.isNotEmpty()) {
                 HorizontalDivider()
                 Text(stringResource(R.string.assistant_history), style = MaterialTheme.typography.titleMedium)
@@ -318,7 +223,7 @@ fun AssistantMealScreen(
 
             Text(stringResource(if (connected) R.string.assistant_share else R.string.assistant_no_key))
             Button(
-                enabled = connected && !showSettings && !busy && (meal.isNotBlank() || attachmentPending),
+                enabled = connected && !busy && (meal.isNotBlank() || attachmentPending),
                 onClick = {
                     busy = true
                     estimate = null
