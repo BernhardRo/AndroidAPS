@@ -674,7 +674,7 @@ internal fun WizardDialogContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     // Carbs Input
-                    Column(modifier = itemModifier) {
+                    Column(modifier = itemModifier) carbsInput@{
                         NumberInputRow(
                             labelRef = InterfacesStrings.carbs,
                             value = uiState.carbs.toDouble(),
@@ -698,69 +698,71 @@ internal fun WizardDialogContent(
                                 customExtendedCarbs.durationHours,
                                 customExtendedCarbs.delayMinutes + uiState.carbTime
                             ))
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            return@carbsInput
+                        }
+
+                        // Carbs type selector
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SingleChoiceSegmentedButtonRow(
+                                modifier = Modifier.weight(1f)
                             ) {
-                                SingleChoiceSegmentedButtonRow(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    CarbsType.entries.forEachIndexed { index, type ->
-                                        SegmentedButton(
-                                            selected = uiState.carbsType == type,
-                                            onClick = { onCarbsTypeChange(type) },
-                                            shape = SegmentedButtonDefaults.itemShape(index, CarbsType.entries.size),
-                                            icon = {}
-                                        ) {
-                                            Icon(
-                                                imageVector = when (type) {
-                                                    CarbsType.BREAD -> IcBread
-                                                    CarbsType.CAKE  -> IcCake
-                                                    CarbsType.PIZZA -> IcPizza
-                                                },
-                                                // Was the enum name ("BREAD"), untranslated and saying
-                                                // nothing about what the choice does to the carbs.
-                                                contentDescription = carbsTypeEffect(type),
-                                                modifier = Modifier.size(24.dp)
+                                CarbsType.entries.forEachIndexed { index, type ->
+                                    SegmentedButton(
+                                        selected = uiState.carbsType == type,
+                                        onClick = { onCarbsTypeChange(type) },
+                                        shape = SegmentedButtonDefaults.itemShape(index, CarbsType.entries.size),
+                                        icon = {}
+                                    ) {
+                                        Icon(
+                                            imageVector = when (type) {
+                                                CarbsType.BREAD -> IcBread
+                                                CarbsType.CAKE  -> IcCake
+                                                CarbsType.PIZZA -> IcPizza
+                                            },
+                                            // Was the enum name ("BREAD"), untranslated and saying
+                                            // nothing about what the choice does to the carbs.
+                                            contentDescription = carbsTypeEffect(type),
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            val tooltipState = rememberTooltipState()
+                            val scope = rememberCoroutineScope()
+                            TooltipBox(
+                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                                tooltip = {
+                                    PlainTooltip {
+                                        Column {
+                                            Text(
+                                                text = when (uiState.carbsType) {
+                                                    CarbsType.BREAD -> stringResource(CoreUiStrings.carbs_type_bread)
+                                                    CarbsType.CAKE  -> stringResource(CoreUiStrings.carbs_type_cake)
+                                                    CarbsType.PIZZA -> stringResource(CoreUiStrings.carbs_type_pizza)
+                                                }
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = carbsTypeEffect(uiState.carbsType),
+                                                fontWeight = FontWeight.Bold
                                             )
                                         }
                                     }
-                                }
-
-                                val tooltipState = rememberTooltipState()
-                                val scope = rememberCoroutineScope()
-                                TooltipBox(
-                                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                                    tooltip = {
-                                        PlainTooltip {
-                                            Column {
-                                                Text(
-                                                    text = when (uiState.carbsType) {
-                                                        CarbsType.BREAD -> stringResource(CoreUiStrings.carbs_type_bread)
-                                                        CarbsType.CAKE  -> stringResource(CoreUiStrings.carbs_type_cake)
-                                                        CarbsType.PIZZA -> stringResource(CoreUiStrings.carbs_type_pizza)
-                                                    }
-                                                )
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
-                                                    text = carbsTypeEffect(uiState.carbsType),
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        }
-                                    },
-                                    state = tooltipState
-                                ) {
-                                    IconButton(onClick = { scope.launch { tooltipState.show() } }) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Info,
-                                            contentDescription = stringResource(CoreUiStrings.carousel_show_card),
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                },
+                                state = tooltipState
+                            ) {
+                                IconButton(onClick = { scope.launch { tooltipState.show() } }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Info,
+                                        contentDescription = stringResource(CoreUiStrings.carousel_show_card),
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
                         }

@@ -81,7 +81,6 @@ sealed class AppRoute(val route: String) {
     data object TreatmentDialog : AppRoute("treatment_dialog")
     data object TempBasalDialog : AppRoute("temp_basal_dialog")
     data object ExtendedBolusDialog : AppRoute("extended_bolus_dialog")
-    data object MealAssistant : AppRoute("meal_assistant")
     data object WizardDialog : AppRoute("wizard_dialog?carbs={carbs}&notes={notes}&carbsType={carbsType}&eCarbs={eCarbs}") {
 
         fun createRoute(

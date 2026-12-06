@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import app.aaps.appshell.AapsAppRoot
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -545,24 +546,6 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     }
                 },
                 onRequestPermission = { group -> permissionsViewModel.requestPermission(group) },
-                mealAssistant = {
-                    if (assistantPlugin.isEnabled()) {
-                        AssistantMealScreen(
-                            plugin = assistantPlugin,
-                            maxCarbs = constraintsChecker.getMaxCarbsAllowed().value(),
-                            onBack = { navController.popBackStack() },
-                            onReviewInWizard = { grams, type, extendedCarbs ->
-                                navigator(navController).guarded(ElementType.BOLUS_WIZARD.protection) {
-                                    navController.navigate(AppRoute.WizardDialog.createRoute(
-                                        carbs = grams, carbsType = type, extendedCarbs = extendedCarbs
-                                    )) {
-                                        popUpTo(AppRoute.MealAssistant.route) { inclusive = true }
-                                    }
-                                }
-                            }
-                        )
-                    }
-                },
                 overview = {
                     OverviewScreen(
                         mainViewModel = mainViewModel,
@@ -630,7 +613,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                                     enabled = enabled,
                                     onClick = {
                                         dismiss()
-                                        navController.navigate(AppRoute.MealAssistant.route)
+                                        navController.navigate(MEAL_ASSISTANT_ROUTE)
                                     }
                                 ) {
                                     Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(AssistantR.string.assistant_title))
@@ -640,6 +623,24 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     )
                 },
             )
+            composable(MEAL_ASSISTANT_ROUTE) {
+                if (assistantPlugin.isEnabled()) {
+                    AssistantMealScreen(
+                        plugin = assistantPlugin,
+                        maxCarbs = constraintsChecker.getMaxCarbsAllowed().value(),
+                        onBack = { navController.popBackStack() },
+                        onReviewInWizard = { grams, type, extendedCarbs ->
+                            navigator(navController).guarded(ElementType.BOLUS_WIZARD.protection) {
+                                navController.navigate(AppRoute.WizardDialog.createRoute(
+                                    carbs = grams, carbsType = type, extendedCarbs = extendedCarbs
+                                )) {
+                                    popUpTo(MEAL_ASSISTANT_ROUTE) { inclusive = true }
+                                }
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 
@@ -694,6 +695,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
 
         /** The language this screen was shown in, to notice a recreate in another one (see onCreate). */
         const val STATE_LANGUAGE = "appLanguage"
+        private const val MEAL_ASSISTANT_ROUTE = "meal_assistant"
     }
 
     override fun onDestroy() {
