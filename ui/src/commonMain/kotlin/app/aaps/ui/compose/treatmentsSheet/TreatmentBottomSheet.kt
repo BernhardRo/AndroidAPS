@@ -70,6 +70,7 @@ fun TreatmentBottomSheet(
     onNavigate: (NavigationRequest) -> Unit,
     // For settings screen
     treatmentButtonsDef: PreferenceSubScreenDef? = null,
+    calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showSettings by remember { mutableStateOf(false) }
@@ -97,7 +98,8 @@ fun TreatmentBottomSheet(
                 showCalculator = showCalculator,
                 cgmIcon = cgmIcon,
                 showSettingsIcon = showSettingsIcon,
-                onSettingsClick = { showSettings = true }
+                onSettingsClick = { showSettings = true },
+                calculatorAction = calculatorAction
             )
         }
     }
@@ -119,7 +121,8 @@ internal fun TreatmentSelectionContent(
     showCalculator: Boolean,
     cgmIcon: ImageVector?,
     showSettingsIcon: Boolean,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -282,7 +285,8 @@ internal fun TreatmentSelectionContent(
                 enabled = true,
                 disabledAlpha = disabledAlpha,
                 onDismiss = onDismiss,
-                onClick = { onNavigate(NavigationRequest.Element(ElementType.BOLUS_WIZARD)) }
+                onClick = { onNavigate(NavigationRequest.Element(ElementType.BOLUS_WIZARD)) },
+                trailingAction = calculatorAction
             )
         }
     }
@@ -322,7 +326,8 @@ private fun TreatmentItem(
     enabled: Boolean,
     disabledAlpha: Float,
     onDismiss: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    trailingAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null
 ) {
     // Not offered to a client whose role cannot use it: the master would refuse it.
     if (!LocalClientRole.current.allows(elementType.role)) return
@@ -357,6 +362,7 @@ private fun TreatmentItem(
                 enabled = effectiveEnabled
             )
         },
+        trailingContent = trailingAction?.let { action -> { action(effectiveEnabled, onDismiss) } },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = if (effectiveEnabled) Modifier.clickable {
             onDismiss()

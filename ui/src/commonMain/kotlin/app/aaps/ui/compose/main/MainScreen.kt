@@ -168,7 +168,8 @@ fun MainScreen(
     queueStatusText: AnnotatedString? = null,
     isPumpCommunicating: Boolean = false,
     onStopBolus: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null
 ) {
     LocalDateUtil.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -613,6 +614,7 @@ fun MainScreen(
             quickWizardItems = treatmentState.quickWizardItems,
             onNavigate = onNavigate,
             treatmentButtonsDef = treatmentButtonsDef,
+            calculatorAction = calculatorAction,
         )
     }
 

@@ -3,6 +3,7 @@ package app.aaps.ui.compose.wizardDialog
 import androidx.compose.runtime.Immutable
 import app.aaps.core.data.model.CarbsType
 import app.aaps.core.data.model.GlucoseUnit
+import app.aaps.core.interfaces.bolus.ExtendedCarbInput
 
 @Immutable
 data class WizardDialogUiState(
@@ -16,6 +17,7 @@ data class WizardDialogUiState(
     val bg: Double = 0.0,
     val carbs: Int = 0,
     val carbsType: CarbsType = CarbsType.BREAD,
+    val customExtendedCarbs: ExtendedCarbInput? = null,
     val percentage: Int = 100,
     val directCorrection: Double = 0.0,
     val carbTime: Int = 0,
@@ -89,6 +91,12 @@ data class WizardDialogUiState(
     /** The user has changed the BG field. From then on it keeps their value and no longer follows new readings. */
     val bgEdited: Boolean = false
 )
+
+internal val WizardDialogUiState.maxEditableCarbs: Int
+    get() = (maxCarbs - (customExtendedCarbs?.grams ?: 0)).coerceAtLeast(0)
+
+internal val WizardDialogUiState.carbsForBolus: Int
+    get() = if (customExtendedCarbs == null) carbsType.carbsNow(carbs) else carbs
 
 /**
  * A new sensor reading came in. The BG field follows it until the user has edited the field: the BG is sent to the

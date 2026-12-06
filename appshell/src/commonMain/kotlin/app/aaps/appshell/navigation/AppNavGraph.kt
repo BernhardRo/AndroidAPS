@@ -188,6 +188,7 @@ fun NavGraphBuilder.appNavGraph(
      * should get - an unresolved route rather than a blank screen.
      */
     overview: (@Composable () -> Unit)? = null,
+    mealAssistant: (@Composable () -> Unit)? = null,
 ) {
     // Walked once, here, rather than on every navigation: this builder runs once when the graph is
     // assembled, which is where the Android implementation's `by lazy` field effectively put it.
@@ -381,6 +382,10 @@ fun NavGraphBuilder.appNavGraph(
         )
     }
 
+    mealAssistant?.let { content ->
+        composable(AppRoute.MealAssistant.route) { content() }
+    }
+
     composable(
         route = AppRoute.WizardDialog.route,
         arguments = listOf(
@@ -390,6 +395,16 @@ fun NavGraphBuilder.appNavGraph(
                 defaultValue = null
             },
             navArgument("notes") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
+            navArgument("carbsType") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
+            navArgument("eCarbs") {
                 type = NavType.StringType
                 nullable = true
                 defaultValue = null

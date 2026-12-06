@@ -1,5 +1,7 @@
 package app.aaps.appshell.navigation
 
+import app.aaps.core.data.model.CarbsType
+import app.aaps.core.interfaces.bolus.ExtendedCarbInput
 import app.aaps.core.ui.compose.ScreenMode
 
 /**
@@ -79,12 +81,20 @@ sealed class AppRoute(val route: String) {
     data object TreatmentDialog : AppRoute("treatment_dialog")
     data object TempBasalDialog : AppRoute("temp_basal_dialog")
     data object ExtendedBolusDialog : AppRoute("extended_bolus_dialog")
-    data object WizardDialog : AppRoute("wizard_dialog?carbs={carbs}&notes={notes}") {
+    data object MealAssistant : AppRoute("meal_assistant")
+    data object WizardDialog : AppRoute("wizard_dialog?carbs={carbs}&notes={notes}&carbsType={carbsType}&eCarbs={eCarbs}") {
 
-        fun createRoute(carbs: Int? = null, notes: String? = null): String {
+        fun createRoute(
+            carbs: Int? = null,
+            notes: String? = null,
+            carbsType: CarbsType? = null,
+            extendedCarbs: ExtendedCarbInput? = null
+        ): String {
             val params = buildList {
                 carbs?.let { add("carbs=$it") }
                 notes?.let { add("notes=$it") }
+                carbsType?.let { add("carbsType=${it.name}") }
+                extendedCarbs?.let { add("eCarbs=${it.grams},${it.delayMinutes},${it.durationHours}") }
             }
             return if (params.isEmpty()) "wizard_dialog"
             else "wizard_dialog?${params.joinToString("&")}"

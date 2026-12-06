@@ -11,6 +11,7 @@ import app.aaps.core.data.time.T
 import app.aaps.core.data.ue.Sources
 import app.aaps.core.data.ui.ConfirmationLine
 import app.aaps.core.interfaces.automation.Automation
+import app.aaps.core.interfaces.bolus.ExtendedCarbInput
 import app.aaps.core.interfaces.bolus.MasterActionExecutor
 import app.aaps.core.interfaces.bolus.WizardExecutor
 import app.aaps.core.interfaces.clientcontrol.ActionProgress
@@ -172,12 +173,22 @@ class WizardDialogViewModel(
     private suspend fun initialize() {
         val initialCarbs = savedStateHandle.get<String>("carbs")?.toIntOrNull()
         val initialNotes = savedStateHandle.get<String>("notes")
+        val initialCarbsType = savedStateHandle.get<String>("carbsType")
+            ?.let { name -> CarbsType.entries.firstOrNull { it.name == name } }
+            ?: CarbsType.BREAD
 
         val profileStore = profileRepository.profile.value ?: return
 
         val units = profileFunction.getUnits()
 
         val maxCarbs = constraintChecker.getMaxCarbsAllowed().value()
+        val encodedExtendedCarbs = savedStateHandle.get<String>("eCarbs")
+        val extendedCarbValues = encodedExtendedCarbs?.split(',')?.mapNotNull(String::toIntOrNull)
+        val customExtendedCarbs = if (extendedCarbValues?.size == 3 && (initialCarbs ?: 0) in 1..maxCarbs) {
+            ExtendedCarbInput(extendedCarbValues[0], extendedCarbValues[1], extendedCarbValues[2])
+                .takeIf { it.isValidFor(maxCarbs - (initialCarbs ?: 0)) }
+        } else null
+        val initialCarbsForWizard = if (encodedExtendedCarbs != null && customExtendedCarbs == null) 0 else initialCarbs ?: 0
         val maxBolus = constraintChecker.getMaxBolusAllowed().value()
         val bolusStep = activePlugin.activePump.pumpDescription.bolusStep
         val tempTarget = persistenceLayer.getTemporaryTargetActiveAt(dateUtil.now())
@@ -218,7 +229,9 @@ class WizardDialogViewModel(
                 initialized = true,
                 // User inputs
                 bg = currentBg,
-                carbs = initialCarbs ?: 0,
+                carbs = initialCarbsForWizard.coerceIn(0, maxCarbs),
+                carbsType = initialCarbsType,
+                customExtendedCarbs = customExtendedCarbs,
                 percentage = percentage,
                 directCorrection = 0.0,
                 carbTime = 0,
@@ -270,14 +283,14 @@ class WizardDialogViewModel(
 
     fun updateCarbs(value: Int) {
         val state = uiState.value
-        val clamped = value.coerceIn(0, state.maxCarbs)
+        val clamped = value.coerceIn(0, state.maxEditableCarbs)
         _uiState.update { it.copy(carbs = clamped) }
         recalculate()
     }
 
     fun addCarbs(increment: Int) {
         val state = uiState.value
-        val newValue = (state.carbs + increment).coerceIn(0, state.maxCarbs)
+        val newValue = (state.carbs + increment).coerceIn(0, state.maxEditableCarbs)
         _uiState.update { it.copy(carbs = newValue) }
         recalculate()
     }
@@ -458,8 +471,9 @@ class WizardDialogViewModel(
 
         // Carbs type split: effective carbs for wizard, eCarbs for later scheduling
         val carbsType = state.carbsType
-        val effectiveCarbs = carbsType.carbsNow(state.carbs)
-        val eCarbs = carbsType.eCarbs(state.carbs)
+        val customExtendedCarbs = state.customExtendedCarbs
+        val effectiveCarbs = state.carbsForBolus
+        val eCarbs = customExtendedCarbs?.grams ?: carbsType.eCarbs(state.carbs)
 
         // Carbs constraint check (on effective carbs only)
         val carbsAfterConstraint = constraintChecker.applyCarbsConstraints(ConstraintObject(effectiveCarbs, aapsLogger)).value()
@@ -535,8 +549,8 @@ class WizardDialogViewModel(
                 hasTempTarget = hasTT,
                 effectiveCarbs = effectiveCarbs,
                 eCarbs = eCarbs,
-                eCarbsDelayMinutes = carbsType.eCarbsDelayMinutes,
-                eCarbsDurationHours = carbsType.eCarbsDurationHours
+                eCarbsDelayMinutes = customExtendedCarbs?.delayMinutes ?: carbsType.eCarbsDelayMinutes,
+                eCarbsDurationHours = customExtendedCarbs?.durationHours ?: carbsType.eCarbsDurationHours
             )
         }
     }
@@ -590,7 +604,7 @@ class WizardDialogViewModel(
      */
     fun deliverManualWizard() {
         val state = uiState.value
-        val effectiveCarbs = state.carbsType.carbsNow(state.carbs)
+        val effectiveCarbs = state.carbsForBolus
         // null → recompute on the master's active profile (index 0 = "Active"); else the selected stored profile by name.
         val profileName = if (state.selectedProfileIndex == 0) null else state.profileNames.getOrNull(state.selectedProfileIndex)
         val inputs = MasterActionExecutor.WizardInputs(

@@ -369,7 +369,9 @@ class MasterActionExecutorImpl(
         val tempTarget = persistenceLayer.getTemporaryTargetActiveAt(dateUtil.now())
         val cob = if (inputs.useCob) iobCobCalculator.getCobInfo("WizardPrepare").displayCob ?: 0.0 else 0.0
         val carbsAfterConstraints = constraintChecker.applyCarbsConstraints(ConstraintObject(inputs.carbs, aapsLogger)).value()
-        if (carbsAfterConstraints != inputs.carbs) return MasterActionExecutor.PrepareResult.Error(rh.gs(CoreUiStrings.wizard_carbs_constraint))
+        if (carbsAfterConstraints != inputs.carbs ||
+            (inputs.eCarbsGrams != 0 && constraintChecker.applyCarbsConstraints(ConstraintObject(inputs.eCarbsGrams, aapsLogger)).value() != inputs.eCarbsGrams)
+        ) return MasterActionExecutor.PrepareResult.Error(rh.gs(CoreUiStrings.wizard_carbs_constraint))
         val pause = pauseSmb() ?: return smbBeingDelivered()
         fun refused(message: String): MasterActionExecutor.PrepareResult {
             smbPause.end(pause)

@@ -41,7 +41,15 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import app.aaps.appshell.AapsAppRoot
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import app.aaps.appshell.navigation.AppRoute
+import app.aaps.core.interfaces.constraints.ConstraintsChecker
+import app.aaps.plugins.assistant.AssistantMealScreen
+import app.aaps.plugins.assistant.AssistantPlugin
+import app.aaps.plugins.assistant.R as AssistantR
 import app.aaps.appshell.navigation.ElementNavigator
 import app.aaps.appshell.navigation.appNavGraph
 import app.aaps.appshell.navigation.handleNotificationAction
@@ -155,6 +163,8 @@ class ComposeMainActivity : MetroAppCompatActivity() {
     @Inject lateinit var uiInteraction: UiInteraction
     @Inject lateinit var fabricPrivacy: FabricPrivacy
     @Inject lateinit var protectionCheck: ProtectionCheck
+    @Inject lateinit var assistantPlugin: AssistantPlugin
+    @Inject lateinit var constraintsChecker: ConstraintsChecker
     @Inject lateinit var passwordCheck: PasswordCheck
     @Inject lateinit var cryptoUtil: CryptoUtil
     @Inject lateinit var exportPasswordDataStore: ExportPasswordDataStore
@@ -535,6 +545,24 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     }
                 },
                 onRequestPermission = { group -> permissionsViewModel.requestPermission(group) },
+                mealAssistant = {
+                    if (assistantPlugin.isEnabled()) {
+                        AssistantMealScreen(
+                            plugin = assistantPlugin,
+                            maxCarbs = constraintsChecker.getMaxCarbsAllowed().value(),
+                            onBack = { navController.popBackStack() },
+                            onReviewInWizard = { grams, type, extendedCarbs ->
+                                navigator(navController).guarded(ElementType.BOLUS_WIZARD.protection) {
+                                    navController.navigate(AppRoute.WizardDialog.createRoute(
+                                        carbs = grams, carbsType = type, extendedCarbs = extendedCarbs
+                                    )) {
+                                        popUpTo(AppRoute.MealAssistant.route) { inclusive = true }
+                                    }
+                                }
+                            }
+                        )
+                    }
+                },
                 overview = {
                     OverviewScreen(
                         mainViewModel = mainViewModel,
@@ -595,7 +623,20 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                         onRecreateActivity = { recreate() },
                         autoShowNotificationSheet = _autoShowNotifications.value && appLock.value == AppLockState.OPEN,
                         onAutoShowConsumed = { _autoShowNotifications.value = false },
-                        onOpenAlertKinds = { navigator(navController).openAlertKinds() }
+                        onOpenAlertKinds = { navigator(navController).openAlertKinds() },
+                        calculatorAction = { enabled, dismiss ->
+                            if (assistantPlugin.isEnabled()) {
+                                IconButton(
+                                    enabled = enabled,
+                                    onClick = {
+                                        dismiss()
+                                        navController.navigate(AppRoute.MealAssistant.route)
+                                    }
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(AssistantR.string.assistant_title))
+                                }
+                            }
+                        }
                     )
                 },
             )
