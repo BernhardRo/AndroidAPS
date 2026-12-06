@@ -42,9 +42,8 @@
     <string name="assistant_settings_error">Could not save the connection. Check the model ID and API key.</string>
     <string name="assistant_media_error">Could not open this attachment. Choose a supported image or an audio file up to 5 MB.</string>
     <string name="assistant_speech_error">Speech recognition is unavailable.</string>
-    <string name="assistant_result_empty">No carbohydrate estimate yet</string>
     <string name="assistant_result_grams">Estimated carbohydrates: %1$d g</string>
-    <string name="assistant_history">Meal conversation</string>
+    <string name="assistant_follow_up_label">Follow-up question</string>
     <string name="assistant_you">You</string>
     <string name="assistant_attachment_turn">Meal attachment</string>
     <string name="assistant_reply">Reply or add a detail</string>

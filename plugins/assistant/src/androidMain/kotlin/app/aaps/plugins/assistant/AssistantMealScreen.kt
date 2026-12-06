@@ -3,8 +3,8 @@ package app.aaps.plugins.assistant
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
-import android.content.Context
 import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -19,22 +19,42 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,9 +65,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -64,7 +86,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AssistantMealScreen(
     plugin: AssistantPlugin,
@@ -170,11 +192,63 @@ fun AssistantMealScreen(
         }
     }
 
-    val scroll = rememberScrollState()
-    LaunchedEffect(history.size) {
-        if (history.isNotEmpty()) {
-            withFrameNanos { }
-            scroll.animateScrollTo(scroll.maxValue)
+    val listState = rememberLazyListState()
+    LaunchedEffect(history) {
+        // One intro item, then a user message and an assistant response for each turn.
+        if (history.isNotEmpty()) listState.scrollToItem(history.size * 2)
+    }
+
+    val focusManager = LocalFocusManager.current
+    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    fun sendMeal() {
+        focusManager.clearFocus()
+        busy = true
+        estimate = null
+        error = ""
+        val selectedAttachment = attachment
+        val isAudio = audioAttachment
+        val submittedText = meal.trim()
+        val previousTurns = history
+        scope.launch {
+            try {
+                val answer = withContext(Dispatchers.IO) {
+                    val media = selectedAttachment?.let {
+                        try {
+                            readMealMedia(context.contentResolver, it, isAudio)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            throw MealMediaFailure()
+                        }
+                    }
+                    plugin.analyze(provider, submittedText, media, previousTurns, Locale.getDefault().toLanguageTag())
+                }
+                history = (previousTurns + MealTurn(submittedText, answer)).takeLast(20)
+                meal = ""
+                attachmentPending = false
+                estimate = answer
+                reviewedGrams = answer.grams?.toString().orEmpty()
+                carbType = answer.suggestedType
+                val suggested = answer.suggestedExtendedCarbs
+                custom = suggested != null
+                extendedGrams = suggested?.grams?.toString().orEmpty()
+                extendedDelay = suggested?.delayMinutes?.toString().orEmpty()
+                extendedHours = suggested?.durationHours?.toString().orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: MealMediaFailure) {
+                error = context.getString(R.string.assistant_media_error)
+            } catch (e: MealAnalysisFailure) {
+                error = when (e.status) {
+                    401, 403 -> context.getString(R.string.assistant_auth_error)
+                    429      -> context.getString(R.string.assistant_limit_error)
+                    else     -> context.getString(R.string.assistant_http_error, e.status)
+                }
+            } catch (_: Exception) {
+                error = context.getString(R.string.assistant_bad_result)
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -187,176 +261,140 @@ fun AssistantMealScreen(
     val result = estimate
     Scaffold(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
-        bottomBar = {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                HorizontalDivider()
-                when {
-                    busy -> Text(stringResource(R.string.assistant_busy))
-                    result?.grams == null -> Text(stringResource(R.string.assistant_result_empty))
-                    grams != null -> {
-                        Text(stringResource(R.string.assistant_result_grams, grams), style = MaterialTheme.typography.titleMedium)
-                        result.range?.let { Text(stringResource(R.string.assistant_result_range, it.first, it.last)) }
-                        when {
-                            manual != null -> Text(stringResource(
-                                R.string.assistant_split, grams - manual.grams, manual.grams, manual.delayMinutes, manual.durationHours
-                            ))
-                            !custom && selectedType != null && selectedType != CarbsType.BREAD -> Text(stringResource(
-                                R.string.assistant_split, selectedType.carbsNow(grams), selectedType.eCarbs(grams),
-                                selectedType.eCarbsDelayMinutes, selectedType.eCarbsDurationHours
-                            ))
-                        }
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.assistant_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.assistant_back))
                     }
                 }
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy && !attachmentPending && meal.isBlank() && result?.grams != null && grams != null &&
-                        (if (custom) manual != null else selectedType != null),
-                    onClick = {
-                        if (grams != null) {
-                            if (manual != null) onReviewInWizard(grams - manual.grams, null, manual)
-                            else if (!custom && selectedType != null) onReviewInWizard(grams, selectedType, null)
+            )
+        },
+        bottomBar = {
+            Surface(tonalElevation = 2.dp) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    if (busy) {
+                        Text(
+                            stringResource(R.string.assistant_busy), modifier = Modifier.padding(vertical = 4.dp),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+
+                    if (attachment != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(if (audioAttachment) R.string.assistant_audio_attached else R.string.assistant_photo_attached),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            IconButton(
+                                enabled = !busy,
+                                onClick = {
+                                    cameraPhoto?.let { cameraFile(context, it).delete() }
+                                    cameraPhoto = null
+                                    attachment = null
+                                    audioAttachment = false
+                                    attachmentPending = false
+                                    estimate = null
+                                }
+                            ) { Icon(Icons.Filled.Close, stringResource(R.string.assistant_remove_media)) }
                         }
                     }
-                ) { Text(stringResource(R.string.assistant_use)) }
+
+                    OutlinedTextField(
+                        value = meal,
+                        onValueChange = { meal = it.take(MAX_MEAL_CHARS) },
+                        enabled = !busy,
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        label = { Text(stringResource(if (history.isEmpty()) R.string.assistant_input else R.string.assistant_reply)) }
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            enabled = !busy && pendingCameraPhoto == null,
+                            onClick = {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera()
+                                else cameraPermission.launch(Manifest.permission.CAMERA)
+                            }
+                        ) { Icon(Icons.Filled.PhotoCamera, stringResource(R.string.assistant_camera)) }
+                        IconButton(
+                            enabled = !busy,
+                            onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        ) { Icon(Icons.Filled.PhotoLibrary, stringResource(R.string.assistant_image)) }
+                        if (provider == AssistantProvider.GOOGLE) {
+                            IconButton(enabled = !busy, onClick = { audioPicker.launch("audio/*") }) {
+                                Icon(Icons.Filled.AudioFile, stringResource(R.string.assistant_audio))
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        IconButton(
+                            enabled = !busy,
+                            onClick = {
+                                try {
+                                    recognizer.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(
+                                        RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                                    ))
+                                } catch (_: android.content.ActivityNotFoundException) {
+                                    error = context.getString(R.string.assistant_speech_error)
+                                }
+                            }
+                        ) { Icon(Icons.Filled.Mic, stringResource(R.string.assistant_speech)) }
+                        FilledIconButton(
+                            enabled = connected && !busy && (meal.isNotBlank() || attachmentPending),
+                            onClick = ::sendMeal
+                        ) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.assistant_send, provider.label)) }
+                    }
+
+                    if (!keyboardVisible && result?.grams != null) {
+                        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                        if (grams != null) {
+                            Text(stringResource(R.string.assistant_result_grams, grams), style = MaterialTheme.typography.titleSmall)
+                            when {
+                                manual != null -> Text(stringResource(
+                                    R.string.assistant_split, grams - manual.grams, manual.grams, manual.delayMinutes, manual.durationHours
+                                ), style = MaterialTheme.typography.bodySmall)
+                                !custom && selectedType != null && selectedType != CarbsType.BREAD -> Text(stringResource(
+                                    R.string.assistant_split, selectedType.carbsNow(grams), selectedType.eCarbs(grams),
+                                    selectedType.eCarbsDelayMinutes, selectedType.eCarbsDurationHours
+                                ), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !busy && !attachmentPending && meal.isBlank() && grams != null &&
+                                (if (custom) manual != null else selectedType != null),
+                            onClick = {
+                                if (grams != null) {
+                                    if (manual != null) onReviewInWizard(grams - manual.grams, null, manual)
+                                    else if (!custom && selectedType != null) onReviewInWizard(grams, selectedType, null)
+                                }
+                            }
+                        ) { Text(stringResource(R.string.assistant_use)) }
+                    }
+                }
             }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.assistant_back)) }
-            Text(stringResource(R.string.assistant_title), style = MaterialTheme.typography.headlineSmall)
-            if (history.isNotEmpty()) {
-                HorizontalDivider()
-                Text(stringResource(R.string.assistant_history), style = MaterialTheme.typography.titleMedium)
-                history.forEach { turn ->
-                    Text(stringResource(R.string.assistant_you), style = MaterialTheme.typography.labelLarge)
-                    Text(turn.userText.ifBlank { stringResource(R.string.assistant_attachment_turn) })
-                    Text(provider.label, style = MaterialTheme.typography.labelLarge)
-                    turn.response.grams?.let { Text(stringResource(R.string.assistant_result_grams, it)) }
-                    MealEstimateDetails(turn.response)
-                    Text(turn.response.reasoning)
-                    turn.response.followUp?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-                }
+            item {
+                Text(
+                    stringResource(if (connected) R.string.assistant_share else R.string.assistant_no_key),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            OutlinedTextField(
-                value = meal,
-                onValueChange = {
-                    meal = it.take(MAX_MEAL_CHARS)
-                },
-                enabled = !busy, minLines = 3, maxLines = 6, modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(if (history.isEmpty()) R.string.assistant_input else R.string.assistant_reply)) }
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    enabled = !busy && pendingCameraPhoto == null,
-                    onClick = {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera()
-                        else cameraPermission.launch(Manifest.permission.CAMERA)
-                    }
-                ) { Text(stringResource(R.string.assistant_camera)) }
-                TextButton(
-                    enabled = !busy,
-                    onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                ) { Text(stringResource(R.string.assistant_image)) }
-                TextButton(
-                    enabled = !busy,
-                    onClick = {
-                        try {
-                            recognizer.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(
-                                RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                            ))
-                        } catch (_: android.content.ActivityNotFoundException) {
-                            error = context.getString(R.string.assistant_speech_error)
-                        }
-                    }
-                ) { Text(stringResource(R.string.assistant_speech)) }
-                if (provider == AssistantProvider.GOOGLE) {
-                    TextButton(enabled = !busy, onClick = { audioPicker.launch("audio/*") }) {
-                        Text(stringResource(R.string.assistant_audio))
-                    }
-                }
+            history.forEach { turn ->
+                item { MealChatMessage(turn.userText) }
+                item { MealResultCard(turn.response, provider.label) }
             }
-            if (attachment != null) {
-                Text(stringResource(if (audioAttachment) R.string.assistant_audio_attached else R.string.assistant_photo_attached))
-                TextButton(
-                    enabled = !busy,
-                    onClick = {
-                        cameraPhoto?.let { cameraFile(context, it).delete() }
-                        cameraPhoto = null
-                        attachment = null
-                        audioAttachment = false
-                        attachmentPending = false
-                        estimate = null
-                    }
-                ) { Text(stringResource(R.string.assistant_remove_media)) }
-            }
-
-            Text(stringResource(if (connected) R.string.assistant_share else R.string.assistant_no_key))
-            Button(
-                enabled = connected && !busy && (meal.isNotBlank() || attachmentPending),
-                onClick = {
-                    busy = true
-                    estimate = null
-                    error = ""
-                    val selectedAttachment = attachment
-                    val isAudio = audioAttachment
-                    val submittedText = meal.trim()
-                    val previousTurns = history
-                    scope.launch {
-                        try {
-                            val answer = withContext(Dispatchers.IO) {
-                                val media = selectedAttachment?.let {
-                                    try {
-                                        readMealMedia(context.contentResolver, it, isAudio)
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (_: Exception) {
-                                        throw MealMediaFailure()
-                                    }
-                                }
-                                plugin.analyze(provider, submittedText, media, previousTurns, Locale.getDefault().toLanguageTag())
-                            }
-                            history = (previousTurns + MealTurn(submittedText, answer)).takeLast(20)
-                            meal = ""
-                            attachmentPending = false
-                            estimate = answer
-                            reviewedGrams = answer.grams?.toString().orEmpty()
-                            carbType = answer.suggestedType
-                            val suggested = answer.suggestedExtendedCarbs
-                            custom = suggested != null
-                            extendedGrams = suggested?.grams?.toString().orEmpty()
-                            extendedDelay = suggested?.delayMinutes?.toString().orEmpty()
-                            extendedHours = suggested?.durationHours?.toString().orEmpty()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: MealMediaFailure) {
-                            error = context.getString(R.string.assistant_media_error)
-                        } catch (e: MealAnalysisFailure) {
-                            error = when (e.status) {
-                                401, 403 -> context.getString(R.string.assistant_auth_error)
-                                429      -> context.getString(R.string.assistant_limit_error)
-                                else     -> context.getString(R.string.assistant_http_error, e.status)
-                            }
-                        } catch (_: Exception) {
-                            error = context.getString(R.string.assistant_bad_result)
-                        } finally {
-                            busy = false
-                        }
-                    }
-                }
-            ) { Text(stringResource(R.string.assistant_send, provider.label)) }
-            if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-
-            result?.let {
-                HorizontalDivider()
-                if (it.grams == null) {
-                    Text(stringResource(R.string.assistant_no_estimate))
-                } else {
+            if (result?.grams != null) item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.assistant_review))
                     OutlinedTextField(
                         value = reviewedGrams,
@@ -383,7 +421,7 @@ fun AssistantMealScreen(
                     } else {
                         Text(stringResource(R.string.assistant_meal_type))
                         Text(stringResource(
-                            if (it.suggestedType == null) R.string.assistant_choose_type
+                            if (result.suggestedType == null) R.string.assistant_choose_type
                             else R.string.assistant_suggested_type
                         ))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -396,6 +434,47 @@ fun AssistantMealScreen(
                                 FilterChip(selected = type == carbType, onClick = { carbType = type }, label = { Text(stringResource(label)) })
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MealChatMessage(message: String) {
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        Surface(
+            modifier = Modifier.padding(start = 32.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Text(stringResource(R.string.assistant_you), style = MaterialTheme.typography.labelMedium)
+                Text(message.ifBlank { stringResource(R.string.assistant_attachment_turn) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun MealResultCard(estimate: MealEstimate, providerLabel: String) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(providerLabel, style = MaterialTheme.typography.titleSmall)
+            Text(estimate.reasoning)
+            if (estimate.grams != null) {
+                HorizontalDivider()
+                Text(stringResource(R.string.assistant_result_grams, estimate.grams), style = MaterialTheme.typography.titleSmall)
+                MealEstimateDetails(estimate)
+            } else {
+                Text(stringResource(R.string.assistant_no_estimate), style = MaterialTheme.typography.bodySmall)
+            }
+            estimate.followUp?.let { question ->
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text(stringResource(R.string.assistant_follow_up_label), style = MaterialTheme.typography.labelLarge)
+                        Text(question)
                     }
                 }
             }

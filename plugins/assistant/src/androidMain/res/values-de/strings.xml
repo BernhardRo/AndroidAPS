@@ -42,9 +42,8 @@
     <string name="assistant_settings_error">Die Verbindung konnte nicht gespeichert werden. Prüfe die Modell-ID und den API-Schlüssel.</string>
     <string name="assistant_media_error">Der Anhang konnte nicht geöffnet werden. Wähle ein unterstütztes Bild oder eine Audiodatei bis 5 MB.</string>
     <string name="assistant_speech_error">Die Spracherkennung ist nicht verfügbar.</string>
-    <string name="assistant_result_empty">Noch keine KH-Schätzung</string>
     <string name="assistant_result_grams">Geschätzte Kohlenhydrate: %1$d g</string>
-    <string name="assistant_history">Mahlzeiten-Chat</string>
+    <string name="assistant_follow_up_label">Rückfrage</string>
     <string name="assistant_you">Du</string>
     <string name="assistant_attachment_turn">Mahlzeitenanhang</string>
     <string name="assistant_reply">Antwort oder Ergänzung</string>
