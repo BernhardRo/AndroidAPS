@@ -29,8 +29,10 @@ import app.aaps.plugins.eversense.cloud.Eversense365UploadPage
 import app.aaps.plugins.eversense.cloud.EversenseCloudUploadStatus
 import app.aaps.plugins.eversense.packets.e365.LogType
 import app.aaps.plugins.eversense.packets.EversenseE3Communicator
+import app.aaps.plugins.eversense.packets.AlarmOptions365
 import app.aaps.plugins.eversense.packets.GlucoseAlarmThresholds
 import app.aaps.plugins.eversense.packets.readGlucoseAlarmThresholds
+import app.aaps.plugins.eversense.packets.writeAlarmOptions365
 import app.aaps.plugins.eversense.packets.writeGlucoseAlarmThreshold
 import app.aaps.plugins.eversense.packets.writeHighAlarmEnabled
 import app.aaps.plugins.eversense.packets.e3.GetCalibrationReadinessPacket
@@ -473,16 +475,21 @@ class EversenseDriver internal constructor(
         original: GlucoseAlarmThresholds,
         low: Int,
         high: Int,
-        highEnabled: Boolean
+        highEnabled: Boolean,
+        options365: AlarmOptions365? = original.options365
     ): GlucoseAlarmThresholds? = try {
         withReadySession(ALARM_SETTINGS_TIMEOUT) {
             if (deviceId != original.deviceId) return@withReadySession null
             val current = readGlucoseAlarmThresholds(is365)
-            if (current != original || !current.accepts(low, high)) return@withReadySession current.also(::publishAlarmThresholds)
+            val currentOptions = current.options365
+            val validOptions = if (options365 == null) currentOptions == null else currentOptions != null &&
+                (options365.highSnoozeMinutes == currentOptions.highSnoozeMinutes || options365.highSnoozeMinutes in AlarmOptions365.highSnoozeChoices)
+            if (current != original || !current.accepts(low, high) || !validOptions) return@withReadySession current.also(::publishAlarmThresholds)
             try {
                 if (low != current.low) writeGlucoseAlarmThreshold(is365, low = true, value = low)
                 if (high != current.high) writeGlucoseAlarmThreshold(is365, low = false, value = high)
                 if (highEnabled != current.highEnabled) writeHighAlarmEnabled(is365, highEnabled)
+                if (currentOptions != null && options365 != null) writeAlarmOptions365(currentOptions, options365)
             } catch (e: EversenseWriteException) {
                 aapsLogger.warn(LTag.BGSOURCE, "Transmitter alarm threshold write failed: $e")
             }

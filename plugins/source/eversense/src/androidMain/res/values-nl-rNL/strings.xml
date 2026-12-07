@@ -127,6 +127,9 @@
     <string name="eversense_alarm_threshold_low">Drempel voor lage glucose</string>
     <string name="eversense_alarm_threshold_high">Drempel voor hoge glucose</string>
     <string name="eversense_alarm_high_enabled">Alarm voor hoge glucose op de zender</string>
+    <string name="eversense_alarm_high_snooze">Herhaalinterval voor hoge-glucosealarm</string>
+    <string name="eversense_alarm_do_not_disturb">Niet storen</string>
+    <string name="eversense_alarm_do_not_disturb_description">Dempt trillingen van de zender met een lagere prioriteit.</string>
     <string name="eversense_alarm_thresholds_read_failed">De alarmdrempels konden niet worden uitgelezen.</string>
     <string name="eversense_alarm_thresholds_saved">De zender heeft de alarminstellingen bevestigd.</string>
     <string name="eversense_alarm_thresholds_write_failed">Niet alle wijzigingen zijn bevestigd. Controleer de weergegeven waarden.</string>

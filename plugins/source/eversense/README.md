@@ -56,13 +56,15 @@ Turn on **Enable cloud upload** under **Settings → Eversense**. The status row
 
 Check **Last cloud upload** on **Status & Connection** for the latest successful upload and any problem with the current attempt. On an E3 used without an account, this row explains why readings are not uploaded while the banner still shows the Bluetooth connection. **Sync now** refreshes transmitter data over Bluetooth.
 
-## Set the transmitter's glucose warning thresholds
+## Set transmitter glucose alarms
 
 **Transmitter alarms (vibration)** on **Status & Connection** shows the limits read from the transmitter. Tap the row while connected to edit the lower or upper limit in mg/dL or switch the high alarm on or off. The range under each field shows which values the transmitter accepts. Tap **Save** and check the values AAPS reads back.
 
+On the Eversense 365, **High glucose alarm snooze** sets how long the transmitter waits before repeating a high glucose alarm. Choose 15–180 minutes in 15-minute steps. **Do not disturb** silences lower-priority transmitter vibrations. Tap **Save** to apply either setting.
+
 These settings control the transmitter's vibration. The phone uses the AAPS glucose alarm settings.
 
-<img src="docs/screenshots/4.1/alarm-thresholds.png" width="360" alt="Transmitter alarm editor with low and high limits and the high alarm switch">
+<img src="docs/screenshots/4.1/alarm-thresholds.png" width="360" alt="Eversense 365 transmitter alarm editor with thresholds, high alarm snooze and Do not disturb">
 
 ## Replace a transmitter
 
