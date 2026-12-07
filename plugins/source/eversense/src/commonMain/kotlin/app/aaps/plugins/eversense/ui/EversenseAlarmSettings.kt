@@ -165,7 +165,7 @@ private fun AlarmOptions365Fields(options: AlarmOptions365, enabled: Boolean, on
     var showSnoozeChoices by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(AapsSpacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(stringResource(EversenseStrings.eversense_alarm_high_snooze), modifier = Modifier.weight(1f))
@@ -188,7 +188,7 @@ private fun AlarmOptions365Fields(options: AlarmOptions365, enabled: Boolean, on
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(AapsSpacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
