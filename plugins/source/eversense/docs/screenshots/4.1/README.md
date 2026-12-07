@@ -4,7 +4,7 @@ English Android screenshots with simulated transmitters and readings. The status
 
 | Screenshot | Screen |
 | --- | --- |
-| [alarm-thresholds.png](alarm-thresholds.png) | Transmitter alarm editor with simulated limits |
+| [alarm-thresholds.png](alarm-thresholds.png) | Eversense 365 transmitter alarm editor with simulated limits, high alarm snooze and Do not disturb |
 | [status-365.png](status-365.png) | Compact status rows for a simulated 365, including the account, transmitter alarms and upload status |
 | [account-e3.png](account-e3.png) | Account dialog with simulated E3 and regional sign-in |
 | [status-sign-in-required.png](status-sign-in-required.png) | Status banner for a paired transmitter that needs a DMS login |

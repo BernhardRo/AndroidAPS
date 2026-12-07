@@ -128,6 +128,9 @@
     <string name="eversense_alarm_threshold_low">Soglia glucosio basso</string>
     <string name="eversense_alarm_threshold_high">Soglia glucosio alto</string>
     <string name="eversense_alarm_high_enabled">Allarme glucosio alto sul trasmettitore</string>
+    <string name="eversense_alarm_high_snooze">Intervallo di ripetizione dell’allarme glucosio alto</string>
+    <string name="eversense_alarm_do_not_disturb">Non disturbare</string>
+    <string name="eversense_alarm_do_not_disturb_description">Silenzia le vibrazioni del trasmettitore con priorità inferiore.</string>
     <string name="eversense_alarm_thresholds_read_failed">Impossibile leggere le soglie di allarme.</string>
     <string name="eversense_alarm_thresholds_saved">Il trasmettitore ha confermato le impostazioni di allarme.</string>
     <string name="eversense_alarm_thresholds_write_failed">Impossibile confermare tutte le modifiche. Controlla i valori visualizzati.</string>

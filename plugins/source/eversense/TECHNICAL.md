@@ -261,9 +261,11 @@ alert of the transmitter. An unknown alarm code right after the placement guide 
 a fault). Code 0 with a calibration overdue is shown as the calibration alarm. The new firmware is still a plain card
 (`EVERSENSE_FIRMWARE`, once per version): information, not an event.
 
-## Transmitter alarm thresholds
+## Transmitter alarms
 
-The status row is refreshed at each full sync. Its editor uses the ready Bluetooth session and displays integer mg/dL values. The 365 reads patient settings (0x21) for both alarm thresholds, the target bounds, and whether the high alarm is enabled. E3 reads the corresponding flash registers. The driver checks the loaded settings again before writing, so a changed pairing or a change on the device cannot silently overwrite the settings the user opened. It sends only changed warning thresholds and the high alarm switch if edited, then verifies them by reading the device again. After a partially accepted update, the screen displays the values available from the transmitter. The thresholds are stored by the transmitter.
+The status row is refreshed at each full sync. Its editor uses the ready Bluetooth session and displays integer mg/dL values. The 365 reads patient settings (0x21) for both alarm thresholds, the target bounds, and whether the high alarm is enabled. E3 reads the corresponding flash registers. The driver checks the loaded settings again before writing, so a changed pairing or a change on the device cannot silently overwrite the settings the user opened. It sends only changed settings and then reads the device again to verify them. After a partially accepted update, the screen displays the values available from the transmitter. The settings are stored by the transmitter.
+
+The 365 editor also reads Do not disturb and the high glucose alarm snooze from patient settings. Do not disturb uses the inverted vibrate-mode flag and is written with deep write subtype 0x10. The high alarm repetition interval is written in minutes with subtype 0x1e. A changed interval must be between 15 and 180 minutes in 15-minute steps.
 
 ## Cloud upload
 

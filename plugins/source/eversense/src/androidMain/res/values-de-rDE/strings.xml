@@ -128,6 +128,9 @@
     <string name="eversense_alarm_threshold_low">Untere Glukose-Warnschwelle</string>
     <string name="eversense_alarm_threshold_high">Obere Glukose-Warnschwelle</string>
     <string name="eversense_alarm_high_enabled">Hochalarm am Transmitter</string>
+    <string name="eversense_alarm_high_snooze">Schlummerzeit für den Hochalarm</string>
+    <string name="eversense_alarm_do_not_disturb">Bitte nicht stören</string>
+    <string name="eversense_alarm_do_not_disturb_description">Unterdrückt Vibrationen des Transmitters bei Alarmen mit niedrigerer Priorität.</string>
     <string name="eversense_alarm_thresholds_read_failed">Die Warnschwellen konnten nicht gelesen werden.</string>
     <string name="eversense_alarm_thresholds_saved">Der Transmitter hat die Alarmeinstellungen bestätigt.</string>
     <string name="eversense_alarm_thresholds_write_failed">Die Änderungen konnten nicht vollständig bestätigt werden. Prüfe die angezeigten Werte.</string>

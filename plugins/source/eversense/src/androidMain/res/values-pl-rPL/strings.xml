@@ -128,6 +128,9 @@
     <string name="eversense_alarm_threshold_low">Próg niskiego poziomu glukozy</string>
     <string name="eversense_alarm_threshold_high">Próg wysokiego poziomu glukozy</string>
     <string name="eversense_alarm_high_enabled">Alarm wysokiego poziomu glukozy w nadajniku</string>
+    <string name="eversense_alarm_high_snooze">Czas drzemki alarmu wysokiego poziomu glukozy</string>
+    <string name="eversense_alarm_do_not_disturb">Nie przeszkadzać</string>
+    <string name="eversense_alarm_do_not_disturb_description">Wycisza wibracje nadajnika o niższym priorytecie.</string>
     <string name="eversense_alarm_thresholds_read_failed">Nie udało się odczytać progów alarmowych.</string>
     <string name="eversense_alarm_thresholds_saved">Nadajnik potwierdził ustawienia alarmów.</string>
     <string name="eversense_alarm_thresholds_write_failed">Nie udało się potwierdzić wszystkich zmian. Sprawdź wyświetlane wartości.</string>
