@@ -46,12 +46,16 @@ import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
 import app.aaps.core.keys.interfaces.withClick
+import app.aaps.core.keys.interfaces.withCompose
+import app.aaps.core.ui.compose.ComposeScreenContent
 import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
+import app.aaps.plugins.eversense.keys.EversensePlacementAction.PlaceTransmitter
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
 import app.aaps.plugins.eversense.models.ActiveAlarm
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.pairing.EversensePairing
+import app.aaps.plugins.eversense.placement.EversensePlacementPreferencesScreen
 import app.aaps.plugins.eversense.storage.EversenseStore
 import app.aaps.plugins.eversense.storage.edit
 import app.aaps.plugins.eversense.ui.EversenseComposeContent
@@ -114,7 +118,7 @@ class EversensePlugin(
         .preferencesVisibleInSimpleMode(false)
         .description(EversenseStrings.description_source_eversense),
     // The account action opens a form; the login and transmitter are stored separately by the driver.
-    ownPreferences = EversenseBooleanKey.entries + EversenseRuntimeKey.entries + UploadNow,
+    ownPreferences = EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, PlaceTransmitter),
     aapsLogger, rh, preferences, config, notificationManager
 ), CgmDriver, EversenseWatcher {
 
@@ -390,11 +394,16 @@ class EversensePlugin(
         } else current.cloudUploader.flush(force = true)
     }
 
-    // Pairing, status, calibration and placement are on the plugin's own screen (EversenseComposeContent), opened from
     override fun getPreferenceScreenContent() = PreferenceSubScreenDef(
         key = "eversense_settings",
         title = EversenseStrings.source_eversense,
-        items = listOf(EversenseBooleanKey.EversenseCloudUploadEnabled, UploadNow.withClick(::requestCloudSync)),
+        items = listOfNotNull(
+            EversenseBooleanKey.EversenseCloudUploadEnabled,
+            UploadNow.withClick(::requestCloudSync),
+            PlaceTransmitter.takeIf { isEnabled() }?.withCompose(ComposeScreenContent { onBack ->
+                EversensePlacementPreferencesScreen(onBack)
+            })
+        ),
         icon = pluginDescription.icon
     )
 

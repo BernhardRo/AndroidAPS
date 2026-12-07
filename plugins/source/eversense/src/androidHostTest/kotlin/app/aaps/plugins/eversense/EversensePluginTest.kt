@@ -34,6 +34,7 @@ import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
 import app.aaps.core.keys.interfaces.IntentPreferenceKey
+import app.aaps.plugins.eversense.keys.EversensePlacementAction.PlaceTransmitter
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
 import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
 import app.aaps.plugins.eversense.models.ActiveAlarm
@@ -115,13 +116,13 @@ class EversensePluginTest {
     @Test fun registersItsSettingsButNoLogin() {
         val preferences: Preferences = mock()
         val plugin = plugin(preferences = preferences)
-        verify(preferences).registerPreferences(EversenseBooleanKey.entries + EversenseRuntimeKey.entries + UploadNow)
+        verify(preferences).registerPreferences(EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, PlaceTransmitter))
         assertThat(plugin.pluginDescription.mainType).isEqualTo(PluginType.BGSOURCE)
         assertThat(plugin.pluginDescription.composeContentProvider).isNotNull()
         assertThat(plugin.pluginDescription.defaultPlugin).isFalse()
         val items = plugin.getPreferenceScreenContent().items
         assertThat(items).contains(EversenseBooleanKey.EversenseCloudUploadEnabled)
-        val sync = items.filterIsInstance<IntentPreferenceKey>().single()
+        val sync = items.filterIsInstance<IntentPreferenceKey>().single { it.key == UploadNow.key }
         assertThat(sync.key).isEqualTo(UploadNow.key)
         assertThat(sync.dependency).isEqualTo(EversenseBooleanKey.EversenseCloudUploadEnabled)
         assertThat(sync.onClick).isNotNull()
