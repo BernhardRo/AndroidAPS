@@ -128,6 +128,9 @@
     <string name="eversense_alarm_threshold_low">Limite de glicose baixa</string>
     <string name="eversense_alarm_threshold_high">Limite de glicose alta</string>
     <string name="eversense_alarm_high_enabled">Alerta de glicose alta no transmissor</string>
+    <string name="eversense_alarm_high_snooze">Intervalo de repetição do alerta de glicose alta</string>
+    <string name="eversense_alarm_do_not_disturb">Não perturbe</string>
+    <string name="eversense_alarm_do_not_disturb_description">Silencia as vibrações de menor prioridade do transmissor.</string>
     <string name="eversense_alarm_thresholds_read_failed">Não foi possível ler os limites de alerta.</string>
     <string name="eversense_alarm_thresholds_saved">O transmissor confirmou as configurações de alerta.</string>
     <string name="eversense_alarm_thresholds_write_failed">Não foi possível confirmar todas as alterações. Verifique os valores exibidos.</string>
