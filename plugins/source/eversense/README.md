@@ -6,9 +6,9 @@ Use the Eversense plugin to read glucose from an E3 or 365 transmitter over Blue
 
 Select **Eversense** as your CGM source in the AAPS Config Builder. Open the plugin through **Manage → CGM → Eversense** to see **Status & Connection** and **Glucose**. The gear in the upper right opens the same Eversense settings as **Settings → Eversense**.
 
-The settings contain **Enable cloud upload**, **Sync now** for Eversense DMS and **Calibrate transmitter** when Eversense is the active CGM source. The account, transmitter alarms, last upload and documentation are on **Status & Connection**.
+The settings contain **Enable cloud upload** and **Sync now** for Eversense DMS. **Calibrate transmitter** and **Transmitter Placement** appear when Eversense is the active CGM source. The account, transmitter alarms, last upload and documentation are on **Status & Connection**.
 
-<img src="docs/screenshots/4.1/settings-calibration.png" width="360" alt="Eversense settings with cloud upload and Calibrate transmitter">
+<img src="docs/screenshots/4.1/settings-calibration.png" width="360" alt="Eversense settings with cloud upload, Calibrate transmitter and Transmitter Placement">
 
 ## Sign in to Eversense DMS
 
@@ -52,7 +52,7 @@ If AAPS says a calibration was not confirmed, check the transmitter status befor
 
 <img src="docs/screenshots/4.1/calibration-unconfirmed.png" width="280" alt="Calibration form with a message that the transmitter did not confirm the calibration">
 
-Tap **Transmitter placement** to see the live signal from the sensor. Watch how the signal and its timestamp update as you reposition the transmitter over the sensor. The placement guide and the status row show signal strength on a scale from 0 to 100%.
+Tap **Transmitter Placement** in the Eversense settings or on **Status & Connection** to open the placement guide. Watch how the signal and its timestamp update as you reposition the transmitter over the sensor. The placement guide and the status row show signal strength on a scale from 0 to 100%.
 
 <img src="docs/screenshots/4.1/calibration.png" width="280" alt="AAPS calibration form opened from the Eversense status"> <img src="docs/screenshots/4.1/placement-365.png" width="280" alt="Live placement signal and last update time for an emulated Eversense 365">
 

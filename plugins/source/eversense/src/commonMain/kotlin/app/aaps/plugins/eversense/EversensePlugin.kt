@@ -34,6 +34,8 @@ import app.aaps.core.keys.LongNonKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.keys.interfaces.TextRef.Companion.withArgs
+import app.aaps.core.keys.interfaces.withCompose
+import app.aaps.core.ui.compose.ComposeScreenContent
 import app.aaps.core.ui.compose.icons.IcPluginEversense
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.core.ui.compose.preference.withNavigation
@@ -49,6 +51,7 @@ import app.aaps.plugins.eversense.exceptions.EversenseCalibrationUnconfirmedExce
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
 import app.aaps.plugins.eversense.keys.EversenseCalibrationAction.Calibrate
+import app.aaps.plugins.eversense.keys.EversensePlacementAction.PlaceTransmitter
 import app.aaps.core.keys.interfaces.withClick
 import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
@@ -56,6 +59,7 @@ import app.aaps.plugins.eversense.models.ActiveAlarm
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.pairing.EversensePairing
+import app.aaps.plugins.eversense.placement.EversensePlacementPreferencesScreen
 import app.aaps.plugins.eversense.storage.EversenseStore
 import app.aaps.plugins.eversense.storage.edit
 import app.aaps.plugins.eversense.ui.EversenseComposeContent
@@ -120,7 +124,7 @@ class EversensePlugin(
         .preferencesVisibleInSimpleMode(false)
         .description(EversenseStrings.description_source_eversense),
     // The account action opens a form; the login and transmitter are stored separately by the driver.
-    ownPreferences = EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, Calibrate),
+    ownPreferences = EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, Calibrate, PlaceTransmitter),
     aapsLogger, rh, preferences, config, notificationManager
 ), CgmDriver, EversenseWatcher {
 
@@ -402,14 +406,16 @@ class EversensePlugin(
         } else current.cloudUploader.flush(force = true)
     }
 
-    // The status screen still offers calibration alongside pairing, placement and account management.
     override fun getPreferenceScreenContent() = PreferenceSubScreenDef(
         key = "eversense_settings",
         title = EversenseStrings.source_eversense,
-        items = listOf(
+        items = listOfNotNull(
             EversenseBooleanKey.EversenseCloudUploadEnabled,
             UploadNow.withClick(::requestCloudSync),
-            Calibrate.withNavigation(ElementType.CALIBRATION, available = ::isEnabled)
+            Calibrate.withNavigation(ElementType.CALIBRATION, available = ::isEnabled),
+            PlaceTransmitter.takeIf { isEnabled() }?.withCompose(ComposeScreenContent { onBack ->
+                EversensePlacementPreferencesScreen(onBack)
+            })
         ),
         icon = pluginDescription.icon
     )
