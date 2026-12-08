@@ -4,6 +4,12 @@ Das Android-Modul `:plugins:assistant` enthält die Einstellungen, den Mahlzeite
 
 [Bedienung und Screenshots](README.md)
 
+## Verlaufsanalyse
+
+Der Android-NavHost registriert die Route für den Eintrag **KI-Assistent** im linken Menü. Der Analysebildschirm startet die Übertragung erst beim Senden. Das Plugin liest die wirksamen Profile, Glukose, Behandlungen und Loop-Modi aus der lokalen Datenbank sowie eine feste Auswahl von Algorithmus-Einstellungen. Der Export enthält Zeitreihen im gewählten Zeitraum, die Zeitzone, die installierte Version aus Config.VERSION_NAME und Angaben zur Abdeckung. Zugangsdaten, Notizen und Kennungen gehören nicht zum Analyse-Payload.
+
+Die Verlaufsanalyse nutzt die vorhandene Anbieterauthentifizierung und HTTP-Transportschicht. Der Prompt gewichtet Befunde nach Evidenz, verlangt Angaben zu Unsicherheit und berücksichtigt Versionsunterschiede. Der Export enthält keine detaillierten Loop-Entscheidungslogs oder Automationsprotokolle. Das Modell liefert JSON mit einer Chatnachricht und optional einem strukturierten Bericht. Ein neuer Analysechat nutzt dieselbe lokale Datenerhebung für Folgefragen. Anfragen enthalten den aktuellen Bericht und bis zu sechs vorherige Nachrichtenpaare. Beim Öffnen eines gespeicherten Berichts als Chat-Kontext werden sein Text und neue Nachrichten übermittelt. AAPS rendert HTML mit escaped Text und lokaler CSS-Dateigestaltung ohne Skripte oder externe Ressourcen. Berichte liegen im privaten App-Speicher, sind von Android-Backups und Gerätetransfers ausgeschlossen und werden per Content-URI mit temporärem Leserecht geöffnet. Die Analyse hat keine Anbindung an Schreiboperationen für Profile, Behandlungen oder Einstellungen.
+
 ## Architektur
 
 ```mermaid

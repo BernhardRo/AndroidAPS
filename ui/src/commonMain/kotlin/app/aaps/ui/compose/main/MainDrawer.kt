@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import app.aaps.core.interfaces.navigation.ElementType
@@ -29,6 +30,8 @@ import app.aaps.core.ui.compose.navigation.description
 import app.aaps.core.ui.compose.navigation.icon
 import app.aaps.core.ui.compose.navigation.label
 import app.aaps.core.ui.compose.stringResourceOrNull
+
+data class MainDrawerAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 @Composable
 fun MainDrawer(
@@ -42,7 +45,8 @@ fun MainDrawer(
     isTreatmentsEnabled: Boolean,
     /** False on iOS, where the app may not close itself. See `MainViewModel.showExit`. */
     showExit: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    extraAction: MainDrawerAction? = null
 ) {
     ModalDrawerSheet(
         drawerState = drawerState,
@@ -75,6 +79,7 @@ fun MainDrawer(
             DrawerMenuItem(ElementType.TREATMENTS, enabled = isTreatmentsEnabled) { onNavigate(NavigationRequest.Element(ElementType.TREATMENTS)) }
             DrawerMenuItem(ElementType.HISTORY_BROWSER) { onNavigate(NavigationRequest.Element(ElementType.HISTORY_BROWSER)) }
             DrawerMenuItem(ElementType.STATISTICS) { onNavigate(NavigationRequest.Element(ElementType.STATISTICS)) }
+            extraAction?.let { DrawerMenuItem(label = it.label, icon = it.icon, onClick = it.onClick) }
             DrawerMenuItem(ElementType.PROFILE_HELPER) { onNavigate(NavigationRequest.Element(ElementType.PROFILE_HELPER)) }
             DrawerMenuItem(ElementType.MAINTENANCE) { onNavigate(NavigationRequest.Element(ElementType.MAINTENANCE)) }
             DrawerMenuItem(ElementType.SETUP_WIZARD) { onNavigate(NavigationRequest.Element(ElementType.SETUP_WIZARD)) }

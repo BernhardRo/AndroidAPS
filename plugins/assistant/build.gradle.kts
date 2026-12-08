@@ -31,6 +31,7 @@ kotlin {
         getByName("androidHostTest") {
             dependencies {
                 implementation(libs.org.junit.jupiter)
+            implementation(libs.org.mockito.kotlin)
                 runtimeOnly(libs.org.junit.platform.launcher)
                 implementation(libs.org.json.android)
             }

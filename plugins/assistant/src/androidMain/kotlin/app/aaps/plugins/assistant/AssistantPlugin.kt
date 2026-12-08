@@ -10,13 +10,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import app.aaps.core.data.plugin.PluginType
+import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.constraints.ConstraintsChecker
+import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.notifications.NotificationManager
+import app.aaps.core.interfaces.plugin.ActivePlugin
 import app.aaps.core.interfaces.plugin.PluginBase
 import app.aaps.core.interfaces.plugin.PluginDescription
 import app.aaps.core.interfaces.protection.SecureEncrypt
 import app.aaps.core.interfaces.resources.ResourceHelper
+import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.keys.BooleanComposedKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.TextRef
@@ -31,6 +35,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.IntKey
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Inject
 @SingleIn(AppScope::class)
@@ -40,7 +46,11 @@ class AssistantPlugin(
     context: Context,
     private val secureEncrypt: SecureEncrypt,
     private val constraintsChecker: ConstraintsChecker,
-    preferences: Preferences,
+    private val preferences: Preferences,
+    private val persistenceLayer: PersistenceLayer,
+    private val activePlugin: () -> ActivePlugin,
+    private val dateUtil: DateUtil,
+    private val config: Config,
     aapsLogger: AAPSLogger,
     rh: ResourceHelper,
     notificationManager: NotificationManager
@@ -152,6 +162,27 @@ class AssistantPlugin(
         val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
         if (key.isEmpty()) throw MealAnalysisFailure(401)
         return api.estimate(provider, model(provider, useAccount), key, text, media, history, uiLanguageTag, useAccount)
+    }
+
+    @Composable
+    fun RenderReview(onBack: () -> Unit) {
+        AssistantReviewScreen(this, onBack)
+    }
+
+    internal suspend fun reviewSnapshot(days: Int, focus: String): String = withContext(Dispatchers.IO) {
+        require(days in setOf(3, 7, 14))
+        collectReviewData(persistenceLayer, preferences, activePlugin(), dateUtil.now(), days, focus, config.VERSION_NAME)
+    }
+
+    internal suspend fun review(provider: AssistantProvider, input: String, language: String): AssistantReviewReply {
+        check(isEnabled())
+        val useAccount = usesOpenAiAccount(provider)
+        val modelId = model(provider, useAccount)
+        require(validAssistantModelId(modelId))
+        check(selectedProvider() == provider && usesOpenAiAccount(provider) == useAccount && model(provider, useAccount) == modelId)
+        val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
+        if (key.isEmpty()) throw MealAnalysisFailure(401)
+        return api.review(provider, modelId, key, input, language, useAccount)
     }
 
     private fun loadKey(provider: AssistantProvider): String {

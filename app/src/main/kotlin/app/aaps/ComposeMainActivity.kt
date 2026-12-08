@@ -116,6 +116,7 @@ import app.aaps.ui.compose.loopSheet.LoopActionViewModel
 import app.aaps.ui.compose.main.AppLockGate
 import app.aaps.ui.compose.main.AppLockState
 import app.aaps.ui.compose.main.MainViewModel
+import app.aaps.ui.compose.main.MainDrawerAction
 import app.aaps.ui.compose.main.OverviewScreen
 import app.aaps.ui.compose.maintenance.ImportViewModel
 import app.aaps.ui.compose.maintenance.MaintenanceViewModel
@@ -604,6 +605,11 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                         autoShowNotificationSheet = _autoShowNotifications.value && appLock.value == AppLockState.OPEN,
                         onAutoShowConsumed = { _autoShowNotifications.value = false },
                         onOpenAlertKinds = { navigator(navController).openAlertKinds() },
+                        drawerAction = MainDrawerAction(
+                            label = stringResource(AssistantR.string.assistant_review_title),
+                            icon = Icons.Default.AutoAwesome,
+                            onClick = { navController.navigate(ASSISTANT_REVIEW_ROUTE) { launchSingleTop = true } }
+                        ),
                         calculatorAction = { enabled, dismiss ->
                             if (assistantPlugin.isEnabled()) {
                                 IconButton(
@@ -620,6 +626,9 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     )
                 },
             )
+            composable(ASSISTANT_REVIEW_ROUTE) {
+                assistantPlugin.RenderReview(onBack = { navController.popBackStack() })
+            }
             // Restore a chat that was open before the assistant moved to the standard plugin route.
             composable(MEAL_ASSISTANT_ROUTE) {
                 LaunchedEffect(Unit) {
@@ -686,6 +695,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
         /** The language this screen was shown in, to notice a recreate in another one (see onCreate). */
         const val STATE_LANGUAGE = "appLanguage"
         private const val MEAL_ASSISTANT_ROUTE = "meal_assistant"
+        private const val ASSISTANT_REVIEW_ROUTE = "assistant_review"
     }
 
     override fun onDestroy() {

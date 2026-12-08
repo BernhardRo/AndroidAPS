@@ -27,6 +27,12 @@ Wähle **OpenAI → ChatGPT-Konto → Mit ChatGPT anmelden**. Erteile im Browser
 
 Eine erfolgreiche Anmeldung bestätigt zunächst die Identität. Ob dein Tarif für die Modellnutzung in AAPS freigegeben ist, entscheidet OpenAI. Die Kontoverbindung gibt AAPS keinen Zugriff auf deine vorhandenen ChatGPT-Unterhaltungen. [OpenAI-Anleitung zur Kontoanmeldung](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)
 
+## Profil, Einstellungen und Verlauf analysieren
+
+Öffne das linke Seitenmenü und tippe auf **KI-Assistent**. Wähle 3, 7 oder 14 Tage und ergänze bei Bedarf eine Frage. Beim Senden erhält der gewählte Anbieter den Glukoseverlauf, die Behandlungen, die wirksamen Profile mit Profilwechseln, den Loop-Modus, die installierte AAPS-Version und ausgewählte aktuelle Einstellungen. Behandlungsnotizen, Profilnamen und Gerätekennungen werden weggelassen.
+
+Der Bericht beschreibt Datenabdeckung, belastbare Glukose- und Insulinkennzahlen, wiederkehrende Muster und was gut funktioniert. Er priorisiert Hypoglykämien und nennt begründete Prüfpunkte für Profil, Einstellungen, Nutzung und Technik. Besprich Therapieänderungen mit deinem Diabetesteam. AAPS speichert den Bericht als mobiloptimierte HTML-Datei und öffnet ihn im Standardbrowser. Im Chat kann die KI Rückfragen stellen. Du kannst darauf antworten, Beobachtungen ergänzen oder dir Punkte erklären lassen. Ein überarbeiteter Bericht erscheint als eigener HTML-Link im Chat. Unter **Gespeicherte Berichte** kannst du ältere Berichte öffnen, eine HTML-Kopie speichern oder mit **Im Chat besprechen** einen Chat über einen früheren Bericht starten. Der Inhalt folgt der beim Senden eingestellten AAPS-Oberflächensprache.
+
 ## Mahlzeitenassistent im Schnellstart
 
 Öffne das Zahnrad in der **Schnellstartleiste**. Füge bei den verfügbaren Aktionen unter **Kommunikation** den **AI Assistant** hinzu. Das KI-Symbol in der Leiste öffnet jetzt direkt den Mahlzeitenassistenten. Der Eintrag ist verfügbar, sobald das Plugin aktiviert ist.

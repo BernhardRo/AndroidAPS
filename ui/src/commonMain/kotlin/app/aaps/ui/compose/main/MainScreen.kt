@@ -169,7 +169,8 @@ fun MainScreen(
     isPumpCommunicating: Boolean = false,
     onStopBolus: () -> Unit = {},
     modifier: Modifier = Modifier,
-    calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null
+    calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null,
+    drawerAction: MainDrawerAction? = null
 ) {
     LocalDateUtil.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -195,6 +196,14 @@ fun MainScreen(
         }
     }
 
+    fun afterDrawerCloses(action: () -> Unit) {
+        scope.launch {
+            drawerState.close()
+            onDrawerClosed()
+            action()
+        }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -205,14 +214,11 @@ fun MainScreen(
                     // Close the drawer first, then open the screen. Opened while the drawer was still
                     // sliding in (a fast tap, as the e2e test makes), one Back from that screen left
                     // the app instead of coming back to the overview.
-                    scope.launch {
-                        drawerState.close()
-                        onDrawerClosed()
-                        onNavigate(request)
-                    }
+                    afterDrawerCloses { onNavigate(request) }
                 },
                 isTreatmentsEnabled = uiState.isProfileLoaded,
-                showExit = mainViewModel.showExit
+                showExit = mainViewModel.showExit,
+                extraAction = drawerAction?.let { action -> action.copy(onClick = { afterDrawerCloses(action.onClick) }) }
             )
         },
         // Opened only from the menu button. A swipe from the left edge opened it while the user was

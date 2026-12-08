@@ -388,7 +388,7 @@ internal fun AssistantMealScreen(
                 )
             }
             history.forEach { turn ->
-                item { MealChatMessage(turn.userText) }
+                item { AssistantUserMessage(turn.userText) }
                 item { MealResultCard(turn.response, provider.label) }
             }
             if (result?.grams != null) item {
@@ -457,7 +457,7 @@ internal fun AssistantMealScreen(
 }
 
 @Composable
-private fun MealChatMessage(message: String) {
+internal fun AssistantUserMessage(message: String) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Surface(
             modifier = Modifier.padding(start = 32.dp),

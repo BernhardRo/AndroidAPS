@@ -115,7 +115,8 @@ fun OverviewScreen(
     onAutoShowConsumed: () -> Unit,
     // The line in the sheet that leads to the alert kinds; a platform with no alerts passes nothing
     onOpenAlertKinds: (() -> Unit)? = null,
-    calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null
+    calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null,
+    drawerAction: MainDrawerAction? = null
 ) {
     val state by mainViewModel.uiState.collectAsStateWithLifecycle()
     val searchState by searchViewModel.uiState.collectAsStateWithLifecycle()
@@ -262,6 +263,7 @@ fun OverviewScreen(
         statusLightsDef = builtInSearchables.statusLights,
         treatmentButtonsDef = builtInSearchables.treatmentButtons,
         calculatorAction = calculatorAction,
+        drawerAction = drawerAction,
         // Pump activity
         bolusState = bolusState,
         pumpStatusText = pumpStatusBanner?.text ?: "",
