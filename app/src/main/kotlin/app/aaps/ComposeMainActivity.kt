@@ -607,6 +607,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                         onOpenAlertKinds = { navigator(navController).openAlertKinds() },
                         drawerAction = MainDrawerAction(
                             label = stringResource(AssistantR.string.assistant_review_title),
+                            description = stringResource(AssistantR.string.assistant_review_drawer_description),
                             icon = Icons.Default.AutoAwesome,
                             onClick = { navController.navigate(ASSISTANT_REVIEW_ROUTE) { launchSingleTop = true } }
                         ),

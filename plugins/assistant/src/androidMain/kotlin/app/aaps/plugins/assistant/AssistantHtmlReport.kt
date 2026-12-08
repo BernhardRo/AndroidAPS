@@ -79,6 +79,7 @@ internal fun buildAssistantReportHtml(report: AssistantReport, language: String,
             dl { margin: .7rem 0 0; }
             dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: .75rem; border-block-start: 1px solid var(--line); padding-block: .5rem; }
             dd { margin: 0; }
+            a { color: var(--accent); }
             @media (max-width: 28rem) { dl > div { grid-template-columns: 1fr; gap: .1rem; } }
             </style>
         """.trimIndent())
@@ -89,11 +90,11 @@ internal fun buildAssistantReportHtml(report: AssistantReport, language: String,
             if (section.rows.isNotEmpty()) {
                 appendLine("<dl>")
                 section.rows.forEach { row ->
-                    appendLine("<div><dt>${row.label.htmlEscaped()}</dt><dd>${row.value.htmlEscaped()}</dd></div>")
+                    appendLine("<div><dt>${row.label.htmlEscaped()}</dt><dd>${row.value.htmlWithDocumentationLinks()}</dd></div>")
                 }
                 appendLine("</dl>")
             }
-            section.paragraphs.forEach { paragraph -> appendLine("<p>${paragraph.htmlEscaped()}</p>") }
+            section.paragraphs.forEach { paragraph -> appendLine("<p>${paragraph.htmlWithDocumentationLinks()}</p>") }
             appendLine("</section>")
         }
         appendLine("</main></body></html>")
@@ -106,3 +107,16 @@ internal fun formattedReportDate(instant: Instant, locale: Locale): String =
 
 private fun String.htmlEscaped(): String =
     replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
+
+private val documentationLink = Regex("""https://(?:androidaps\.readthedocs\.io|wiki\.aaps\.app)/[A-Za-z0-9._~/%?#=&+-]+""")
+
+private fun String.htmlWithDocumentationLinks(): String = buildString {
+    var position = 0
+    documentationLink.findAll(this@htmlWithDocumentationLinks).forEach { match ->
+        val url = match.value.trimEnd('.')
+        append(this@htmlWithDocumentationLinks.substring(position, match.range.first).htmlEscaped())
+        append("<a href=\"${url.htmlEscaped()}\" rel=\"noreferrer\">${url.htmlEscaped()}</a>")
+        position = match.range.first + url.length
+    }
+    append(this@htmlWithDocumentationLinks.substring(position).htmlEscaped())
+}

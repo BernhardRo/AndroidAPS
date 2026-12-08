@@ -7,7 +7,7 @@ Der **KI-Mahlzeitenassistent** in `dev_ai` schätzt Kohlenhydrate aus einer Besc
 1. Öffne **Konfiguration → Kommunikation** und aktiviere **AI Assistant**.
 2. Tippe beim Plugin auf **Einstellungen** und wähle den Anbieter.
 3. Hinterlege einen API-Schlüssel oder melde dich bei OpenAI mit einem berechtigten ChatGPT-Konto an.
-4. Tippe auf **Modelle aktualisieren**, wähle ein Modell aus der Liste und speichere die Verbindung.
+4. Tippe auf **Modelle aktualisieren**, wähle ein Modell aus der Liste und speichere die Verbindung. Unter der Modellwahl stellst du **Reasoning** je Anbieter auf Niedrig, Mittel oder Hoch. Standard ist Mittel. Wenn das Modell die Stufe nicht unterstützt, verwendet AAPS den Modellstandard.
 
 | Anbieter | Anmeldung in AAPS | Eingaben |
 | --- | --- | --- |
@@ -29,9 +29,11 @@ Eine erfolgreiche Anmeldung bestätigt zunächst die Identität. Ob dein Tarif f
 
 ## Profil, Einstellungen und Verlauf analysieren
 
-Öffne das linke Seitenmenü und tippe auf **KI-Assistent**. Wähle 3, 7 oder 14 Tage und ergänze bei Bedarf eine Frage. Beim Senden erhält der gewählte Anbieter den Glukoseverlauf, die Behandlungen, die wirksamen Profile mit Profilwechseln, den Loop-Modus, die installierte AAPS-Version und ausgewählte aktuelle Einstellungen. Behandlungsnotizen, Profilnamen und Gerätekennungen werden weggelassen.
+Öffne das linke Seitenmenü und tippe auf **KI-Assistent**. Wähle 3, 7 oder 14 Tage und ergänze bei Bedarf eine Frage. Beim Senden erhält der gewählte Anbieter den Glukoseverlauf, die Behandlungen, die wirksamen Profile mit ihren Namen und Profilwechseln, den Loop-Modus, die installierte AAPS-Version und ausgewählte aktuelle Einstellungen. Behandlungsnotizen und Gerätekennungen werden weggelassen.
 
-Der Bericht beschreibt Datenabdeckung, belastbare Glukose- und Insulinkennzahlen, wiederkehrende Muster und was gut funktioniert. Er priorisiert Hypoglykämien und nennt begründete Prüfpunkte für Profil, Einstellungen, Nutzung und Technik. Besprich Therapieänderungen mit deinem Diabetesteam. AAPS speichert den Bericht als mobiloptimierte HTML-Datei und öffnet ihn im Standardbrowser. Im Chat kann die KI Rückfragen stellen. Du kannst darauf antworten, Beobachtungen ergänzen oder dir Punkte erklären lassen. Ein überarbeiteter Bericht erscheint als eigener HTML-Link im Chat. Unter **Gespeicherte Berichte** kannst du ältere Berichte öffnen, eine HTML-Kopie speichern oder mit **Im Chat besprechen** einen Chat über einen früheren Bericht starten. Der Inhalt folgt der beim Senden eingestellten AAPS-Oberflächensprache.
+Aktiviere bei Bedarf **Loop-Ergebnisse, Prognosen und erfasste Ereignisse einbeziehen**. AAPS ergänzt stündliche Zählwerte, ausgewählte Loop-Entscheidungen und Prognosezusammenfassungen sowie erfasste Bewegungs-, Hypo-, Sensor- und Pumpenereignisse. Den tatsächlichen Essenszeitpunkt oder weitere Beobachtungen kannst du im Chat ergänzen.
+
+Der Bericht beschreibt Datenabdeckung, belastbare Glukose- und Insulinkennzahlen, wiederkehrende Muster und was gut funktioniert. Er priorisiert Hypoglykämien und nennt begründete Prüfpunkte für Profil, Einstellungen, Nutzung und Technik. Besprich Therapieänderungen mit deinem Diabetesteam. AAPS speichert den Bericht als mobiloptimierte HTML-Datei und öffnet ihn im Standardbrowser. Im Chat kann die KI Rückfragen stellen. Du kannst darauf antworten, Beobachtungen ergänzen oder dir Punkte erklären lassen. Ein überarbeiteter Bericht erscheint als eigener HTML-Link im Chat. Unter **Gespeicherte Berichte** kannst du ältere Berichte öffnen, eine HTML-Kopie speichern oder mit **Im Chat besprechen** einen Chat über einen früheren Bericht starten. Der Inhalt folgt der beim Senden eingestellten AAPS-Oberflächensprache. Verweise auf die offizielle AAPS-Dokumentation lassen sich im Bericht öffnen.
 
 ## Mahlzeitenassistent im Schnellstart
 

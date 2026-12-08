@@ -97,7 +97,7 @@
     <string name="assistant_review_period">Analysis period</string>
     <string name="assistant_review_days">%1$d days</string>
     <string name="assistant_review_question">Question for the analysis (optional)</string>
-    <string name="assistant_review_sharing">This sends the selected glucose and treatment history, effective profiles, loop modes, the AAPS version, selected settings, your message, and the recent conversation to %1$s. Treatment notes and device IDs are omitted.</string>
+    <string name="assistant_review_sharing">This sends the selected glucose and treatment history, effective profiles and their names, loop modes, the AAPS version, selected settings, your message, and the recent conversation to %1$s. Treatment notes and device IDs are omitted.</string>
     <string name="assistant_review_send">Send to %1$s for analysis</string>
     <string name="assistant_review_connection">Enable the AI Assistant and save a connection and model in Configuration → Communication → AI Assistant.</string>
     <string name="assistant_review_check">Review the findings before acting. Discuss treatment changes with your diabetes care team.</string>
@@ -119,4 +119,13 @@
     <string name="assistant_review_report_sharing">Messages in this chat send the selected saved report and the recent conversation to %1$s.</string>
     <string name="assistant_review_report_failed">AAPS could not read this saved report.</string>
     <string name="assistant_review_store_failed">The answer is in the chat. The HTML report could not be saved.</string>
+    <string name="assistant_reasoning">Reasoning</string>
+    <string name="assistant_reasoning_low">Low</string>
+    <string name="assistant_reasoning_medium">Medium</string>
+    <string name="assistant_reasoning_high">High</string>
+    <string name="assistant_reasoning_model_default">This level uses the model default.</string>
+    <string name="assistant_review_loop_details">Include loop results, predictions and recorded therapy events</string>
+    <string name="assistant_review_timeout">The provider did not respond in time. Try again or choose a shorter period.</string>
+    <string name="assistant_review_output_limit">The model reached its output limit. Try a shorter period or a lower reasoning level.</string>
+    <string name="assistant_review_drawer_description">Analyze glucose, profile and loop activity in chat.</string>
 </resources>

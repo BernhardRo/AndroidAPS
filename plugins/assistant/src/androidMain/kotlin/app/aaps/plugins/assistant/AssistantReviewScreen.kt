@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import app.aaps.core.ui.compose.AapsSpacing
 import app.aaps.core.ui.compose.AapsTopAppBar
 import java.io.File
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -66,6 +68,7 @@ internal fun AssistantReviewScreen(plugin: AssistantPlugin, onBack: () -> Unit) 
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     var days by remember { mutableIntStateOf(7) }
+    var includeLoopDetails by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var turns by remember { mutableStateOf(emptyList<DisplayedReviewTurn>()) }
     var pending by remember { mutableStateOf<String?>(null) }
@@ -133,7 +136,7 @@ internal fun AssistantReviewScreen(plugin: AssistantPlugin, onBack: () -> Unit) 
         focusManager.clearFocus()
         scope.launch {
             try {
-                val data = snapshot ?: if (continuedFile == null) plugin.reviewSnapshot(days, entered) else null
+                val data = snapshot ?: if (continuedFile == null) plugin.reviewSnapshot(days, entered, includeLoopDetails) else null
                 val input = buildReviewChatInput(data, previousReport, previousTurns, message)
                 val reply = plugin.review(provider, input, language)
                 val file = reply.report?.let { report ->
@@ -163,6 +166,17 @@ internal fun AssistantReviewScreen(plugin: AssistantPlugin, onBack: () -> Unit) 
                     ReviewInputUnavailable.Reason.NO_GLUCOSE -> R.string.assistant_review_no_glucose
                     ReviewInputUnavailable.Reason.TOO_LARGE -> R.string.assistant_review_too_large
                 }
+            } catch (e: MealAnalysisFailure) {
+                draft = entered
+                error = when {
+                    e.status == 413 || e.code in setOf("context_length_exceeded", "input_too_large", "prompt_too_long") -> R.string.assistant_review_too_large
+                    e.status == 429 -> R.string.assistant_limit_error
+                    e.code == "output_token_limit" -> R.string.assistant_review_output_limit
+                    else -> R.string.assistant_review_failed
+                }
+            } catch (_: InterruptedIOException) {
+                draft = entered
+                error = R.string.assistant_review_timeout
             } catch (_: Exception) {
                 draft = entered
                 error = R.string.assistant_review_failed
@@ -244,6 +258,10 @@ internal fun AssistantReviewScreen(plugin: AssistantPlugin, onBack: () -> Unit) 
                                 enabled = !locked
                             )
                         }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = includeLoopDetails, onCheckedChange = { includeLoopDetails = it }, enabled = !locked)
+                        Text(stringResource(R.string.assistant_review_loop_details))
                     }
                 }
             }

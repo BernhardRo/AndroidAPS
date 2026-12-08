@@ -31,7 +31,7 @@ import app.aaps.core.ui.compose.navigation.icon
 import app.aaps.core.ui.compose.navigation.label
 import app.aaps.core.ui.compose.stringResourceOrNull
 
-data class MainDrawerAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
+data class MainDrawerAction(val label: String, val icon: ImageVector, val onClick: () -> Unit, val description: String? = null)
 
 @Composable
 fun MainDrawer(
@@ -79,7 +79,7 @@ fun MainDrawer(
             DrawerMenuItem(ElementType.TREATMENTS, enabled = isTreatmentsEnabled) { onNavigate(NavigationRequest.Element(ElementType.TREATMENTS)) }
             DrawerMenuItem(ElementType.HISTORY_BROWSER) { onNavigate(NavigationRequest.Element(ElementType.HISTORY_BROWSER)) }
             DrawerMenuItem(ElementType.STATISTICS) { onNavigate(NavigationRequest.Element(ElementType.STATISTICS)) }
-            extraAction?.let { DrawerMenuItem(label = it.label, icon = it.icon, onClick = it.onClick) }
+            extraAction?.let { DrawerMenuItem(label = it.label, icon = it.icon, description = it.description, onClick = it.onClick) }
             DrawerMenuItem(ElementType.PROFILE_HELPER) { onNavigate(NavigationRequest.Element(ElementType.PROFILE_HELPER)) }
             DrawerMenuItem(ElementType.MAINTENANCE) { onNavigate(NavigationRequest.Element(ElementType.MAINTENANCE)) }
             DrawerMenuItem(ElementType.SETUP_WIZARD) { onNavigate(NavigationRequest.Element(ElementType.SETUP_WIZARD)) }

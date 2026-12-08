@@ -62,6 +62,8 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
     var model by remember(plugin, provider, useAccount) { mutableStateOf(plugin.model(provider, useAccount)) }
     var models by remember(provider, useAccount) { mutableStateOf<List<AssistantModel>?>(null) }
     var modelMenuOpen by remember(provider, useAccount) { mutableStateOf(false) }
+    var reasoning by remember(plugin, provider) { mutableStateOf(plugin.reasoning(provider)) }
+    var reasoningMenuOpen by remember(provider) { mutableStateOf(false) }
     var key by remember(provider) { mutableStateOf("") }
     var connected by remember(plugin, provider) { mutableStateOf(plugin.hasKey(provider)) }
     var busy by remember { mutableStateOf(false) }
@@ -280,6 +282,35 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                     }
                 }
             }
+            ExposedDropdownMenuBox(
+                expanded = reasoningMenuOpen,
+                onExpandedChange = { if (!busy) reasoningMenuOpen = it }
+            ) {
+                OutlinedTextField(
+                    value = stringResource(reasoning.label),
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = !busy,
+                    label = { Text(stringResource(R.string.assistant_reasoning)) },
+                    supportingText = if (model.isNotBlank() && !reasoning.supportedBy(provider, model)) {
+                        { Text(stringResource(R.string.assistant_reasoning_model_default)) }
+                    } else null,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = reasoningMenuOpen) },
+                    modifier = Modifier.fillMaxWidth()
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !busy)
+                )
+                ExposedDropdownMenu(expanded = reasoningMenuOpen, onDismissRequest = { reasoningMenuOpen = false }) {
+                    AssistantReasoning.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(option.label)) },
+                            onClick = {
+                                reasoning = option
+                                reasoningMenuOpen = false
+                            }
+                        )
+                    }
+                }
+            }
             TextButton(
                 enabled = !busy && (if (useAccount) activeAccount?.hasSession == true else canConnect),
                 onClick = {
@@ -312,7 +343,8 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
                         val newKey = key.trim()
                         val useChatGptPlan = useAccount
                         updateConnection {
-                            withContext(Dispatchers.IO) { plugin.saveConnection(selectedProvider, selectedModel, newKey, useChatGptPlan) }
+                            val selectedReasoning = reasoning
+                            withContext(Dispatchers.IO) { plugin.saveConnection(selectedProvider, selectedModel, newKey, useChatGptPlan, selectedReasoning) }
                             key = ""
                             onBack()
                         }
@@ -357,3 +389,10 @@ internal fun AssistantConnectionScreen(plugin: AssistantPlugin, onBack: () -> Un
         }
     }
 }
+
+private val AssistantReasoning.label: Int
+    get() = when (this) {
+        AssistantReasoning.LOW -> R.string.assistant_reasoning_low
+        AssistantReasoning.MEDIUM -> R.string.assistant_reasoning_medium
+        AssistantReasoning.HIGH -> R.string.assistant_reasoning_high
+    }

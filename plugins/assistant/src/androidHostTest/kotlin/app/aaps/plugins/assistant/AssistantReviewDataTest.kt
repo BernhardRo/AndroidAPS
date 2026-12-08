@@ -8,6 +8,9 @@ import app.aaps.core.data.model.ICfg
 import app.aaps.core.data.model.SourceSensor
 import app.aaps.core.data.model.TrendArrow
 import app.aaps.core.data.model.data.Block
+import app.aaps.core.interfaces.aps.APSResult
+import app.aaps.core.interfaces.aps.Predictions
+import app.aaps.core.interfaces.aps.RT
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.plugin.ActivePlugin
 import app.aaps.core.keys.interfaces.Preferences
@@ -30,15 +33,17 @@ class AssistantReviewDataTest {
     private val activePlugin: ActivePlugin = mock()
 
     @Test
-    fun `export preserves units, filters invalid records and leaves out identifying text`() = runBlocking {
-        whenever(db.getEffectiveProfileSwitchActiveAt(now)).thenReturn(
-            EPS(
-                timestamp = start, basalBlocks = listOf(Block(1.days.inWholeMilliseconds, 0.8)),
-                icBlocks = emptyList(), isfBlocks = emptyList(), targetBlocks = emptyList(),
-                glucoseUnit = GlucoseUnit.MGDL, originalProfileName = "private name",
-                originalCustomizedName = "private profile", originalTimeshift = 0, originalPercentage = 100,
-                originalDuration = 0, originalEnd = 0, iCfg = ICfg("private label", 21_600_000L, 3_600_000L)
-            )
+    fun `export includes effective profile names while filtering invalid records and private notes`() = runBlocking {
+        val currentProfile = EPS(
+            timestamp = start + 900_000, basalBlocks = listOf(Block(1.days.inWholeMilliseconds, 0.8)),
+            icBlocks = emptyList(), isfBlocks = emptyList(), targetBlocks = emptyList(),
+            glucoseUnit = GlucoseUnit.MGDL, originalProfileName = "Alltag",
+            originalCustomizedName = "private display label", originalTimeshift = 0, originalPercentage = 100,
+            originalDuration = 0, originalEnd = 0, iCfg = ICfg("private insulin label", 21_600_000L, 3_600_000L)
+        )
+        whenever(db.getEffectiveProfileSwitchActiveAt(now)).thenReturn(currentProfile)
+        whenever(db.getEffectiveProfileSwitchActiveAt(start)).thenReturn(
+            currentProfile.copy(timestamp = start - 60_000, originalProfileName = "Wochenende")
         )
         whenever(db.getBgReadingsDataFromTimeToTime(start, now, true)).thenReturn(
             listOf(glucose(0, 60.0), glucose(300, 240.0).copy(isValid = false), glucose(900, 120.0))
@@ -47,7 +52,9 @@ class AssistantReviewDataTest {
             listOf(CA(timestamp = start + 600_000, duration = 3_600_000, amount = 30.0, notes = "private note"))
         )
 
-        whenever(db.getEffectiveProfileSwitchesFromTimeToTime(start, now, true)).thenReturn(emptyList())
+        whenever(db.getEffectiveProfileSwitchesFromTimeToTime(start, now, true)).thenReturn(
+            listOf(currentProfile.copy(timestamp = start + 300_000, originalProfileName = "Sport"), currentProfile)
+        )
         whenever(db.getRunningModesFromTimeToTime(start, now, true)).thenReturn(emptyList())
         whenever(db.getBolusesFromTimeToTime(start, now, true)).thenReturn(emptyList())
         whenever(db.getTemporaryBasalsStartingFromTimeToTime(start, now, true)).thenReturn(emptyList())
@@ -62,8 +69,19 @@ class AssistantReviewDataTest {
         assertEquals(1, summary.getInt("sample_count_below_70_mg_dl"))
         assertEquals(0, summary.getInt("sample_count_above_180_mg_dl"))
         assertEquals(900, summary.getInt("largest_gap_seconds"))
-        assertEquals(0.8, data.getJSONObject("current_effective_profile").getJSONArray("basal_rows_duration_minutes_units_per_hour")
-            .getJSONArray(0).getDouble(1))
+        val buckets = data.getJSONArray("glucose_30min_rows_start_seconds_count_min_min_offset_max_max_offset_mean_mg_dl")
+        assertEquals(1, buckets.length())
+        val firstBucket = buckets.getJSONArray(0)
+        assertEquals(2, firstBucket.getInt(1))
+        assertEquals(60, firstBucket.getInt(2))
+        assertEquals(900, firstBucket.getInt(5))
+        assertFalse(data.has("glucose_rows_seconds_mg_dl"))
+        assertFalse(data.has("loop_and_therapy_events"))
+        val exportedProfile = data.getJSONObject("current_effective_profile")
+        assertEquals("Alltag", exportedProfile.getString("profile_name"))
+        assertEquals("Wochenende", data.getJSONObject("effective_profile_at_window_start").getString("profile_name"))
+        assertEquals("Sport", data.getJSONArray("effective_profile_changes").getJSONObject(0).getString("profile_name"))
+        assertEquals(0.8, exportedProfile.getJSONArray("basal_rows_duration_minutes_units_per_hour").getJSONArray(0).getDouble(1))
         val carbs = data.getJSONArray("carb_rows_seconds_grams_duration_seconds").getJSONArray(0)
         assertEquals(600, carbs.getInt(0))
         assertEquals(3600, carbs.getInt(2))
@@ -76,6 +94,27 @@ class AssistantReviewDataTest {
             runBlocking { collectReviewData(db, preferences, activePlugin, now, days = 7, question = "", aapsVersion = "4.1.0-dev-a") }
         }
         assertEquals(ReviewInputUnavailable.Reason.NO_PROFILE, error.reason)
+    }
+
+    @Test
+    fun loopExportContainsProposalAndForecastButNoRawDiagnostics() {
+        val result: APSResult = mock()
+        whenever(result.rawData()).thenReturn(RT(
+            runningDynamicIsf = false,
+            bg = 105.0, eventualBG = 66.0, units = 0.3,
+            consoleLog = mutableListOf("private diagnostics"), reason = StringBuilder("private reason")
+        ))
+        whenever(result.algorithm).thenReturn(APSResult.Algorithm.SMB)
+        whenever(result.predictions()).thenReturn(Predictions(IOB = listOf(105, 66, 75)))
+
+        val row = loopReviewRow(result, 980)
+        assertEquals(980, row.getInt(0))
+        assertEquals(0.3, row.getDouble(7))
+        val forecast = row.getJSONObject(13).getJSONArray("IOB")
+        assertEquals(66, forecast.getInt(0))
+        assertEquals(5, forecast.getInt(1))
+        assertEquals(75, forecast.getInt(3))
+        assertFalse(row.toString().contains("private"))
     }
 
     private fun glucose(seconds: Int, mgDl: Double) = GV(

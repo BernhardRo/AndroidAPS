@@ -11,6 +11,7 @@ import java.time.Instant
 import java.time.ZoneId
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.days
 
 internal class ReviewInputUnavailable(val reason: Reason) : Exception() {
@@ -24,7 +25,8 @@ internal suspend fun collectReviewData(
     now: Long,
     days: Int,
     question: String,
-    aapsVersion: String
+    aapsVersion: String,
+    includeLoopDetails: Boolean = false
 ): String {
     val start = now - days.days.inWholeMilliseconds
     val currentProfile = db.getEffectiveProfileSwitchActiveAt(now)
@@ -73,7 +75,6 @@ internal suspend fun collectReviewData(
         .put("current_effective_profile", currentProfile.forReview(offset(currentProfile.timestamp)))
         .put("effective_profile_at_window_start", db.getEffectiveProfileSwitchActiveAt(start)?.let { it.forReview(offset(it.timestamp)) } ?: JSONObject.NULL)
         .put("effective_profile_changes", history.filter { it.isValid }.rows { it.forReview(offset(it.timestamp)) })
-        .put("glucose_rows_seconds_mg_dl", glucose.rows { row(offset(it.timestamp), it.value) })
         .put("bolus_rows_seconds_units_type_is_basal", db.getBolusesFromTimeToTime(start, now, ascending = true)
             .filter { it.isValid && it.amount.isFinite() }.rows { row(offset(it.timestamp), it.amount, it.type.name, it.isBasalInsulin) })
         .put("carb_rows_seconds_grams_duration_seconds", db.getCarbsFromTimeNotExpanded(start, ascending = true)
@@ -84,6 +85,20 @@ internal suspend fun collectReviewData(
             .filter { it.isValid && it.amount.isFinite() }.rows { row(offset(it.timestamp), it.amount, it.duration / 1000, it.isEmulatingTempBasal) })
         .put("temp_target_rows_seconds_low_mg_dl_high_mg_dl_duration_seconds_reason", db.getTemporaryTargetDataFromTime(start, ascending = true)
             .filter { it.isValid && it.timestamp <= now }.rows { row(offset(it.timestamp), it.lowTarget, it.highTarget, it.duration / 1000, it.reason.name) })
+    if (days <= 3) {
+        data.put("glucose_rows_seconds_mg_dl", glucose.rows { row(offset(it.timestamp), it.value) })
+    } else {
+        val buckets = glucose.groupBy { offset(it.timestamp) / 1800 }
+        data.put("glucose_30min_rows_start_seconds_count_min_min_offset_max_max_offset_mean_mg_dl",
+            buckets.entries.rows { (bucket, samples) ->
+                val low = samples.minBy { it.value }
+                val high = samples.maxBy { it.value }
+                val bucketStart = bucket * 1800
+                row(bucketStart, samples.size, low.value, offset(low.timestamp) - bucketStart, high.value, offset(high.timestamp) - bucketStart,
+                    samples.map { it.value }.average().roundToInt())
+            })
+    }
+    if (includeLoopDetails) data.put("loop_and_therapy_events", collectLoopReviewData(db, start, now))
     return data.toString().also {
         if (it.length > 200_000) throw ReviewInputUnavailable(ReviewInputUnavailable.Reason.TOO_LARGE)
     }
@@ -104,6 +119,7 @@ internal fun buildReviewChatInput(
     .toString()
 
 private fun EPS.forReview(startOffset: Long): JSONObject = JSONObject()
+    .put("profile_name", originalProfileName.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
     .put("effective_since_seconds_from_window_start", startOffset)
     .put("profile_glucose_unit", glucoseUnit.name)
     .put("original_percentage", originalPercentage)

@@ -97,7 +97,7 @@
     <string name="assistant_review_period">Analysezeitraum</string>
     <string name="assistant_review_days">%1$d Tage</string>
     <string name="assistant_review_question">Frage zur Analyse (optional)</string>
-    <string name="assistant_review_sharing">AAPS sendet den ausgewählten Glukose- und Behandlungsverlauf, wirksame Profile, Loop-Modi, die AAPS-Version, ausgewählte Einstellungen, deine Nachricht und den jüngsten Chatverlauf an %1$s. Behandlungsnotizen und Gerätekennungen werden weggelassen.</string>
+    <string name="assistant_review_sharing">AAPS sendet den ausgewählten Glukose- und Behandlungsverlauf, wirksame Profile mit ihren Namen, Loop-Modi, die AAPS-Version, ausgewählte Einstellungen, deine Nachricht und den jüngsten Chatverlauf an %1$s. Behandlungsnotizen und Gerätekennungen werden weggelassen.</string>
     <string name="assistant_review_send">Zur Analyse an %1$s senden</string>
     <string name="assistant_review_connection">Aktiviere den KI-Assistenten unter Konfiguration → Kommunikation → KI-Assistent und speichere dort eine Verbindung und ein Modell.</string>
     <string name="assistant_review_check">Prüfe die Ergebnisse, bevor du danach handelst. Besprich Therapieänderungen mit deinem Diabetesteam.</string>
@@ -119,4 +119,13 @@
     <string name="assistant_review_report_sharing">Beim Senden erhält %1$s den ausgewählten gespeicherten Bericht und den jüngsten Chatverlauf.</string>
     <string name="assistant_review_report_failed">AAPS konnte diesen gespeicherten Bericht nicht lesen.</string>
     <string name="assistant_review_store_failed">Die Antwort steht im Chat. Der HTML-Bericht konnte nicht gespeichert werden.</string>
+    <string name="assistant_reasoning">Reasoning</string>
+    <string name="assistant_reasoning_low">Niedrig</string>
+    <string name="assistant_reasoning_medium">Mittel</string>
+    <string name="assistant_reasoning_high">Hoch</string>
+    <string name="assistant_reasoning_model_default">Für diese Stufe gilt der Modellstandard.</string>
+    <string name="assistant_review_loop_details">Loop-Ergebnisse, Prognosen und erfasste Ereignisse einbeziehen</string>
+    <string name="assistant_review_timeout">Der Anbieter hat nicht rechtzeitig geantwortet. Versuche es erneut oder wähle einen kürzeren Zeitraum.</string>
+    <string name="assistant_review_output_limit">Das Modell hat sein Antwortlimit erreicht. Wähle einen kürzeren Zeitraum oder eine niedrigere Reasoning-Stufe.</string>
+    <string name="assistant_review_drawer_description">Glukoseverlauf, Profil und Loop-Aktivität im Chat auswerten.</string>
 </resources>

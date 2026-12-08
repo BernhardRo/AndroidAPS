@@ -58,6 +58,17 @@ class AssistantHtmlReportTest {
     }
 
     @Test
+    fun onlyOfficialDocumentationUrlsBecomeLinks() {
+        val link = "https://androidaps.readthedocs.io/en/dev/SettingUpAaps/Preferences.html#loop"
+        val suspicious = "https://androidaps.readthedocs.io.invalid/phishing"
+        val report = AssistantReport("Report", listOf(AssistantReportSection("Loop", listOf("$link. $suspicious"), emptyList())))
+        val html = buildAssistantReportHtml(report, "en", Instant.EPOCH)
+
+        assertTrue(html.contains("<a href=\"$link\" rel=\"noreferrer\">$link</a>."))
+        assertFalse(html.contains("href=\"$suspicious"))
+    }
+
+    @Test
     fun rejectsReportsWithMissingSections() {
         assertThrows(IllegalArgumentException::class.java) {
             parseAssistantReport("""{"title":"AAPS-Auswertung","sections":[]}""")

@@ -120,9 +120,15 @@ class AssistantPlugin(
 
     internal fun hasKey(provider: AssistantProvider): Boolean = settings.contains("key_${provider.name}")
 
-    internal fun saveConnection(provider: AssistantProvider, model: String, newKey: String, useAccount: Boolean) {
+    internal fun reasoning(provider: AssistantProvider): AssistantReasoning =
+        AssistantReasoning.entries.firstOrNull { it.wireName == settings.getString("reasoning_${provider.name}", null) }
+            ?: AssistantReasoning.MEDIUM
+
+    internal fun saveConnection(
+        provider: AssistantProvider, model: String, newKey: String, useAccount: Boolean, reasoning: AssistantReasoning
+    ) {
         require(validAssistantModelId(model))
-        val edit = settings.edit().putString("provider", provider.name)
+        val edit = settings.edit().putString("provider", provider.name).putString("reasoning_${provider.name}", reasoning.wireName)
         if (provider == AssistantProvider.OPENAI) edit.putBoolean("openai_use_chatgpt_account", useAccount)
         if (useAccount) {
             require(provider == AssistantProvider.OPENAI && openAiAccount.activeAccount()?.canUsePlan == true)
@@ -161,7 +167,7 @@ class AssistantPlugin(
         val useAccount = usesOpenAiAccount(provider)
         val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
         if (key.isEmpty()) throw MealAnalysisFailure(401)
-        return api.estimate(provider, model(provider, useAccount), key, text, media, history, uiLanguageTag, useAccount)
+        return api.estimate(provider, model(provider, useAccount), key, text, media, history, uiLanguageTag, useAccount, reasoning(provider))
     }
 
     @Composable
@@ -169,9 +175,9 @@ class AssistantPlugin(
         AssistantReviewScreen(this, onBack)
     }
 
-    internal suspend fun reviewSnapshot(days: Int, focus: String): String = withContext(Dispatchers.IO) {
+    internal suspend fun reviewSnapshot(days: Int, focus: String, includeLoopDetails: Boolean): String = withContext(Dispatchers.IO) {
         require(days in setOf(3, 7, 14))
-        collectReviewData(persistenceLayer, preferences, activePlugin(), dateUtil.now(), days, focus, config.VERSION_NAME)
+        collectReviewData(persistenceLayer, preferences, activePlugin(), dateUtil.now(), days, focus, config.VERSION_NAME, includeLoopDetails)
     }
 
     internal suspend fun review(provider: AssistantProvider, input: String, language: String): AssistantReviewReply {
@@ -182,7 +188,7 @@ class AssistantPlugin(
         check(selectedProvider() == provider && usesOpenAiAccount(provider) == useAccount && model(provider, useAccount) == modelId)
         val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
         if (key.isEmpty()) throw MealAnalysisFailure(401)
-        return api.review(provider, modelId, key, input, language, useAccount)
+        return api.review(provider, modelId, key, input, language, useAccount, reasoning(provider))
     }
 
     private fun loadKey(provider: AssistantProvider): String {
