@@ -30,7 +30,8 @@ internal suspend fun saveAssistantReport(context: Context, report: AssistantRepo
         val file = File.createTempFile("aaps-report-", ".writing", directory)
         val outputFile = File(directory, "${file.nameWithoutExtension}.html")
         try {
-            file.writeText(buildAssistantReportHtml(report, language, createdAt))
+            val notice = context.getString(R.string.assistant_review_check)
+            file.writeText(buildAssistantReportHtml(report, language, createdAt, notice))
             check(file.renameTo(outputFile))
             outputFile
         } finally {

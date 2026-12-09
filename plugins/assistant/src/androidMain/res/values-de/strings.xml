@@ -100,7 +100,7 @@
     <string name="assistant_review_sharing">AAPS sendet den ausgewählten Glukose- und Behandlungsverlauf, wirksame Profile mit ihren Namen, Loop-Modi, die AAPS-Version, ausgewählte Einstellungen, deine Nachricht und den jüngsten Chatverlauf an %1$s. Behandlungsnotizen und Gerätekennungen werden weggelassen.</string>
     <string name="assistant_review_send">Zur Analyse an %1$s senden</string>
     <string name="assistant_review_connection">Aktiviere den KI-Assistenten unter Konfiguration → Kommunikation → KI-Assistent und speichere dort eine Verbindung und ein Modell.</string>
-    <string name="assistant_review_check">Prüfe die Ergebnisse, bevor du danach handelst. Besprich Therapieänderungen mit deinem Diabetesteam.</string>
+    <string name="assistant_review_check">Diese Analyse wurde von einer KI erstellt und kann Fehler enthalten. Prüfe die Befunde und Vorschläge anhand deiner AAPS-Daten, bevor du Einstellungen anpasst.</string>
     <string name="assistant_review_no_profile">Für die Analyse fehlt ein aktives Profil.</string>
     <string name="assistant_review_no_glucose">Im ausgewählten Zeitraum liegen keine Glukosewerte vor.</string>
     <string name="assistant_review_too_large">Die Datenmenge ist zu groß. Wähle einen kürzeren Zeitraum.</string>

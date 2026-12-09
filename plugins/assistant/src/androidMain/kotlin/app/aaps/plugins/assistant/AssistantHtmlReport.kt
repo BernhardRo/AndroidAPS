@@ -48,7 +48,7 @@ internal fun parseAssistantReport(text: String): AssistantReport {
 
 private fun JSONObject.requiredText(name: String): String = getString(name).trim().also { require(it.isNotEmpty()) }
 
-internal fun buildAssistantReportHtml(report: AssistantReport, language: String, createdAt: Instant): String {
+internal fun buildAssistantReportHtml(report: AssistantReport, language: String, createdAt: Instant, notice: String): String {
     val locale = Locale.forLanguageTag(language)
     val date = formattedReportDate(createdAt, locale)
     val title = report.title.htmlEscaped()
@@ -71,6 +71,7 @@ internal fun buildAssistantReportHtml(report: AssistantReport, language: String,
             main { max-width: 46rem; margin-inline: auto; padding: 1rem; }
             header, section { background: var(--surface); border: 1px solid var(--line); border-radius: .9rem; padding: clamp(1rem, 3vw, 1.65rem); margin-block-end: 1rem; }
             header { border-block-start: .25rem solid var(--accent); }
+            .notice { margin-block-start: .8rem; padding: .65rem .8rem; border-inline-start: .2rem solid var(--accent); background: var(--bg); color: var(--text); }
             h1, h2 { margin: 0 0 .55rem; line-height: 1.22; }
             h1 { font-size: clamp(1.65rem, 5vw, 2.45rem); }
             h2 { font-size: 1.2rem; }
@@ -84,7 +85,8 @@ internal fun buildAssistantReportHtml(report: AssistantReport, language: String,
             </style>
         """.trimIndent())
         appendLine("</head><body><main>")
-        appendLine("<header><h1>$title</h1><time datetime=\"$createdAt\">${date.htmlEscaped()}</time></header>")
+        appendLine("<header><h1>$title</h1><time datetime=\"$createdAt\">${date.htmlEscaped()}</time>")
+        appendLine("<p class=\"notice\">${notice.htmlEscaped()}</p></header>")
         report.sections.forEach { section ->
             appendLine("<section><h2>${section.heading.htmlEscaped()}</h2>")
             if (section.rows.isNotEmpty()) {

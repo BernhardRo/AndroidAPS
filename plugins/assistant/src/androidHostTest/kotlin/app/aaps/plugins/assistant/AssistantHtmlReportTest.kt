@@ -22,12 +22,16 @@ class AssistantHtmlReportTest {
                 .put("rows", JSONArray().put(JSONObject().put("label", "Mittelwert").put("value", "140 mg/dL & 7,8 mmol/L"))))
         }
         val report = parseAssistantReport(JSONObject().put("title", "AAPS-Auswertung").put("sections", sections).toString())
-        val html = buildAssistantReportHtml(report, "de-DE", Instant.parse("2026-12-08T10:00:00Z"))
+        val html = buildAssistantReportHtml(
+            report, "de-DE", Instant.parse("2026-12-08T10:00:00Z"), "Diese KI-Analyse kann Fehler enthalten."
+        )
 
         assertEquals(8, Regex("<section>").findAll(html).count())
         assertTrue(html.contains("<html lang=\"de-DE\""))
         assertTrue(html.contains("<title>AAPS-Auswertung</title>"))
         assertTrue(html.contains("<h2>Befund 8</h2>"))
+        val notice = html.indexOf("<p class=\"notice\">Diese KI-Analyse kann Fehler enthalten.</p>")
+        assertTrue(notice in 0 until html.indexOf("<section>"))
         assertTrue(html.contains("width=device-width"))
         assertTrue(html.contains("<dt>Mittelwert</dt><dd>140 mg/dL &amp; 7,8 mmol/L</dd>"))
         assertTrue(html.contains("&lt;script&gt;"))
@@ -62,7 +66,7 @@ class AssistantHtmlReportTest {
         val link = "https://androidaps.readthedocs.io/en/dev/SettingUpAaps/Preferences.html#loop"
         val suspicious = "https://androidaps.readthedocs.io.invalid/phishing"
         val report = AssistantReport("Report", listOf(AssistantReportSection("Loop", listOf("$link. $suspicious"), emptyList())))
-        val html = buildAssistantReportHtml(report, "en", Instant.EPOCH)
+        val html = buildAssistantReportHtml(report, "en", Instant.EPOCH, "AI analysis may contain errors.")
 
         assertTrue(html.contains("<a href=\"$link\" rel=\"noreferrer\">$link</a>."))
         assertFalse(html.contains("href=\"$suspicious"))
