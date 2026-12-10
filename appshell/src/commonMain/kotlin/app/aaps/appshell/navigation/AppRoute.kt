@@ -91,7 +91,7 @@ sealed class AppRoute(val route: String) {
         ): String {
             val params = buildList {
                 carbs?.let { add("carbs=$it") }
-                notes?.let { add("notes=$it") }
+                notes?.let { add("notes=${encodeQueryValue(it)}") }
                 carbsType?.let { add("carbsType=${it.name}") }
                 extendedCarbs?.let { add("eCarbs=${it.grams},${it.delayMinutes},${it.durationHours}") }
             }
@@ -148,5 +148,20 @@ sealed class AppRoute(val route: String) {
     data object ScanMasterQr : AppRoute("scan_master_qr?wizard={wizard}") {
 
         fun createRoute(fromSetupWizard: Boolean = false) = if (fromSetupWizard) "scan_master_qr?wizard=true" else "scan_master_qr"
+    }
+}
+
+private fun encodeQueryValue(value: String): String = buildString {
+    val digits = "0123456789ABCDEF"
+    value.encodeToByteArray().forEach { byte ->
+        val code = byte.toInt() and 0xff
+        val char = code.toChar()
+        if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-._~") {
+            append(char)
+        } else {
+            append('%')
+            append(digits[code ushr 4])
+            append(digits[code and 0xf])
+        }
     }
 }

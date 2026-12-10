@@ -5,11 +5,39 @@ import app.aaps.core.interfaces.bolus.ExtendedCarbInput
 import app.aaps.core.interfaces.utils.HardLimits
 import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class MealEstimateTest {
+
+    @Test
+    fun searchDistinguishesAapsFollowUpFromMealEstimation() {
+        val help = parseEstimate(
+            """{"is_meal":false,"carbs_grams":null,"explanation":"SMB steht für Super Micro Bolus.","follow_up":"Welchen Algorithmus nutzt du?"}""",
+            requireSearchClassification = true
+        )
+        assertFalse(help.isMeal)
+        assertNull(help.grams)
+        assertEquals("Welchen Algorithmus nutzt du?", help.followUp)
+        val meal = parseEstimate(
+            """{"is_meal":true,"carbs_grams":42,"explanation":"Schätzung für die gezeigte Pizza.","meal_note":"Pizza, dünner Boden"}""",
+            requireSearchClassification = true
+        )
+        assertTrue(meal.isMeal)
+        assertEquals(42, meal.grams)
+        assertEquals("Pizza, dünner Boden", meal.mealNote)
+    }
+
+    @Test
+    fun acceptsShortMealNameAndAttributes() {
+        val estimate = parseEstimate(
+            """{"carbs_grams":42,"explanation":"Estimated from one serving.","meal_note":"Gemüse-Pizza, dünner Boden, große Portion"}"""
+        )
+        assertEquals("Gemüse-Pizza, dünner Boden, große Portion", estimate.mealNote)
+    }
 
     @Test
     fun `whole grams and explanation are accepted`() {

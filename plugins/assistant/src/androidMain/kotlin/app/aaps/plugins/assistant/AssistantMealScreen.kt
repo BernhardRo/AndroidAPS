@@ -1,19 +1,10 @@
 package app.aaps.plugins.assistant
 
-import android.Manifest
-import android.app.Activity
-import android.content.ClipData
 import android.content.ContentResolver
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
-import android.speech.RecognizerIntent
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,13 +43,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,8 +59,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import app.aaps.core.data.model.CarbsType
 import app.aaps.core.interfaces.bolus.ExtendedCarbInput
 import app.aaps.core.interfaces.navigation.ElementType
@@ -82,19 +69,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AssistantMealScreen(
     plugin: AssistantPlugin,
     maxCarbs: Int,
-    onReviewInWizard: (Int, CarbsType?, ExtendedCarbInput?) -> Unit
+    initialMeal: SearchMeal? = null,
+    onReviewInWizard: (Int, CarbsType?, ExtendedCarbInput?, String?) -> Unit
 ) {
     val context = LocalContext.current
     val uiLanguageTag = LocalConfiguration.current.locales[0]?.toLanguageTag() ?: "en"
     val scope = rememberCoroutineScope()
-    val activity = LocalActivity.current
     val provider = remember(plugin) { plugin.selectedProvider() }
     val connected = remember(plugin, provider) { plugin.hasConnection(provider) }
     var meal by remember { mutableStateOf("") }
@@ -102,92 +88,45 @@ internal fun AssistantMealScreen(
     var audioAttachment by rememberSaveable { mutableStateOf(false) }
     var attachmentPending by rememberSaveable { mutableStateOf(false) }
     var cameraPhoto by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingCameraPhoto by rememberSaveable { mutableStateOf<String?>(null) }
-    var estimate by remember { mutableStateOf<MealEstimate?>(null) }
-    var history by remember { mutableStateOf(emptyList<MealTurn>()) }
-    var reviewedGrams by remember { mutableStateOf("") }
-    var carbType by remember { mutableStateOf<CarbsType?>(null) }
-    var custom by remember { mutableStateOf(false) }
-    var extendedGrams by remember { mutableStateOf("") }
-    var extendedDelay by remember { mutableStateOf("") }
-    var extendedHours by remember { mutableStateOf("") }
+    val initialEstimate = initialMeal?.turn?.response
+    val initialExtended = initialEstimate?.suggestedExtendedCarbs
+    var initialMedia by remember { mutableStateOf(initialMeal?.media) }
+    var estimate by remember { mutableStateOf(initialEstimate) }
+    var history by remember { mutableStateOf(listOfNotNull(initialMeal?.turn)) }
+    var reviewedGrams by remember {
+        mutableStateOf(initialEstimate?.grams?.let { it - (initialExtended?.grams ?: 0) }?.toString().orEmpty())
+    }
+    var carbType by remember { mutableStateOf(initialEstimate?.suggestedType) }
+    var custom by remember { mutableStateOf(initialExtended != null) }
+    var extendedGrams by remember { mutableStateOf(initialExtended?.grams?.toString().orEmpty()) }
+    var extendedDelay by remember { mutableStateOf(initialExtended?.delayMinutes?.toString().orEmpty()) }
+    var extendedHours by remember { mutableStateOf(initialExtended?.durationHours?.toString().orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-
-    val activeCameraFiles by rememberUpdatedState(listOfNotNull(cameraPhoto, pendingCameraPhoto))
-    DisposableEffect(activity) {
-        onDispose {
-            if (activity?.isChangingConfigurations != true) {
-                activeCameraFiles.forEach { cameraFile(context, it).delete() }
-            }
-        }
-    }
 
     fun selectAttachment(uri: Uri, audio: Boolean, capturedFile: String? = null) {
         cameraPhoto?.takeIf { it != capturedFile }?.let { cameraFile(context, it).delete() }
         cameraPhoto = capturedFile
         attachment = uri
+        initialMedia = null
         audioAttachment = audio
         attachmentPending = true
         estimate = null
         error = ""
     }
 
-    val cameraContract = remember {
-        object : ActivityResultContracts.TakePicture() {
-            override fun createIntent(context: Context, input: Uri): Intent = super.createIntent(context, input).apply {
-                clipData = ClipData.newRawUri("Meal photo", input)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }
-        }
-    }
-    val takePhoto = rememberLauncherForActivityResult(cameraContract) { success ->
-        val filename = pendingCameraPhoto
-        pendingCameraPhoto = null
-        if (filename != null) {
-            val file = cameraFile(context, filename)
-            val uri = cameraPhotoUri(context, file)
-            context.revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            if (success && file.length() > 0) selectAttachment(uri, audio = false, capturedFile = filename)
-            else {
-                file.delete()
-                if (success) error = context.getString(R.string.assistant_camera_error)
-            }
-        }
-    }
-    fun openCamera() {
-        try {
-            val directory = File(context.cacheDir, CAMERA_PHOTOS_DIRECTORY)
-            check(directory.isDirectory || directory.mkdirs())
-            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-            directory.listFiles()?.filter { it.name != cameraPhoto && it.lastModified() < cutoff }?.forEach { it.delete() }
-            val file = File.createTempFile("meal-", ".jpg", directory)
-            pendingCameraPhoto = file.name
-            takePhoto.launch(cameraPhotoUri(context, file))
-        } catch (_: Exception) {
-            pendingCameraPhoto?.let { cameraFile(context, it).delete() }
-            pendingCameraPhoto = null
-            error = context.getString(R.string.assistant_camera_error)
-        }
-    }
-    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) openCamera()
-        else error = context.getString(R.string.assistant_camera_permission)
-    }
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let { selectAttachment(it, false) }
-    }
+    val capture = rememberAssistantCaptureActions(
+        cameraPhoto = cameraPhoto,
+        uiLanguageTag = uiLanguageTag,
+        onImage = { uri, file -> selectAttachment(uri, audio = false, capturedFile = file) },
+        onSpeech = { words ->
+            meal = listOf(meal.trim(), words).filter(String::isNotEmpty).joinToString(" ").take(MAX_MEAL_CHARS)
+            estimate = null
+        },
+        onError = { error = context.getString(it) }
+    )
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { selectAttachment(it, true) }
-    }
-    val recognizer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val words = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!words.isNullOrBlank()) {
-                meal = listOf(meal.trim(), words).filter(String::isNotEmpty).joinToString(" ").take(MAX_MEAL_CHARS)
-                estimate = null
-            }
-        }
     }
 
     val listState = rememberLazyListState()
@@ -218,7 +157,7 @@ internal fun AssistantMealScreen(
                         } catch (_: Exception) {
                             throw MealMediaFailure()
                         }
-                    }
+                    } ?: initialMedia
                     plugin.analyze(provider, submittedText, media, previousTurns, uiLanguageTag)
                 }
                 history = (previousTurns + MealTurn(submittedText, answer)).takeLast(20)
@@ -277,7 +216,7 @@ internal fun AssistantMealScreen(
                     }
                     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
 
-                    if (attachment != null) {
+                    if (attachment != null || initialMedia != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(if (audioAttachment) R.string.assistant_audio_attached else R.string.assistant_photo_attached),
@@ -289,6 +228,7 @@ internal fun AssistantMealScreen(
                                     cameraPhoto?.let { cameraFile(context, it).delete() }
                                     cameraPhoto = null
                                     attachment = null
+                                    initialMedia = null
                                     audioAttachment = false
                                     attachmentPending = false
                                     estimate = null
@@ -308,15 +248,12 @@ internal fun AssistantMealScreen(
                     )
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
-                            enabled = !busy && pendingCameraPhoto == null,
-                            onClick = {
-                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera()
-                                else cameraPermission.launch(Manifest.permission.CAMERA)
-                            }
+                            enabled = !busy && !capture.cameraPending,
+                            onClick = capture.camera
                         ) { Icon(Icons.Filled.PhotoCamera, stringResource(R.string.assistant_camera)) }
                         IconButton(
                             enabled = !busy,
-                            onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            onClick = capture.gallery
                         ) { Icon(Icons.Filled.PhotoLibrary, stringResource(R.string.assistant_image)) }
                         if (provider == AssistantProvider.GOOGLE) {
                             IconButton(enabled = !busy, onClick = { audioPicker.launch("audio/*") }) {
@@ -326,17 +263,7 @@ internal fun AssistantMealScreen(
                         Spacer(Modifier.weight(1f))
                         IconButton(
                             enabled = !busy,
-                            onClick = {
-                                try {
-                                    recognizer.launch(
-                                        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, uiLanguageTag)
-                                    )
-                                } catch (_: android.content.ActivityNotFoundException) {
-                                    error = context.getString(R.string.assistant_speech_error)
-                                }
-                            }
+                            onClick = capture.microphone
                         ) { Icon(Icons.Filled.Mic, stringResource(R.string.assistant_speech)) }
                         FilledIconButton(
                             enabled = connected && !busy && (meal.isNotBlank() || attachmentPending),
@@ -365,8 +292,8 @@ internal fun AssistantMealScreen(
                                 (manual != null || preset != null),
                             onClick = {
                                 if (validNow && enteredGrams != null) {
-                                    if (manual != null) onReviewInWizard(enteredGrams, null, manual)
-                                    else if (preset != null) onReviewInWizard(enteredGrams, preset, null)
+                                    if (manual != null) onReviewInWizard(enteredGrams, null, manual, result.mealNote)
+                                    else if (preset != null) onReviewInWizard(enteredGrams, preset, null, result.mealNote)
                                 }
                             }
                         ) { Text(stringResource(R.string.assistant_use)) }
@@ -541,19 +468,12 @@ private fun ExtendedCarbField(value: String, onChange: (String) -> Unit, label: 
     )
 }
 
-private const val CAMERA_PHOTOS_DIRECTORY = "assistant-camera"
 private const val MAX_MEAL_CHARS = 2000
 private const val MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
 private const val MAX_IMAGE_EDGE = 1600
 private class MealMediaFailure : Exception()
 
-private fun cameraFile(context: Context, name: String): File =
-    File(File(context.cacheDir, CAMERA_PHOTOS_DIRECTORY), name)
-
-private fun cameraPhotoUri(context: Context, file: File): Uri =
-    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-
-private fun readMealMedia(resolver: ContentResolver, uri: Uri, audio: Boolean): MealMedia {
+internal fun readMealMedia(resolver: ContentResolver, uri: Uri, audio: Boolean): MealMedia {
     if (audio) return readMealAudio(resolver, uri)
 
     // Decode at the upload dimensions and re-encode so even large camera photos carry no metadata.

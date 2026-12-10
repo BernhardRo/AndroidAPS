@@ -101,14 +101,14 @@ class ElementNavigatorTest {
     }
 
     @Test
-    fun `prefilled bolus wizard retains the split after protection is granted`() {
+    fun `prefilled bolus wizard retains the split and notes after protection is granted`() {
         resolveProtection(ProtectionResult.GRANTED)
 
-        sut.handleNavigationRequest(NavigationRequest.BolusWizard(45, null, ExtendedCarbInput(20, 60, 3)))
+        sut.handleNavigationRequest(NavigationRequest.BolusWizard(45, null, ExtendedCarbInput(20, 60, 3), notes = "Gemüse & Reis"))
 
         assertThat(mockingDetails(protectionCheck).invocations.single().arguments.first()).isEqualTo(ProtectionCheck.Protection.BOLUS)
         assertThat(navigatedRoutes()).containsExactly(AppRoute.WizardDialog.createRoute(
-            carbs = 45, extendedCarbs = ExtendedCarbInput(20, 60, 3)
+            carbs = 45, notes = "Gemüse & Reis", extendedCarbs = ExtendedCarbInput(20, 60, 3)
         ))
     }
 

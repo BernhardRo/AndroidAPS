@@ -170,7 +170,8 @@ fun MainScreen(
     onStopBolus: () -> Unit = {},
     modifier: Modifier = Modifier,
     calculatorAction: (@Composable (enabled: Boolean, dismiss: () -> Unit) -> Unit)? = null,
-    drawerAction: MainDrawerAction? = null
+    drawerAction: MainDrawerAction? = null,
+    searchAssistant: MainSearchAssistant? = null
 ) {
     LocalDateUtil.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -432,23 +433,27 @@ fun MainScreen(
 
                     // Search results overlay
                     if (searchUiState.isSearchActive) {
-                        SearchResults(
-                            results = searchUiState.results,
-                            wikiResults = searchUiState.wikiResults,
-                            isSearching = searchUiState.isSearching,
-                            isSearchingWiki = searchUiState.isSearchingWiki,
-                            wikiOffline = searchUiState.wikiOffline,
-                            revision = searchUiState.revision,
-                            onResultClick = onSearchResultClick,
-                            onPluginToggle = onSearchPluginToggle,
-                            query = searchUiState.query,
-                            history = searchUiState.history,
-                            onHistoryClick = onSearchHistoryClick,
-                            onHistoryRemove = onSearchHistoryRemove,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(contentPadding)
-                        )
+                        Box(Modifier.fillMaxSize().padding(contentPadding)) {
+                            val localResults: @Composable () -> Unit = {
+                                SearchResults(
+                                    results = searchUiState.results,
+                                    wikiResults = searchUiState.wikiResults,
+                                    isSearching = searchUiState.isSearching,
+                                    isSearchingWiki = searchUiState.isSearchingWiki,
+                                    wikiOffline = searchUiState.wikiOffline,
+                                    revision = searchUiState.revision,
+                                    onResultClick = onSearchResultClick,
+                                    onPluginToggle = onSearchPluginToggle,
+                                    query = searchUiState.query,
+                                    history = searchUiState.history,
+                                    onHistoryClick = onSearchHistoryClick,
+                                    onHistoryRemove = onSearchHistoryRemove,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            if (searchAssistant == null) localResults()
+                            else searchAssistant(searchUiState.query, onSearchQueryChange, localResults)
+                        }
                     }
 
                     // Plugin enable/disable confirmations raised from search results (same dialogs as Config Builder)
@@ -713,3 +718,5 @@ private const val TOP_BAR_SCROLL_THRESHOLD_PX = 4f
  * this centers the 12 dp label between the two.
  */
 private val VERSION_LABEL_LIFT: Dp = 6.dp
+
+typealias MainSearchAssistant = @Composable (String, (String) -> Unit, @Composable () -> Unit) -> Unit

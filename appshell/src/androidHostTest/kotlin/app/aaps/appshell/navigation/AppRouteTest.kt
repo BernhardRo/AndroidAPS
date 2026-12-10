@@ -140,6 +140,12 @@ class AppRouteTest {
     }
 
     @Test
+    fun wizardDialog_encodesNotesWithoutCreatingAdditionalParameters() {
+        assertThat(AppRoute.WizardDialog.createRoute(carbs = 45, notes = "Gemüse & Reis #1"))
+            .isEqualTo("wizard_dialog?carbs=45&notes=Gem%C3%BCse%20%26%20Reis%20%231")
+    }
+
+    @Test
     fun pluginContent_embedsIndex() {
         assertThat(AppRoute.PluginContent.createRoute(7)).isEqualTo("plugin_content/7")
     }

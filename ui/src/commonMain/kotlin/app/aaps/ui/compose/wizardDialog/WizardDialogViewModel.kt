@@ -200,7 +200,7 @@ class WizardDialogViewModel(
         // Load saved preferences
         val useTrend = preferences.get(BooleanNonKey.WizardIncludeTrend)
         val useCOB = preferences.get(BooleanNonKey.WizardIncludeCob)
-        val showNotes = preferences.get(BooleanKey.OverviewShowNotesInDialogs)
+        val showNotes = !initialNotes.isNullOrBlank() || preferences.get(BooleanKey.OverviewShowNotesInDialogs)
         val useBolusAdvisor = preferences.get(BooleanKey.OverviewUseBolusAdvisor)
 
         val storedPercentage = preferences.get(IntKey.OverviewBolusPercentage)

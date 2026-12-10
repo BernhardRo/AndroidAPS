@@ -50,6 +50,22 @@ internal suspend fun collectReviewData(
     // Relative seconds keep the export compact and avoid repeating absolute timestamps.
     fun offset(timestamp: Long) = (timestamp - start) / 1000
     val history = db.getEffectiveProfileSwitchesFromTimeToTime(start, now, ascending = true)
+    val carbs = db.getCarbsFromTimeNotExpanded(start, ascending = true)
+        .filter { it.isValid && it.timestamp <= now && it.amount.isFinite() }
+    val mealNotes = buildList {
+        carbs.forEach { entry ->
+            val note = entry.notes?.trim()
+            if (entry.timestamp >= start && entry.amount > 0 && !note.isNullOrEmpty()) {
+                add(MealReviewNote(entry.timestamp, "carbs", note))
+            }
+        }
+        db.getBolusCalculatorResultsFromTime(start, ascending = true).forEach { entry ->
+            val note = entry.note.trim()
+            if (entry.isValid && entry.timestamp in start..now && entry.carbs.isFinite() && entry.carbs > 0 && note.isNotEmpty()) {
+                add(MealReviewNote(entry.timestamp, "bolus_calculator", note))
+            }
+        }
+    }.distinctBy { it.timestamp to it.text }.sortedBy { it.timestamp }
     val below = glucose.count { it.value < 70 }
     val above = glucose.count { it.value > 180 }
     val glucoseSummary = JSONObject()
@@ -77,8 +93,8 @@ internal suspend fun collectReviewData(
         .put("effective_profile_changes", history.filter { it.isValid }.rows { it.forReview(offset(it.timestamp)) })
         .put("bolus_rows_seconds_units_type_is_basal", db.getBolusesFromTimeToTime(start, now, ascending = true)
             .filter { it.isValid && it.amount.isFinite() }.rows { row(offset(it.timestamp), it.amount, it.type.name, it.isBasalInsulin) })
-        .put("carb_rows_seconds_grams_duration_seconds", db.getCarbsFromTimeNotExpanded(start, ascending = true)
-            .filter { it.isValid && it.timestamp <= now && it.amount.isFinite() }.rows { row(offset(it.timestamp), it.amount, it.duration / 1000) })
+        .put("carb_rows_seconds_grams_duration_seconds", carbs.rows { row(offset(it.timestamp), it.amount, it.duration / 1000) })
+        .put("meal_note_rows_seconds_source_text", mealNotes.rows { row(offset(it.timestamp), it.source, it.text) })
         .put("temp_basal_rows_seconds_rate_is_absolute_duration_seconds_type", db.getTemporaryBasalsStartingFromTimeToTime(start, now, ascending = true)
             .filter { it.isValid && it.rate.isFinite() }.rows { row(offset(it.timestamp), it.rate, it.isAbsolute, it.duration / 1000, it.type.name) })
         .put("extended_bolus_rows_seconds_units_duration_seconds_emulates_basal", db.getExtendedBolusesStartingFromTimeToTime(start, now, ascending = true)
@@ -117,6 +133,8 @@ internal fun buildReviewChatInput(
     })
     .put("latest_user_message", message)
     .toString()
+
+private data class MealReviewNote(val timestamp: Long, val source: String, val text: String)
 
 private fun EPS.forReview(startOffset: Long): JSONObject = JSONObject()
     .put("profile_name", originalProfileName.takeIf { it.isNotBlank() } ?: JSONObject.NULL)

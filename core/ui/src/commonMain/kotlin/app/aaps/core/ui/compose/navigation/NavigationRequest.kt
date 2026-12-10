@@ -9,7 +9,7 @@ import app.aaps.core.interfaces.navigation.ElementType
 sealed class NavigationRequest {
     data class Element(val type: ElementType) : NavigationRequest()
     data class QuickWizard(val guid: String) : NavigationRequest()
-    data class BolusWizard(val carbs: Int, val carbsType: CarbsType?, val extendedCarbs: ExtendedCarbInput?) : NavigationRequest()
+    data class BolusWizard(val carbs: Int, val carbsType: CarbsType?, val extendedCarbs: ExtendedCarbInput?, val notes: String? = null) : NavigationRequest()
     data class Plugin(val className: String) : NavigationRequest()
     data class PluginPreferences(val pluginKey: String) : NavigationRequest()
 

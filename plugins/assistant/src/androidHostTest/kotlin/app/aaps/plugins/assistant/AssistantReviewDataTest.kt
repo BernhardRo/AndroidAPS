@@ -1,5 +1,6 @@
 package app.aaps.plugins.assistant
 
+import app.aaps.core.data.model.BCR
 import app.aaps.core.data.model.CA
 import app.aaps.core.data.model.EPS
 import app.aaps.core.data.model.GV
@@ -33,7 +34,7 @@ class AssistantReviewDataTest {
     private val activePlugin: ActivePlugin = mock()
 
     @Test
-    fun `export includes effective profile names while filtering invalid records and private notes`() = runBlocking {
+    fun `export includes meal notes in range while omitting unrelated and invalid records`() = runBlocking {
         val currentProfile = EPS(
             timestamp = start + 900_000, basalBlocks = listOf(Block(1.days.inWholeMilliseconds, 0.8)),
             icBlocks = emptyList(), isfBlocks = emptyList(), targetBlocks = emptyList(),
@@ -49,12 +50,27 @@ class AssistantReviewDataTest {
             listOf(glucose(0, 60.0), glucose(300, 240.0).copy(isValid = false), glucose(900, 120.0))
         )
         whenever(db.getCarbsFromTimeNotExpanded(start, true)).thenReturn(
-            listOf(CA(timestamp = start + 600_000, duration = 3_600_000, amount = 30.0, notes = "private note"))
+            listOf(
+                CA(timestamp = start + 600_000, duration = 3_600_000, amount = 30.0, notes = "  Gemüse-Pizza, dünner Boden  "),
+                CA(timestamp = start - 60_000, duration = 3_600_000, amount = 20.0, notes = "private earlier note"),
+                CA(timestamp = start + 120_000, duration = 0, amount = 15.0, notes = "private invalid note", isValid = false),
+                CA(timestamp = now + 60_000, duration = 0, amount = 10.0, notes = "private later note")
+            )
         )
 
         whenever(db.getEffectiveProfileSwitchesFromTimeToTime(start, now, true)).thenReturn(
             listOf(currentProfile.copy(timestamp = start + 300_000, originalProfileName = "Sport"), currentProfile)
         )
+        val wizardMeal: BCR = mock()
+        whenever(wizardMeal.isValid).thenReturn(true)
+        whenever(wizardMeal.timestamp).thenReturn(start + 300_000)
+        whenever(wizardMeal.carbs).thenReturn(30.0)
+        whenever(wizardMeal.note).thenReturn("Mittagessen, Gemüse-Pizza")
+        val wizardCorrection: BCR = mock()
+        whenever(wizardCorrection.isValid).thenReturn(true)
+        whenever(wizardCorrection.timestamp).thenReturn(start + 120_000)
+        whenever(wizardCorrection.note).thenReturn("private correction note")
+        whenever(db.getBolusCalculatorResultsFromTime(start, true)).thenReturn(listOf(wizardMeal, wizardCorrection))
         whenever(db.getRunningModesFromTimeToTime(start, now, true)).thenReturn(emptyList())
         whenever(db.getBolusesFromTimeToTime(start, now, true)).thenReturn(emptyList())
         whenever(db.getTemporaryBasalsStartingFromTimeToTime(start, now, true)).thenReturn(emptyList())
@@ -85,6 +101,14 @@ class AssistantReviewDataTest {
         val carbs = data.getJSONArray("carb_rows_seconds_grams_duration_seconds").getJSONArray(0)
         assertEquals(600, carbs.getInt(0))
         assertEquals(3600, carbs.getInt(2))
+        val notes = data.getJSONArray("meal_note_rows_seconds_source_text")
+        assertEquals(2, notes.length())
+        assertEquals(300, notes.getJSONArray(0).getInt(0))
+        assertEquals("bolus_calculator", notes.getJSONArray(0).getString(1))
+        assertEquals("Mittagessen, Gemüse-Pizza", notes.getJSONArray(0).getString(2))
+        assertEquals(600, notes.getJSONArray(1).getInt(0))
+        assertEquals("carbs", notes.getJSONArray(1).getString(1))
+        assertEquals("Gemüse-Pizza, dünner Boden", notes.getJSONArray(1).getString(2))
         assertFalse(payload.contains("private"))
     }
 

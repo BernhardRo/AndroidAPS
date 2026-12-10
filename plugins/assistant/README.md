@@ -29,7 +29,7 @@ Eine erfolgreiche Anmeldung bestätigt zunächst die Identität. Ob dein Tarif f
 
 ## Profil, Einstellungen und Verlauf analysieren
 
-Öffne das linke Seitenmenü und tippe auf **KI-Assistent**. Wähle 3, 7 oder 14 Tage und ergänze bei Bedarf eine Frage. Beim Senden erhält der gewählte Anbieter den Glukoseverlauf, die Behandlungen, die wirksamen Profile mit ihren Namen und Profilwechseln, den Loop-Modus, die installierte AAPS-Version und ausgewählte aktuelle Einstellungen. Behandlungsnotizen und Gerätekennungen werden weggelassen.
+Öffne das linke Seitenmenü und tippe auf **KI-Assistent**. Wähle 3, 7 oder 14 Tage und ergänze bei Bedarf eine Frage. Beim Senden erhält der gewählte Anbieter den Glukoseverlauf, die Behandlungen, die wirksamen Profile mit ihren Namen und Profilwechseln, den Loop-Modus, die installierte AAPS-Version und ausgewählte aktuelle Einstellungen. Gespeicherte Mahlzeitennotizen aus dem gewählten Zeitraum fließen ebenfalls ein. Andere Behandlungsnotizen und Gerätekennungen werden weggelassen.
 
 Aktiviere bei Bedarf **Loop-Ergebnisse, Prognosen und erfasste Ereignisse einbeziehen**. AAPS ergänzt stündliche Zählwerte, ausgewählte Loop-Entscheidungen und Prognosezusammenfassungen sowie erfasste Bewegungs-, Hypo-, Sensor- und Pumpenereignisse. Den tatsächlichen Essenszeitpunkt oder weitere Beobachtungen kannst du im Chat ergänzen.
 
@@ -39,13 +39,17 @@ Der Bericht beschreibt Datenabdeckung, belastbare Glukose- und Insulinkennzahlen
 
 Öffne das Zahnrad in der **Schnellstartleiste**. Füge bei den verfügbaren Aktionen unter **Kommunikation** den **AI Assistant** hinzu. Das KI-Symbol in der Leiste öffnet jetzt direkt den Mahlzeitenassistenten. Der Eintrag ist verfügbar, sobald das Plugin aktiviert ist.
 
+## KI in der Hauptsuche
+
+Tippe auf die Hauptsuche und gib einen Suchbegriff wie bisher ein. Mit **Senden** stellst du eine Frage zum AAPS-Menü, zu Einstellungen oder zur Diabetes-Dokumentation. Du kannst im Chat antworten und nachfragen oder zwischen Suchergebnissen und KI-Chat wechseln. Kamera, Galerie und Diktat stehen unter dem Suchfeld. Erkennt der Assistent eine Mahlzeit, öffnet er die Mahlzeitenanalyse mit der vorbereiteten Schätzung und dem Zugang zum Bolusrechner.
+
 ## Mahlzeit analysieren
 
 1. Tippe auf das KI-Symbol in der **Schnellstartleiste** oder öffne **Behandlungen** und tippe dort auf das KI-Symbol neben dem **Bolusrechner**.
 2. Beschreibe die Mahlzeit und, wenn bekannt, die Menge. Links kannst du ein Foto aufnehmen oder auswählen. Rechts findest du **Diktieren** und **Senden**.
 3. Lies die Antwortkarte. Sie enthält eine Begründung und gegebenenfalls Angaben zur Aufnahme, zu eCarbs und zu Unsicherheiten. Wenn die KI nachfragt, antworte im Feld **Antwort oder Ergänzung**.
 4. Prüfe **KH jetzt** und gegebenenfalls **eCarbs**, Start und Dauer. Alle Werte bleiben vor der Übergabe bearbeitbar.
-5. Tippe auf **Bolusrechner öffnen**. Die weitere Prüfung und Bestätigung erfolgt im regulären AAPS-Dialog.
+5. Tippe auf **Bolusrechner öffnen**. Im regulären AAPS-Dialog kannst du die vorgeschlagene Notiz mit Mahlzeitennamen und kurzen Merkmalen prüfen und bearbeiten. AAPS speichert sie mit dem bestätigten Eintrag.
 
 <img src="docs/screenshots/meal-chat-input.png" width="285" alt="Mahlzeiteneingabe bei geöffneter Tastatur mit Kamera, Bildauswahl, Audio, Diktat und Senden"> <img src="docs/screenshots/meal-chat.jpg" width="285" alt="Mahlzeitenchat mit Fotoanhang, Antwortkarte, Eingabezeile und getrenntem eCarbs-Vorschlag">
 

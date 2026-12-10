@@ -110,7 +110,7 @@ internal fun formattedReportDate(instant: Instant, locale: Locale): String =
 private fun String.htmlEscaped(): String =
     replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
 
-private val documentationLink = Regex("""https://(?:androidaps\.readthedocs\.io|wiki\.aaps\.app)/[A-Za-z0-9._~/%?#=&+-]+""")
+internal val documentationLink = Regex("""https://(?:androidaps\.readthedocs\.io|wiki\.aaps\.app)/[A-Za-z0-9._~/%?#=&+-]+""")
 
 private fun String.htmlWithDocumentationLinks(): String = buildString {
     var position = 0

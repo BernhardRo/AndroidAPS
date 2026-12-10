@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import app.aaps.core.data.plugin.PluginType
 import app.aaps.core.interfaces.configuration.Config
@@ -65,6 +66,7 @@ class AssistantPlugin(
 
     private val settings = context.getSharedPreferences("ai_assistant", Context.MODE_PRIVATE)
     private val api = MealAnalysisApi()
+    private var searchMeal: SearchMeal? = null
     internal val openAiAccount = OpenAiAccountAuth(settings, secureEncrypt)
 
     init {
@@ -94,8 +96,10 @@ class AssistantPlugin(
 
         if (isEnabled()) {
             val navigate = LocalPluginNavigationRequest.current
-            AssistantMealScreen(this, constraintsChecker.getMaxCarbsAllowed().value()) { carbs, type, extendedCarbs ->
-                navigate(NavigationRequest.BolusWizard(carbs, type, extendedCarbs))
+            val initialMeal = remember { searchMeal }
+            LaunchedEffect(initialMeal) { if (searchMeal === initialMeal) searchMeal = null }
+            AssistantMealScreen(this, constraintsChecker.getMaxCarbsAllowed().value(), initialMeal) { carbs, type, extendedCarbs, notes ->
+                navigate(NavigationRequest.BolusWizard(carbs, type, extendedCarbs, notes))
             }
         }
     }
@@ -168,6 +172,33 @@ class AssistantPlugin(
         val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
         if (key.isEmpty()) throw MealAnalysisFailure(401)
         return api.estimate(provider, model(provider, useAccount), key, text, media, history, uiLanguageTag, useAccount, reasoning(provider))
+    }
+
+    @Composable
+    fun RenderSearch(
+        query: String,
+        onQueryChange: (String) -> Unit,
+        documentation: (String) -> String,
+        onOpenMeal: () -> Unit,
+        localResults: @Composable () -> Unit
+    ) {
+        AssistantSearch(query, onQueryChange, this, documentation, onMeal = { meal ->
+            searchMeal = meal
+            onOpenMeal()
+        }, localResults = localResults)
+    }
+
+    internal suspend fun askFromSearch(
+        provider: AssistantProvider, text: String, media: MealMedia?, history: List<MealTurn>, language: String, documentation: String
+    ): MealEstimate {
+        check(isEnabled() && selectedProvider() == provider)
+        val useAccount = usesOpenAiAccount(provider)
+        val key = if (useAccount) openAiAccount.accessToken() else loadKey(provider)
+        if (key.isEmpty()) throw MealAnalysisFailure(401)
+        return api.estimate(
+            provider, model(provider, useAccount), key, text, media, history, language, useAccount, reasoning(provider),
+            fromSearch = true, documentation = documentation, aapsVersion = config.VERSION_NAME
+        )
     }
 
     @Composable

@@ -99,6 +99,7 @@ import app.aaps.core.ui.compose.FallbackViewModelFactory
 import app.aaps.core.ui.compose.MetroAppCompatActivity
 import app.aaps.core.ui.compose.MetroViewModelFactoryOwner
 import app.aaps.core.ui.compose.navigation.NavigationRequest
+import app.aaps.core.ui.search.SearchableItem
 import app.aaps.core.ui.compose.pump.PumpCommunicationStatus
 import app.aaps.core.utils.isRunningRealPumpTest
 import app.aaps.implementation.alerts.AndroidAlertPlatform
@@ -611,6 +612,27 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                             icon = Icons.Default.AutoAwesome,
                             onClick = { navController.navigate(ASSISTANT_REVIEW_ROUTE) { launchSingleTop = true } }
                         ),
+                        searchAssistant = { query, onQueryChange, localResults ->
+                            if (assistantPlugin.isEnabled()) {
+                                assistantPlugin.RenderSearch(
+                                    query = query,
+                                    onQueryChange = onQueryChange,
+                                    documentation = { text ->
+                                        val search = searchViewModel.uiState.value
+                                        if (search.query != text || search.isSearchingWiki) ""
+                                        else search.wikiResults.mapNotNull { it.item as? SearchableItem.Wiki }.take(3)
+                                            .joinToString("\n\n") { page ->
+                                                "${page.wikiTitle}\n${page.url}\n${page.snippet.orEmpty().take(500)}"
+                                            }
+                                    },
+                                    onOpenMeal = {
+                                        searchViewModel.onSearchModeDeactivated()
+                                        handleNavigationRequest(NavigationRequest.Plugin(assistantPlugin::class.simpleName.orEmpty()), navController)
+                                    },
+                                    localResults = localResults
+                                )
+                            } else localResults()
+                        },
                         calculatorAction = { enabled, dismiss ->
                             if (assistantPlugin.isEnabled()) {
                                 IconButton(
