@@ -41,7 +41,7 @@ Der Bericht beschreibt Datenabdeckung, belastbare Glukose- und Insulinkennzahlen
 
 ## KI in der Hauptsuche
 
-Tippe auf die Hauptsuche und gib einen Suchbegriff wie bisher ein. Mit **Senden** stellst du eine Frage zum AAPS-Menü, zu Einstellungen oder zur Diabetes-Dokumentation. Du kannst im Chat antworten und nachfragen oder zwischen Suchergebnissen und KI-Chat wechseln. Kamera, Galerie und Diktat stehen unter dem Suchfeld. Erkennt der Assistent eine Mahlzeit, öffnet er die Mahlzeitenanalyse mit der vorbereiteten Schätzung und dem Zugang zum Bolusrechner.
+Tippe auf die Hauptsuche und gib einen Suchbegriff wie bisher ein. Über das **KI-Symbol (Funkelsterne)** unter dem Suchfeld stellst du eine Frage zum AAPS-Menü, zu Einstellungen oder zur Diabetes-Dokumentation. Du kannst im Chat antworten und nachfragen oder zwischen Suchergebnissen und KI-Chat wechseln. Kamera, Galerie und Diktat stehen unter dem Suchfeld. Erkennt der Assistent eine Mahlzeit, öffnet er die Mahlzeitenanalyse mit der vorbereiteten Schätzung und dem Zugang zum Bolusrechner.
 
 ## Mahlzeit analysieren
 

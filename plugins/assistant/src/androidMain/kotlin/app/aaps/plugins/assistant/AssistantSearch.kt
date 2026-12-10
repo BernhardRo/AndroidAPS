@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -169,7 +169,7 @@ internal fun AssistantSearch(
                 Icon(Icons.Default.Mic, stringResource(R.string.assistant_speech))
             }
             FilledIconButton(onClick = ::send, enabled = ready && !busy && (query.isNotBlank() || attachment != null)) {
-                Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.assistant_send, provider.label))
+                Icon(Icons.Default.AutoAwesome, stringResource(R.string.assistant_send, provider.label))
             }
         }
         Text(
