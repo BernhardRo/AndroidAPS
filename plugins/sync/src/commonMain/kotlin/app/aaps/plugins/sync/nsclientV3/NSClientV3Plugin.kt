@@ -395,10 +395,7 @@ class NSClientV3Plugin(
                             refreshInterval = T.mins(1).msecs()
                         }
                     }
-                if (needsPolling())
-                    executeLoop("MAIN_LOOP")
-                else
-                    nsClientRepository.addLog("● TICK", "")
+                runScheduledSync()
                 delay(refreshInterval)
             }
         }
@@ -440,6 +437,19 @@ class NSClientV3Plugin(
     @VisibleForTesting
     internal fun needsPolling(): Boolean =
         !websocketNeeded || !nsConnection.supportsWebsocket || !nsConnection.connected.value
+
+    @VisibleForTesting
+    internal fun runScheduledSync() {
+        if (needsPolling()) {
+            executeLoop("MAIN_LOOP")
+        } else {
+            nsClientRepository.addLog("● TICK", "")
+            // The Nightscout web editor writes food through API v1 without a storage socket event.
+            if (initialLoadFinished && isAllowed && !preferences.get(NsclientBooleanKey.NsPaused) && !nsLoadExecutor.isRunning) {
+                nsLoadExecutor.runDetached(NsLoadStep.FOODS)
+            }
+        }
+    }
 
     /**
      * WS-push entry for client-control envelopes. NSClientV3Service routes settings-collection

@@ -72,7 +72,7 @@ class NsConnectHandlerTest : TestBaseWithProfile() {
         sut.onConnectStorage(socket) {}
 
         assertThat(socket.emittedEvent).isEqualTo("subscribe")
-        listOf("devicestatus", "entries", "profile", "treatments", "foods", "settings").forEach {
+        listOf("devicestatus", "entries", "profile", "treatments", "food", "foods", "settings").forEach {
             assertThat(socket.emittedPayload).contains(it)
         }
     }

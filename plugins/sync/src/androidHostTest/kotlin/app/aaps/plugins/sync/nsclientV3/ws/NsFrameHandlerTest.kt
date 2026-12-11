@@ -94,6 +94,16 @@ class NsFrameHandlerTest : TestBaseWithProfile() {
         verify(storeDataForDb).requestStoreTreatments(fullSync = false)
     }
 
+    @Test
+    fun `food document from Nightscout is processed and queued for storage`() {
+        val doc = """{"identifier":"f1","srvModified":1000,"type":"food","name":"Apple","portion":100,"carbs":12}"""
+
+        sut.onDataCreateUpdate(envelope("food", doc))
+
+        verify(nsIncomingDataProcessor).processFood(any())
+        verify(storeDataForDb).requestStoreFoods()
+    }
+
     /**
      * A live frame must never ask for the first-load cursor to be advanced.
      *

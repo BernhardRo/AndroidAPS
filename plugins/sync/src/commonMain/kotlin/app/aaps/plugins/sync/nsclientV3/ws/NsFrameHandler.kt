@@ -124,7 +124,7 @@ class NsFrameHandler(
                 storeDataForDb.requestStoreTreatments(fullSync = false)
             }
 
-            "foods"        -> decode(collection, raw) { docString.toNSFood() }?.let {
+            "food", "foods" -> decode(collection, raw) { docString.toNSFood() }?.let {
                 nsIncomingDataProcessor().processFood(listOf(it))
                 storeDataForDb.requestStoreFoods()
             }
