@@ -105,12 +105,6 @@ enum class NotificationId(
     EQUIL_ALARM(URGENT, PUMP),
     EQUIL_ALARM_INSULIN(URGENT, PUMP),
 
-    // Pump — Dana
-    DANA_PUMP_ALARM(URGENT, PUMP),
-
-    // "Bolus block" enabled in pump settings - blocks all bolus delivery (wrong configuration for AAPS)
-    DANA_BOLUS_BLOCK(URGENT, PUMP),
-
     // Pump — Dana emulator
     PUMP_EMULATOR_DISPLAY(INFO, PUMP),
 
@@ -141,12 +135,13 @@ enum class NotificationId(
     // Sync — Nightscout
     NSCLIENT_VERSION_DOES_NOT_MATCH(NORMAL, SYNC),
     NSCLIENT_PAIRING_ORPHAN(NORMAL, SYNC),
+    // Once, after the update that made a master upload only: see SyncChangeNotice
+    NSCLIENT_SYNC_CHANGED(NORMAL, SYNC),
     OPEN_HUMANS_SIGNED_OUT(NORMAL, SYNC),
 
     // Sync — SMS
     INVALID_PHONE_NUMBER(IMPORTANT, SYNC),
     INVALID_MESSAGE_BODY(NORMAL, SYNC),
-    APPROACHING_DAILY_LIMIT(IMPORTANT, SYNC),
 
     // System
     TOAST_ALARM(URGENT, SYSTEM),

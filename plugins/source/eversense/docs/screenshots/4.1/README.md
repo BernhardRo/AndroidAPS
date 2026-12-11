@@ -11,6 +11,6 @@ English Android screenshots with simulated transmitters and readings. The settin
 | [glucose.png](glucose.png) | Glucose history and the source of each reading |
 | [pairing.png](pairing.png) | Pairing wizard preparation |
 | [pairing-scan.png](pairing-scan.png) | Transmitter scan and selection |
-| [calibration.png](calibration.png) | AAPS calibration form opened from Eversense status |
 | [settings-placement.png](settings-placement.png) | Eversense settings with placement available while cloud upload is off |
+| [calibration.png](calibration.png) | AAPS calibration form opened from Eversense status |
 | [placement-365.png](placement-365.png) | Live placement signal from the emulated Eversense 365 |

@@ -1,6 +1,6 @@
 # Historical Eversense screenshots
 
-These screenshots document the original Android interface from the [master branch guide](https://github.com/BernhardRo/AndroidAPS/blob/master/plugins/eversense/README.md). The current pairing and calibration flows on this branch are described in the [technical documentation](../../TECHNICAL.md).
+These screenshots document the original Android interface from the [master branch guide](https://github.com/BernhardRo/AndroidAPS/blob/master/plugins/eversense/README.md). See the [AAPS 4.1 screenshot index](4.1/README.md) and [technical documentation](../../TECHNICAL.md) for the current interface.
 
 These PNGs are unmodified Android screenshots from AAPS 4.0.0, commit `5d85b5094e`, captured on a Pixel 6a emulator running Android 16 (API 36.1), at 1080 × 2400 pixels. The app uses English, dark theme and the default color scheme. No DMS credentials, transmitter identifiers or patient readings were entered.
 
@@ -28,4 +28,4 @@ adb -s <emulator-serial> shell screencap -p /sdcard/eversense-screen.png
 adb -s <emulator-serial> pull /sdcard/eversense-screen.png <filename>.png
 ```
 
-Check the image against the current UI before replacing it. Keep credentials empty and use a disconnected emulator to avoid publishing private device or health data. The parent README displays images at 320 pixels wide and explains controls using their visible labels.
+Check the image against the current UI before replacing it. Keep credentials empty and use a disconnected emulator to avoid publishing private device or health data.

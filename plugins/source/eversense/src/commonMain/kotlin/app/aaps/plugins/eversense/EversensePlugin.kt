@@ -33,6 +33,8 @@ import app.aaps.core.keys.LongNonKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.keys.interfaces.TextRef.Companion.withArgs
+import app.aaps.core.keys.interfaces.withCompose
+import app.aaps.core.ui.compose.ComposeScreenContent
 import app.aaps.core.ui.compose.icons.IcPluginEversense
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.plugins.eversense.alerts.EversenseAlertKind
@@ -45,11 +47,9 @@ import app.aaps.plugins.eversense.enums.CalibrationReadiness
 import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
-import app.aaps.core.keys.interfaces.withClick
-import app.aaps.core.keys.interfaces.withCompose
-import app.aaps.core.ui.compose.ComposeScreenContent
-import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
 import app.aaps.plugins.eversense.keys.EversensePlacementAction.PlaceTransmitter
+import app.aaps.core.keys.interfaces.withClick
+import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
 import app.aaps.plugins.eversense.models.ActiveAlarm
 import app.aaps.plugins.eversense.models.EversenseCGMResult
@@ -59,6 +59,7 @@ import app.aaps.plugins.eversense.placement.EversensePlacementPreferencesScreen
 import app.aaps.plugins.eversense.storage.EversenseStore
 import app.aaps.plugins.eversense.storage.edit
 import app.aaps.plugins.eversense.ui.EversenseComposeContent
+import app.aaps.plugins.eversense.util.DmsHttpClient
 import app.aaps.plugins.eversense.util.EversenseHttpE3Util
 import app.aaps.plugins.eversense.util.StorageKeys
 import app.aaps.plugins.source.AbstractBgSourcePlugin
@@ -697,7 +698,12 @@ class EversensePlugin(
             aapsLogger, prefs, readings, txId, alerts = state.activeAlarms)
         aapsLogger.info(LTag.BGSOURCE, "Eversense batch upload (E3 device events): success=$deviceEvents")
         if (deviceEvents && cloudUploadEnabled()) {
-            EversenseHttpE3Util.putAppValues(aapsLogger, prefs, config.VERSION_NAME)
+            DmsHttpClient.putAppValues(
+                aapsLogger,
+                config.VERSION_NAME,
+                careBaseUrl = { EversenseHttpE3Util.careBaseUrl(prefs) },
+                getToken = { EversenseHttpE3Util.getOrRefreshToken(aapsLogger, prefs) }
+            )
         }
         return deviceEvents
     }

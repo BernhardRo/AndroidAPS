@@ -7,21 +7,21 @@ How the Eversense E3 and 365 driver in this module works: who owns what, how dat
 and what is not known yet. It is not a claim that every transmitter and firmware works.
 
 See the [Eversense user guide](README.md) for the settings and status screens. The pairing wizard is on the plugin's screen.
-The [AAPS 4.1 screenshots](docs/screenshots/4.1/README.md) show the connected status, transmitter alarm editor, glucose history, pairing, calibration, and placement.
+The [AAPS 4.1 screenshots](docs/screenshots/4.1/README.md) show the plugin settings, connected status, transmitter alarm editor, glucose history, pairing, calibration, and placement.
 
 ## Status screen and related views
 
-**Manage → CGM → Eversense** opens `EversenseComposeContent`. Its Status tab displays the connection and transmitter rows supplied by `EversenseStatusViewModel`. **Sync now** refreshes the transmitter, and **Transmitter Placement** opens `EversensePlacementScreen`, which shows live signal quality and guidance. **Calibrate transmitter** routes to the shared AAPS calibration form. The bottom action grid puts sync and pairing on the left, and placement and calibration on the right. On narrower screens, the shared button layout can move longer buttons to their own rows. **Pair transmitter** opens the full pairing wizard, including when a transmitter is already paired. The second tab uses the shared `BgSourceScreen` to show recorded glucose readings and their source.
+**Manage → CGM → Eversense** opens `EversenseComposeContent`. Its Status tab displays the connection and transmitter rows supplied by `EversenseStatusViewModel`. **Sync now** refreshes the transmitter, and **Transmitter Placement** opens `EversensePlacementScreen`, which shows live signal quality and guidance. **Calibrate transmitter** routes to the shared AAPS calibration form. With no transmitter paired, **Pair transmitter** opens the full pairing wizard. With one paired, **Unpair** (asked first) forgets it instead, as on a pump. The second tab uses the shared `BgSourceScreen` to show recorded glucose readings and their source.
 
 The status, placement, pairing, and transmitter alarm text is defined in the Eversense string resources. Eversense also supplies the transmitter-specific calibration notices. Android and iOS use the shared `EversenseStrings` generated from those resources. Common controls and labels in the glucose and calibration views use the AAPS translations.
 
 The status screen labels the serial rows **Transmitter** and **Sensor**. The 365 reads both from the existing sensor information response. The linked sensor serial uses the manufacturer's display byte order and excludes the last two protocol bytes. For E3, the driver reads the linked sensor register and displays the lower three bytes as a decimal number. Firmware that rejects that read can still complete a sync. The driver associates each serial with the active Bluetooth device ID, which is used only to choose whether to show it or a dash. The E3 driver has no separate hardware serial for the transmitter.
 
-**Transmitter Placement** in the Eversense settings opens the same guide as the status screen. Both entry points use the same view model and stop diagnostic readings when the guide closes or the app moves to the background.
+**Transmitter Placement** in the Eversense settings opens the same guide as the status screen. Both entry points use `EversensePlacementViewModel` and the same lifecycle to stop diagnostic readings when the guide closes or the app moves to the background.
 
 The placement guide's diagnostic signal reading is already scaled to 0–100%. In the status row, the stored signal can also come from an Eversense 365 glucose packet. The status view model clamps that value to 0–100% before formatting it and selecting the signal label.
 
-**Sync now** forces the driver to refresh over the existing Bluetooth connection before reading glucose. On 365 it also lets the existing glucose reader check for missing records. The DMS uploader runs on its hourly schedule.
+**Sync now** forces the driver to refresh over the existing Bluetooth connection before reading glucose. On 365 it also lets the existing glucose reader check for missing records. The DMS uploader runs hourly and can also be started from Eversense settings.
 
 The short labels follow these names in the manufacturer's localized materials.
 
@@ -47,7 +47,7 @@ and iOS; the platforms add only small parts.
 | Driver | Connection control, one session per Bluetooth link, packets, 365 authentication | `EversenseDriver`, `EversenseSession` |
 | Eversense cloud (DMS) | Sign-in, 365 registration, upload; ktor | `DmsHttpClient`, `EversenseHttp365Util`, `EversenseHttpE3Util` |
 | Pairing | The pairing wizard, what the user has to fix | `EversensePairing`, `EversensePairingViewModel`, `cgmAttention` |
-| Screens | Status and Glucose tabs; pairing wizard and placement guide inside the same screen. The status tab is the pumps' `PumpOverviewScreen`: a banner (pairing, missing or refused login, or Bluetooth connection), label and value rows, the picture, and the transmitter actions at the bottom (including Pair transmitter) | `EversenseComposeContent`, `EversenseStatusViewModel`, `EversensePlacementScreen` |
+| Screens | Status and Glucose tabs; pairing wizard and placement guide inside the same screen. The status tab is the pumps' `PumpOverviewScreen`: a banner (pairing, missing or refused login, or Bluetooth connection), label and value rows, the picture, and the transmitter actions at the bottom (Pair transmitter, or Unpair when one is paired) | `EversenseComposeContent`, `EversenseStatusViewModel`, `EversensePlacementScreen` |
 | Account settings | The status row opens a sign-in dialog without starting a Bluetooth scan. | `EversenseAccountDialog`, `EversensePairingViewModel` |
 | Shared AAPS code | Bluetooth, calibration routing and the CGM driver contract | `BleCentral`, `BgSource`, `CgmDriver`, `MasterRecordWriter` |
 
@@ -131,13 +131,13 @@ flight.
 
 ## Pairing, login and authentication
 
-The wizard asks for the model and region (E3 or 365, USA or other countries), checks the login with that model's server, scans
+The wizard asks for the model (E3 USA, E3 other countries, 365 USA, 365 other countries), checks the login with that model's server, scans
 for transmitters for 10 seconds and connects. The scan looks for the Eversense Bluetooth service, as Trio does, not
 for a name: E3 names start with `T`, but a test transmitter showed `D313640`. A device with no name is left out. The
 transmitter is found only in its pairing mode (its button pressed three times). A scan that found nothing says so, and why when
-Bluetooth is off or not allowed, with "Scan again". The driver stores the login outside exported settings, so a new phone pairs again. Selecting a transmitter in the wizard updates the pairing. Opening or leaving the wizard before selecting a transmitter keeps the existing pairing.
+Bluetooth is off or not allowed, with "Scan again". The driver stores the login outside exported settings, so a new phone pairs again. Unpair forgets the transmitter and keeps the login. After the link is closed it also removes the phone's bond, because a bond the transmitter has forgotten can stop the next pairing. Where the phone cannot remove it (iOS), the status banner asks the user to forget the transmitter in the phone's Bluetooth settings. A retry in the wizard keeps the bond it has just made.
 
-**Settings → Eversense** contains the cloud upload switch and **Sync now** for DMS. The **Eversense account** status row opens a modal sign-in form for the known transmitter family, with USA and Other countries as the account regions. The full pairing wizard can reuse a stored account. E3 US authentication uses `apiservice.eversensedms.com/token`. E3 OUS and both 365 regions use `connect/token` on their respective hosts. The status tab displays the account, transmitter alarms, last upload and documentation in compact rows. It updates the cloud status as soon as the upload switch or account changes. A missing or refused login that blocks the connection points to the account row. An E3 operating without an account keeps its Bluetooth status in the banner and shows the sign-in explanation in the cloud upload row when uploads are enabled.
+**Settings → Eversense** contains the cloud upload switch and **Sync now** for DMS. The **Eversense account** status row opens a modal sign-in form for the known transmitter family (all four models while the family is not known yet), with USA and Other countries as the account regions. The full pairing wizard can reuse a stored account. E3 US authentication uses `apiservice.eversensedms.com/token`. E3 OUS and both 365 regions use `connect/token` on their respective hosts. The status tab displays the account, transmitter alarms, last upload and documentation in compact rows. It updates the cloud status as soon as the upload switch or account changes. A missing or refused login that blocks the connection points to the account row. An E3 operating without an account keeps its Bluetooth status in the banner and shows the sign-in explanation in the cloud upload row when uploads are enabled.
 
 - **E3:** links over Bluetooth alone. "Continue without signing in" stores the model E3 with no login; the link opens,
   and the cloud upload stays off until an account is added.
@@ -211,7 +211,7 @@ request current glucose. Keep-alives still handle live readings, history and sta
 ## Calibration
 
 The user calibrates in the AAPS calibration dialog; an SMS `CAL` and a client go through the master the same way.
-The master hands the value to `EversensePlugin.calibrate` (calibration mode `SOURCE`).
+The master hands the value from the shared AAPS form to `EversensePlugin.calibrate` (calibration mode `SOURCE`).
 
 - Refused before the confirmation: no transmitter paired, or an E3 that is not ready (glucose changing too fast, too
   soon after the last one, not enough data, sensor or transmitter problem). Not known yet is left to the transmitter.
@@ -267,20 +267,29 @@ The 365 editor also reads Do not disturb and the high glucose alarm snooze from 
 
 ## Cloud upload
 
-The plugin checks every hour. **Sync now** in the Eversense settings bypasses the hourly throttle and uses the same E3 queue or 365 cursor as the scheduled upload. A sync already in progress also covers manual requests. The status row reports the cloud switch, a required sign-in or simulation immediately. It adds the last upload time and any upload error when available. The 365 starts a new cursor at the last 24 hours of retained glucose and calibration records and reuses that time limit until the first records are accepted.
+The plugin checks every hour. The settings action bypasses the hourly limit and uses the same cursor or queue. A sync already in progress also covers manual requests. The 365 reads its retained glucose and calibration ranges when online and connected.
+On Android, the plugin checks the active network at the time of the request. If the 365 cannot read the transmitter log because the phone is offline or the link is unavailable, it checks again after a minute. The hourly upload attempt is reserved just before the first DMS request.
 
-On Android, Eversense checks the active network's internet capability at the time of the request. This also covers VPNs and avoids using an old Wi-Fi or mobile status from a connectivity broadcast. DMS requests still determine whether the server can be reached. If a scheduled 365 check finds the phone offline or the Bluetooth link unavailable, the plugin checks again in a minute. The 365 reserves the hourly attempt immediately before its first DMS request, so a Bluetooth timeout before sending leaves the next attempt eligible.
 Each DMS history read takes up to five records so a fragmented Bluetooth response can finish within the packet timeout. The range reported at the start of each pass bounds that pass.
+Without an acknowledged position, each stream starts 24 hours before the first eligible upload attempt.
+The cutoff is kept for retries. Signing out clears the account's positions and cutoff. This avoids replaying
+the full transmitter log without relying on DMS to deduplicate the initial upload.
 DMS receives the raw glucose record through `PostEssentialLogs`. For `PutDeviceEvents`, the 365 sends the first eight
 sensor ID bytes in reverse order in the glucose records and in transmitter order in the alert header. Glucose and calibration streams keep
 separate acknowledged record positions per transmitter. Each position advances only after DMS accepts a page.
-A failed request leaves the page eligible for the next hour. No 365 payload queue or sent-reading history is stored.
+After DMS confirms PostEssentialLogs, AAPS stores the glucose page needed for PutDeviceEvents. If that request
+fails, the next upload retries PutDeviceEvents for the pending page. When it succeeds, AAPS advances the
+glucose cursor and clears the pending page in the same store write. Connectivity interruptions can retry
+after one minute. Server rejections normally retry on the hourly schedule. The 365 upload gate allows one
+minute of slack so small clock differences do not skip a scheduled check.
+The 365 discards the cached upload token after an HTTP 401 on a glucose or device-event upload.
 
 Glucose recovered for the local AAPS graph uses its own record position and deduplicates against recent live readings.
 Cloud uploads do not insert anything into the local glucose database. AAPS sends only its name and version as app metadata.
 
 The E3 still queues live readings because the driver does not read its history. Its queue is bounded to seven days
-and 2,016 entries and is excluded from settings exports.
+and 2,016 entries and is excluded from settings exports. E3 sends live readings in PutDeviceEvents.
+The previous upload code passed a calibration list for E3, but only 365 populated that list from its transmitter log.
 
 On one Eversense 365, a log from 29 November 2026 reported glucose records 1 through 6,488. At five-minute intervals
 that is about 22.5 days of samples. The retained range depends on the transmitter. The driver reads the range rather

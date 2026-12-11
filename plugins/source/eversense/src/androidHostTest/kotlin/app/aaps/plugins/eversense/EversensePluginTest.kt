@@ -33,8 +33,8 @@ import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
-import app.aaps.core.keys.interfaces.IntentPreferenceKey
 import app.aaps.plugins.eversense.keys.EversensePlacementAction.PlaceTransmitter
+import app.aaps.core.keys.interfaces.IntentPreferenceKey
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
 import app.aaps.plugins.eversense.keys.EversenseRuntimeKey
 import app.aaps.plugins.eversense.models.ActiveAlarm
@@ -112,7 +112,7 @@ class EversensePluginTest {
 
     private fun text(ref: TextRef) = texts.gs(ref)
 
-    /** The only setting is the cloud upload (logging is AAPS's own); the login is the pairing wizard's, not a setting to export. */
+    /** Settings actions are registered. Login stays in the account flow. */
     @Test fun registersItsSettingsButNoLogin() {
         val preferences: Preferences = mock()
         val plugin = plugin(preferences = preferences)
