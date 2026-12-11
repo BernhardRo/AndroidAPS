@@ -40,7 +40,7 @@ class AssistantReviewDataTest {
             icBlocks = emptyList(), isfBlocks = emptyList(), targetBlocks = emptyList(),
             glucoseUnit = GlucoseUnit.MGDL, originalProfileName = "Alltag",
             originalCustomizedName = "private display label", originalTimeshift = 0, originalPercentage = 100,
-            originalDuration = 0, originalEnd = 0, iCfg = ICfg("private insulin label", 21_600_000L, 3_600_000L)
+            iCfg = ICfg("private insulin label", 21_600_000L, 3_600_000L)
         )
         whenever(db.getEffectiveProfileSwitchActiveAt(now)).thenReturn(currentProfile)
         whenever(db.getEffectiveProfileSwitchActiveAt(start)).thenReturn(
