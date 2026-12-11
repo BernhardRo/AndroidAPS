@@ -158,6 +158,32 @@ class NSClientV3PluginSchedulingTest : TestBaseWithProfile() {
         verify(nsLoadExecutor).runChain(any())
     }
 
+    @Test
+    fun `scheduled sync fetches food while the websocket is connected`() {
+        whenever(preferences.get(BooleanKey.AllowClientControl)).thenReturn(true)
+        whenever(nsConnection.supportsWebsocket).thenReturn(true)
+        socketConnected.value = true
+        sut.initialLoadFinished = true
+
+        sut.runScheduledSync()
+
+        verify(nsLoadExecutor).runDetached(NsLoadStep.FOODS)
+        verify(nsLoadExecutor, never()).runChain(any())
+    }
+
+    @Test
+    fun `scheduled sync does not fetch food while paused`() {
+        whenever(preferences.get(BooleanKey.AllowClientControl)).thenReturn(true)
+        whenever(preferences.get(NsclientBooleanKey.NsPaused)).thenReturn(true)
+        whenever(nsConnection.supportsWebsocket).thenReturn(true)
+        socketConnected.value = true
+        sut.initialLoadFinished = true
+
+        sut.runScheduledSync()
+
+        verify(nsLoadExecutor, never()).runDetached(any())
+    }
+
     /** A master without client control and with another BG source has no websocket: it always polls. */
     @Test
     fun `after the first load a round runs when no websocket is needed`() = runTest {
