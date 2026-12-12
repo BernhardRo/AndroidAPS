@@ -15,6 +15,7 @@
     <string name="widget_bg_graph_description">AAPS grafikon GUK-a</string>
     <string name="widget_glucose_circle_description">AAPS krug glukoze</string>
     <string name="widget_compact_bg_description">AAPS GUK + IOB + COB (kompaktno)</string>
+    <string name="widget_overview_description">Преглед AAPS-а</string>
     <string name="widget_small_description">AAPS mali</string>
     <!--     Activities-->
     <string name="dexcom_tir">Dexcom TIR</string>

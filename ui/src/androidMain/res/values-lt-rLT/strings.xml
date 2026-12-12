@@ -15,6 +15,7 @@
     <string name="widget_bg_graph_description">AAPS gliukozės grafikas</string>
     <string name="widget_glucose_circle_description">AAPS gliukozės apskritimas</string>
     <string name="widget_compact_bg_description">AAPS gliukozė + AIO + AAO (kompaktiškas)</string>
+    <string name="widget_overview_description">AAPS apžvalga</string>
     <string name="widget_small_description">Mažas AAPS valdiklis</string>
     <!--     Activities-->
     <string name="dexcom_tir">Dexcom TIR</string>

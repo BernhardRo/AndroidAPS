@@ -6,6 +6,7 @@ import app.aaps.core.data.model.TrendArrow
 
 data class WidgetRenderState(
     val bgText: String,
+    val bgUnit: String,
     @ColorInt val bgColor: Int,
     val strikeThrough: Boolean,
     @DrawableRes val arrowResId: Int?,
@@ -42,6 +43,7 @@ data class WidgetRenderState(
     @DrawableRes val isfStepIconResId: Int,
     val isfStepDescription: String?,
     @DrawableRes val tbrIconResId: Int,
+    val basalPercentText: String,
     @ColorInt val backgroundColor: Int,
     // Spoken names for the icons that a screen reader would otherwise get nothing from. Resolved
     // here rather than in the widget, because everything else the widget shows is resolved here too

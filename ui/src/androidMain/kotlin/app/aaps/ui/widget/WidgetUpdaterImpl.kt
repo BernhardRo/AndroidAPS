@@ -22,6 +22,7 @@ import app.aaps.ui.widget.glance.AapsGlanceWidget
 import app.aaps.ui.widget.glance.BgGraphGlanceWidget
 import app.aaps.ui.widget.glance.CompactBgGlanceWidget
 import app.aaps.ui.widget.glance.GlucoseCircleGlanceWidget
+import app.aaps.ui.widget.glance.OverviewGlanceWidget
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -106,6 +107,7 @@ class WidgetUpdaterImpl(
                 render(BgGraphGlanceWidget())
                 render(CompactBgGlanceWidget())
                 render(GlucoseCircleGlanceWidget())
+                render(OverviewGlanceWidget())
             }
             runCatching { triggerSmallWidgetUpdate() }
                 .onFailure { aapsLogger.error(LTag.WIDGET, "updateSmallWidget failed: ${it.message}", it) }
