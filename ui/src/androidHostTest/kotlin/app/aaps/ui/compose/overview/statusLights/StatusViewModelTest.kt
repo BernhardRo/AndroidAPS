@@ -111,8 +111,9 @@ internal class StatusViewModelTest {
     }
 
     private fun newViewModel() = StatusViewModel(
-        rh, activePlugin, profileFunction, config, persistenceLayer, dateUtil, rxBus, preferences,
-        tddCalculator, decimalFormatter, processedDeviceStatusData
+        activePlugin, persistenceLayer, rxBus,
+        OverviewStatusLoader(rh, activePlugin, profileFunction, config, persistenceLayer, dateUtil, preferences,
+            tddCalculator, decimalFormatter, processedDeviceStatusData)
     ).also { viewModels += it }
 
     @Test

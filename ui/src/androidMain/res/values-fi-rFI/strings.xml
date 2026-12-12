@@ -15,6 +15,7 @@
     <string name="widget_bg_graph_description">AAPS-VS-kuvaaja</string>
     <string name="widget_glucose_circle_description">AAPS-glukoosiympyrä</string>
     <string name="widget_compact_bg_description">AAPS VS + IOB + COB (tiivis)</string>
+    <string name="widget_overview_description">AAPS-yleiskatsaus</string>
     <string name="widget_small_description">AAPS pieni</string>
     <!--     Activities-->
     <string name="dexcom_tir">Dexcom TIR</string>

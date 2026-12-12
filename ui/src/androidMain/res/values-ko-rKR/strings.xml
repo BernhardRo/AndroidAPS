@@ -15,6 +15,7 @@
     <string name="widget_bg_graph_description">AAPS 혈당 그래프</string>
     <string name="widget_glucose_circle_description">AAPS 혈당 원</string>
     <string name="widget_compact_bg_description">AAPS 혈당 + IOB + COB (컴팩트)</string>
+    <string name="widget_overview_description">AAPS 개요</string>
     <string name="widget_small_description">AAPS 소형</string>
     <!--     Activities-->
     <string name="dexcom_tir">Dexcom TIR</string>

@@ -3,6 +3,8 @@ package app.aaps.ui.widget.glance
 import android.content.Context
 import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.di.injectMetroMembers
+import app.aaps.core.interfaces.resources.TextResolver
+import app.aaps.ui.compose.overview.statusLights.OverviewStatusLoader
 import app.aaps.ui.widget.glance.WidgetDependencies.Companion.from
 import dev.zacsweers.metro.Inject
 
@@ -23,6 +25,8 @@ import dev.zacsweers.metro.Inject
 class WidgetDependencies {
 
     @Inject lateinit var widgetStateLoader: WidgetStateLoader
+    @Inject lateinit var overviewStatusLoader: OverviewStatusLoader
+    @Inject lateinit var textResolver: TextResolver
     @Inject lateinit var bgGraphStateLoader: BgGraphStateLoader
     @Inject lateinit var config: Config
 

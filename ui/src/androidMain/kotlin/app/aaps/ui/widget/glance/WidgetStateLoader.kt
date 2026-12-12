@@ -38,6 +38,7 @@ import app.aaps.ui.UiStrings
 import app.aaps.ui.widget.directionToDrawableRes
 import dev.zacsweers.metro.Inject
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Inject
 class WidgetStateLoader(
@@ -166,13 +167,12 @@ class WidgetStateLoader(
             IsfStep.SAME -> R.drawable.ic_widget_arrow_flat to null
         }
 
-        val profile = profileFunction.getProfile()
+        val basalData = profileFunction.getProfile()?.let { iobCobCalculator.getBasalData(it, dateUtil.now()) }
         // The icon and its spoken name are chosen together, so the two cannot drift apart. Same
         // three states the overview chip uses, so the same words describe them.
-        val (tbrIconResId, tbrDescription) = if (profile == null) {
+        val (tbrIconResId, tbrDescription) = if (basalData == null) {
             R.drawable.ic_widget_no_tbr to rh.gs(CoreUiStrings.tbr_state_none)
         } else {
-            val basalData = iobCobCalculator.getBasalData(profile, dateUtil.now())
             when {
                 !basalData.isTempBasalRunning                             -> R.drawable.ic_widget_no_tbr to rh.gs(CoreUiStrings.tbr_state_none)
                 abs(basalData.tempBasalAbsolute - basalData.basal) < 0.01 -> R.drawable.ic_widget_no_tbr to rh.gs(CoreUiStrings.tbr_state_none)
@@ -180,6 +180,12 @@ class WidgetStateLoader(
                 else                                                      -> R.drawable.ic_widget_tbr_low to rh.gs(CoreUiStrings.tbr_state_below_profile)
             }
         }
+        val basalPercentText = basalData?.let {
+            val percent = if (tbrIconResId != R.drawable.ic_widget_no_tbr && it.basal > 0.0) {
+                (it.tempBasalAbsolute / it.basal * 100).roundToInt()
+            } else 100
+            rh.gs(CoreUiStrings.formatPercent, percent.toDouble())
+        } ?: unavailable
 
         val mode = loop.runningMode()
         val runningModeText = rh.gs(
@@ -215,6 +221,7 @@ class WidgetStateLoader(
 
         return WidgetRenderState(
             bgText = bgText,
+            bgUnit = units.displayLabel,
             bgColor = bgColor,
             strikeThrough = strikeThrough,
             arrowResId = arrowResId,
@@ -251,6 +258,7 @@ class WidgetStateLoader(
             isfStepIconResId = isfStepIconResId,
             isfStepDescription = isfStepDescription,
             tbrIconResId = tbrIconResId,
+            basalPercentText = basalPercentText,
             backgroundColor = backgroundColor
         )
     }
