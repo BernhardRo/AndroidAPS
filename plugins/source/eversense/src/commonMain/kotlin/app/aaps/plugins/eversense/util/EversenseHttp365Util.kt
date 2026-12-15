@@ -373,7 +373,7 @@ class EversenseHttp365Util {
                 val rejected = isRejectedUpload(responseBody)
                 if (responseCode !in 200..299 || rejected) {
                     val error = if (rejected) "DMS rejected device events" else "HTTP $responseCode"
-                    aapsLogger.error(LTag.BGSOURCE, "PutDeviceEvents failed: $error (HTTP $responseCode)")
+                    aapsLogger.error(LTag.BGSOURCE, "PutDeviceEvents failed: $error (HTTP $responseCode), response: $responseBody")
                     UploadOutcome(success = false, httpStatus = responseCode, responseBody = responseBody, error = error)
                 } else {
                     aapsLogger.info(LTag.BGSOURCE, "PutDeviceEvents success — status: $responseCode, readings: ${readings.size}")
