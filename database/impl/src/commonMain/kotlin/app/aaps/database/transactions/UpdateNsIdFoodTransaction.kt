@@ -10,7 +10,15 @@ class UpdateNsIdFoodTransaction(private val foods: List<Food>) : Transaction<Upd
         for (food in foods) {
             val current = database.foodDao.findById(food.id)
             if (current != null && current.interfaceIDs.nightscoutId != food.interfaceIDs.nightscoutId) {
-                current.interfaceIDs.nightscoutId = food.interfaceIDs.nightscoutId
+                val assignedId = food.interfaceIDs.nightscoutId
+                val echo = assignedId?.let { database.foodDao.findByNSId(it) }
+                if (echo != null && echo.id != current.id) {
+                    current.isValid = current.isValid && echo.isValid
+                    echo.isValid = false
+                    echo.interfaceIDs.nightscoutId = null
+                    database.foodDao.update(echo)
+                }
+                current.interfaceIDs.nightscoutId = assignedId
                 database.foodDao.updateExistingEntry(current)
                 result.updatedNsId.add(current)
             }

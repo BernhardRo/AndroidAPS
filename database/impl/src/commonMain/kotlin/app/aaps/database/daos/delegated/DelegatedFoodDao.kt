@@ -11,6 +11,11 @@ internal class DelegatedFoodDao(changes: MutableList<DBEntry>, private val dao: 
         return dao.insertNewEntry(entry)
     }
 
+    override suspend fun update(entry: Food) {
+        changes.add(entry)
+        dao.update(entry)
+    }
+
     override suspend fun updateExistingEntry(entry: Food): Long {
         changes.add(entry)
         return dao.updateExistingEntry(entry)

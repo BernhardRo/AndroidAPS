@@ -8,6 +8,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
+import app.aaps.core.data.model.FD
+import app.aaps.core.data.model.IDs
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.logging.L
 import app.aaps.core.interfaces.logging.UserEntryLogger
@@ -70,12 +72,13 @@ internal class LoadFoodsWorkerTest : TestBaseWithProfile() {
         TestListenableWorkerBuilder<LoadFoodsWorker>(context)
             .setWorkerFactory(object : WorkerFactory() {
                 override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
-                    LoadFoodsWorker(appContext, workerParameters, aapsLogger, fabricPrivacy, LoadFoodsRunner(aapsLogger, nsClientV3Plugin, dateUtil, storeDataForDb, nsIncomingDataProcessor, nsClientRepository))
+                    LoadFoodsWorker(appContext, workerParameters, aapsLogger, fabricPrivacy, LoadFoodsRunner(aapsLogger, nsClientV3Plugin, dateUtil, storeDataForDb, nsIncomingDataProcessor, nsClientRepository, persistenceLayer))
             })
             .build()
 
     @BeforeEach
     fun setUp() {
+        runBlocking { whenever(persistenceLayer.getFoods()).thenReturn(emptyList()) }
         whenever(persistenceLayer.observeChanges(anyOrNull<KClass<*>>())).thenReturn(emptyFlow())
         whenever(persistenceLayer.observeAnyChange()).thenReturn(emptyFlow())
         whenever(receiverStatusStore.networkStatusFlow).thenReturn(MutableStateFlow(null))
@@ -274,6 +277,28 @@ internal class LoadFoodsWorkerTest : TestBaseWithProfile() {
 
         assertIs<ListenableWorker.Result.Success>(result)
         verify(nsIncomingDataProcessor).processFood(argThat { (this as List<*>).size == 2 })
+    }
+
+    @Test
+    fun `missing food is removed only if Nightscout confirms deletion`() = runTest(timeout = 30.seconds) {
+        nsClientV3Plugin.nsAndroidClient = nsAndroidClient
+        sut = buildSut()
+        whenever(persistenceLayer.getFoods()).thenReturn(
+            listOf(
+                FD(name = "Deleted", portion = 100.0, carbs = 10, ids = IDs(nightscoutId = "deleted")),
+                FD(name = "Still present", portion = 100.0, carbs = 10, ids = IDs(nightscoutId = "present")),
+                FD(name = "Local only", portion = 100.0, carbs = 10)
+            )
+        )
+        whenever(nsAndroidClient.getFoods(1000)).thenReturn(NSAndroidClient.ReadResponse(200, 0, emptyList()))
+        whenever(nsAndroidClient.isFoodDeleted("deleted")).thenReturn(true)
+        whenever(nsAndroidClient.isFoodDeleted("present")).thenReturn(false)
+
+        assertIs<ListenableWorker.Result.Success>(sut.doWorkAndLog())
+
+        verify(storeDataForDb).addToDeletedFoods("deleted")
+        verify(storeDataForDb, never()).addToDeletedFoods("present")
+        verify(storeDataForDb).storeFoodsToDb()
     }
 
     @Test

@@ -2,6 +2,7 @@ package app.aaps.plugins.sync.nsclientV3.workers
 
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
+import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.nsclient.NSClientRepository
 import app.aaps.core.interfaces.nsclient.StoreDataForDb
 import app.aaps.core.interfaces.utils.DateUtil
@@ -12,6 +13,7 @@ import app.aaps.core.objects.workflow.WorkOutcome
 import app.aaps.plugins.sync.nsclientV3.NSClientV3Plugin
 import app.aaps.plugins.sync.nsclientV3.NsIncomingDataProcessor
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 
 @Inject
 class LoadFoodsRunner(
@@ -22,7 +24,8 @@ class LoadFoodsRunner(
     private val dateUtil: DateUtil,
     private val storeDataForDb: StoreDataForDb,
     private val nsIncomingDataProcessor: NsIncomingDataProcessor,
-    private val nsClientRepository: NSClientRepository
+    private val nsClientRepository: NSClientRepository,
+    private val persistenceLayer: PersistenceLayer
 ) {
 
     suspend fun run(): WorkOutcome {
@@ -32,7 +35,12 @@ class LoadFoodsRunner(
         // Read full collection every 5th attempt
         try {
             if (nsClientV3Plugin.lastLoadedSrvModified.collections.foods++ % 5 == 0L) {
+                val localIds = persistenceLayer.getFoods().mapNotNull { it.ids.nightscoutId }.toSet()
                 val foods: List<NSFood> = nsAndroidClient.getFoods(1000).values
+                val remoteIds = foods.mapNotNullTo(mutableSetOf()) { it.identifier }
+                // A missing list entry alone is not proof of deletion: pagination can race a server edit.
+                val deletedIds = (localIds - remoteIds).filter { nsAndroidClient.isFoodDeleted(it) }
+                deletedIds.forEach(storeDataForDb::addToDeletedFoods)
                 aapsLogger.debug(LTag.NSCLIENT, "FOODS: $foods")
                 nsClientRepository.addLog("◄ RCV", "${foods.size} FOODs")
                 // Schedule processing of fetched data
@@ -41,6 +49,8 @@ class LoadFoodsRunner(
             } else {
                 nsClientRepository.addLog("● RCV FOOD", "skipped")
             }
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             aapsLogger.error("Error: ", error)
             nsClientRepository.addLog("◄ ERROR", error.message)

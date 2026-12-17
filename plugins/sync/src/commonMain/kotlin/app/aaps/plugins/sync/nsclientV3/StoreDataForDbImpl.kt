@@ -26,6 +26,7 @@ import app.aaps.core.interfaces.logging.LTag
 import app.aaps.core.interfaces.nsclient.NSClientRepository
 import app.aaps.core.interfaces.nsclient.StoreDataForDb
 import app.aaps.core.keys.interfaces.Preferences
+import app.aaps.plugins.sync.nsclientV3.keys.NsclientLongKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -77,6 +78,7 @@ class StoreDataForDbImpl(
     private val profileSwitches = SyncedList<PS>()
     private val runningModes = SyncedList<RM>()
     private val foods = SyncedList<FD>()
+    private val deletedFoods = SyncedList<String>()
 
     internal val nsIdGlucoseValues = SyncedList<GV>()
     internal val nsIdCalibrationEntries = SyncedList<CAL>()
@@ -91,7 +93,6 @@ class StoreDataForDbImpl(
     internal val nsIdProfileSwitches = SyncedList<PS>()
     internal val nsIdRunningModes = SyncedList<RM>()
     internal val nsIdDeviceStatuses = SyncedList<DS>()
-    internal val nsIdFoods = SyncedList<FD>()
 
     internal val deleteTreatment = SyncedList<String>()
     private val deleteGlucoseValue = SyncedList<String>()
@@ -186,11 +187,13 @@ class StoreDataForDbImpl(
     }
 
     override suspend fun storeFoodsToDb() = treatmentsMutex.withLock {
-        foods.snapshotAndClear()?.let { batch ->
-            val result = persistenceLayer.syncNsFood(batch.toMutableList())
+        val batch = foods.snapshotAndClear().orEmpty()
+        val deletions = deletedFoods.snapshotAndClear().orEmpty()
+        if (batch.isNotEmpty() || deletions.isNotEmpty()) {
+            val result = persistenceLayer.syncNsFood(batch, deletions, preferences.get(NsclientLongKey.FoodLastSyncedId))
             updated.add(FD::class.label, result.updated.size)
             inserted.add(FD::class.label, result.inserted.size)
-            nsIdUpdated.add(FD::class.label, result.invalidated.size)
+            invalidated.add(FD::class.label, result.invalidated.size)
             sendLog("Food", FD::class.label)
             delay(pause)
         }
@@ -343,11 +346,6 @@ class StoreDataForDbImpl(
             nsIdUpdated.add(CAL::class.label, result.updatedNsId.size)
         }
 
-        nsIdFoods.snapshotAndClear()?.let { batch ->
-            val result = persistenceLayer.updateFoodsNsIds(batch)
-            nsIdUpdated.add(FD::class.label, result.updatedNsId.size)
-        }
-
         nsIdTherapyEvents.snapshotAndClear()?.let { batch ->
             val result = persistenceLayer.updateTherapyEventsNsIds(batch)
             nsIdUpdated.add(TE::class.label, result.updatedNsId.size)
@@ -485,6 +483,10 @@ class StoreDataForDbImpl(
     override fun addToProfileSwitches(payload: PS): Boolean = profileSwitches.add(payload)
     override fun addToRunningModes(payload: RM): Boolean = runningModes.add(payload)
     override fun addToFoods(payload: MutableList<FD>): Boolean = foods.addAll(payload)
+
+    override fun addToDeletedFoods(identifier: String) {
+        deletedFoods.add(identifier)
+    }
     override fun addToNsIdGlucoseValues(payload: GV): Boolean = nsIdGlucoseValues.add(payload)
     override fun addToNsIdCalibrationEntries(payload: CAL): Boolean = nsIdCalibrationEntries.add(payload)
     override fun addToNsIdBoluses(payload: BS): Boolean = nsIdBoluses.add(payload)
@@ -498,7 +500,6 @@ class StoreDataForDbImpl(
     override fun addToNsIdProfileSwitches(payload: PS): Boolean = nsIdProfileSwitches.add(payload)
     override fun addToNsIdRunningModes(payload: RM): Boolean = nsIdRunningModes.add(payload)
     override fun addToNsIdDeviceStatuses(payload: DS): Boolean = nsIdDeviceStatuses.add(payload)
-    override fun addToNsIdFoods(payload: FD): Boolean = nsIdFoods.add(payload)
     override fun addToDeleteTreatment(payload: String): Boolean = deleteTreatment.add(payload)
     override fun addToDeleteGlucoseValue(payload: String): Boolean = deleteGlucoseValue.add(payload)
 

@@ -4,7 +4,9 @@ import app.aaps.core.nssdk.remotemodel.RemoteFood
 import com.google.common.truth.Truth.assertThat
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.jupiter.api.AfterEach
@@ -146,19 +148,30 @@ class NightscoutApiUrlTest {
         assertThat(path.removePrefix("/api/v3/settings/")).isEqualTo("a%2Fb%20c")
     }
 
-    // ---------------------------------------------------------------- food is deliberately inert
-
-    /**
-     * Food update and delete must not reach the network. See `NightscoutApi.updateFood` - sending
-     * these would be a collection-wide request against a live Nightscout.
-     */
     @Test
-    fun `food update and delete send nothing`() = runTest {
-        val food = RemoteFood(name = "Apple", portion = 100.0, carbs = 12, identifier = "x", isValid = true, isReadOnly = false)
+    fun `food mutations target a single identifier`() = runTest {
+        val food = RemoteFood(name = "Apple", portion = 100.0, carbs = 12, identifier = "x", isValid = true, isReadOnly = false, date = 1700000000000, device = "AAPS")
 
-        runCatching { api.updateFood(food, identifier = "x") }
-        runCatching { api.deleteFood("x") }
+        server.enqueue(MockResponse.Builder().code(200).body("{}").build())
+        api.updateFood(food, identifier = "x")
+        val update = server.takeRequest()
+        assertThat(update.method).isEqualTo("PATCH")
+        assertThat(update.target).isEqualTo("/api/v3/food/x")
+        val fields = Json.parseToJsonElement(update.body!!.utf8()).jsonObject.keys
+        assertThat(fields).containsExactly("name", "category", "subcategory", "unit", "portion", "carbs", "gi", "energy", "protein", "fat")
 
+        server.enqueue(MockResponse.Builder().code(200).body("{}").build())
+        api.deleteFood("x")
+        val delete = server.takeRequest()
+        assertThat(delete.method).isEqualTo("DELETE")
+        assertThat(delete.target).isEqualTo("/api/v3/food/x")
+    }
+
+    @Test
+    fun `invalid food identifiers do not send a request`() = runTest {
+        for (id in listOf("", " ", ".", "..", "a/b", "history")) {
+            check(runCatching { api.deleteFood(id) }.exceptionOrNull() is IllegalArgumentException)
+        }
         assertThat(server.requestCount).isEqualTo(0)
     }
 }

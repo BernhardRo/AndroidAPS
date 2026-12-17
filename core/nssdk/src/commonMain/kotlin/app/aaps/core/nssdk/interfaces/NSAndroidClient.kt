@@ -60,6 +60,7 @@ interface NSAndroidClient {
     suspend fun createTreatment(nsTreatment: NSTreatment): CreateUpdateResponse
     suspend fun updateTreatment(nsTreatment: NSTreatment): CreateUpdateResponse
     suspend fun getFoods(limit: Int): ReadResponse<List<NSFood>>
+    suspend fun isFoodDeleted(identifier: String): Boolean
 
     //suspend fun getFoodsModifiedSince(from: Long, limit: Int): ReadResponse<List<NSFood>>
     suspend fun createFood(nsFood: NSFood): CreateUpdateResponse

@@ -23,7 +23,8 @@ fun NSFood.toFood(): FD =
 
 fun FD.toNSFood(): NSFood =
     NSFood(
-        date = Clock.System.now().toEpochMilliseconds(),
+        date = dateCreated.takeIf { it > 0 } ?: Clock.System.now().toEpochMilliseconds(),
+        device = "AAPS food $id",
         isValid = isValid,
         name = name,
         category = category,
