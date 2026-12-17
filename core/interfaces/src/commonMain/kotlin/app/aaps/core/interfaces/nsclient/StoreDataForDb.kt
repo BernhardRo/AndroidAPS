@@ -30,6 +30,7 @@ interface StoreDataForDb {
     fun addToProfileSwitches(payload: PS): Boolean
     fun addToRunningModes(payload: RM): Boolean
     fun addToFoods(payload: MutableList<FD>): Boolean
+    fun addToDeletedFoods(identifier: String)
 
     fun addToNsIdGlucoseValues(payload: GV): Boolean
     fun addToNsIdCalibrationEntries(payload: CAL): Boolean
@@ -44,7 +45,6 @@ interface StoreDataForDb {
     fun addToNsIdProfileSwitches(payload: PS): Boolean
     fun addToNsIdRunningModes(payload: RM): Boolean
     fun addToNsIdDeviceStatuses(payload: DS): Boolean
-    fun addToNsIdFoods(payload: FD): Boolean
 
     fun addToDeleteTreatment(payload: String): Boolean
     fun addToDeleteGlucoseValue(payload: String): Boolean

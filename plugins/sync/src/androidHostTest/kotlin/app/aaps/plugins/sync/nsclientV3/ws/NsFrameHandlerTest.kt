@@ -236,6 +236,14 @@ class NsFrameHandlerTest : TestBaseWithProfile() {
     // ------------------------------------------------------------------------- delete
 
     @Test
+    fun `deleted food is queued for removal`() = runTest {
+        sut.onDataDelete("""{"colName":"food","identifier":"f1"}""")
+
+        verify(storeDataForDb).addToDeletedFoods("f1")
+        verify(storeDataForDb).requestStoreFoods()
+    }
+
+    @Test
     fun `deleted treatment is queued for removal`() = runTest {
         sut.onDataDelete("""{"colName":"treatments","identifier":"t1"}""")
 

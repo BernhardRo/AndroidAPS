@@ -1636,7 +1636,7 @@ interface PersistenceLayer {
      * @param foods list of records
      * @return List of inserted/updated/invalidated records
      */
-    suspend fun syncNsFood(foods: List<FD>): TransactionResult<FD>
+    suspend fun syncNsFood(foods: List<FD>, deletedIds: List<String>, lastUploadedId: Long): TransactionResult<FD>
 
     /**
      * Update NS id' in database

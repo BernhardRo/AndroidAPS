@@ -29,6 +29,12 @@ internal interface FoodDao : TraceableDao<Food> {
     @Query("SELECT * FROM $TABLE_FOODS WHERE isValid = 1 AND referenceId IS NULL ORDER BY id DESC")
     suspend fun getFoodData(): List<Food>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM $TABLE_FOODS WHERE referenceId = :foodId AND id > :lastUploadedId)")
+    suspend fun hasPendingChange(foodId: Long, lastUploadedId: Long): Boolean
+
+    @Query("SELECT MIN(dateCreated) FROM $TABLE_FOODS WHERE id = :foodId OR referenceId = :foodId")
+    suspend fun getCreationDate(foodId: Long): Long?
+
     // for WS we need 1 record only
     @Query("SELECT * FROM $TABLE_FOODS WHERE id > :id ORDER BY id ASC limit 1")
     suspend fun getNextModifiedOrNewAfter(id: Long): Food?

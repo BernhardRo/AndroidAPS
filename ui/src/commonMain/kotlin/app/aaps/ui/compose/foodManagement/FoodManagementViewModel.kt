@@ -221,7 +221,8 @@ class FoodManagementViewModel(
         val food = uiState.value.undoFood ?: return
         viewModelScope.launch {
             try {
-                persistenceLayer.insertOrUpdateFood(food.copy(isValid = true))
+                // Nightscout keeps the deleted identifier as a tombstone. Restore as a new food.
+                persistenceLayer.insertOrUpdateFood(food.copy(id = 0, version = 0, dateCreated = -1, ids = IDs(), isValid = true))
             } catch (e: Exception) {
                 aapsLogger.error(LTag.UI, "Failed to undo food delete", e)
             } finally {

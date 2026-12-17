@@ -50,6 +50,7 @@ class SyncNsFoodTransactionTest {
         val existing = createFood(id = 1, nsId = "ns-123", name = "Apple", carbs = 15)
 
         whenever(foodDao.findByNSId("ns-123")).thenReturn(existing)
+        whenever(foodDao.hasPendingChange(1, Long.MAX_VALUE)).thenReturn(false)
 
         val transaction = SyncNsFoodTransaction(listOf(food))
         transaction.database = database
@@ -60,7 +61,7 @@ class SyncNsFoodTransactionTest {
         assertThat(result.inserted).isEmpty()
         assertThat(result.invalidated).isEmpty()
 
-        verify(foodDao).updateExistingEntry(existing)
+        verify(foodDao).update(existing)
         verify(foodDao, never()).insertNewEntry(any())
     }
 
@@ -80,7 +81,7 @@ class SyncNsFoodTransactionTest {
         assertThat(result.updated).isEmpty()
         assertThat(result.inserted).isEmpty()
 
-        verify(foodDao).updateExistingEntry(existing)
+        verify(foodDao).update(existing)
     }
 
     @Test
@@ -98,7 +99,7 @@ class SyncNsFoodTransactionTest {
         assertThat(result.invalidated).isEmpty()
         assertThat(result.inserted).isEmpty()
 
-        verify(foodDao, never()).updateExistingEntry(any())
+        verify(foodDao, never()).update(any())
         verify(foodDao, never()).insertNewEntry(any())
     }
 
@@ -115,6 +116,30 @@ class SyncNsFoodTransactionTest {
         val result = transaction.run()
 
         assertThat(result.inserted).hasSize(2)
+    }
+
+    @Test
+    fun `server deletion takes precedence over a stale food snapshot`() = runTest {
+        val existing = createFood(id = 1, nsId = "ns-123", name = "Apple", carbs = 15)
+        whenever(foodDao.findByNSId("ns-123")).thenReturn(existing)
+        val transaction = SyncNsFoodTransaction(listOf(existing.copy(carbs = 20)), deletedIds = listOf("ns-123"))
+        transaction.database = database
+
+        assertThat(transaction.run().invalidated).containsExactly(existing)
+        assertThat(existing.isValid).isFalse()
+        assertThat(existing.carbs).isEqualTo(15)
+    }
+
+    @Test
+    fun `a download preserves a pending local edit`() = runTest {
+        val existing = createFood(id = 1, nsId = "ns-123", name = "Apple", carbs = 15)
+        whenever(foodDao.findByNSId("ns-123")).thenReturn(existing)
+        whenever(foodDao.hasPendingChange(1, 5)).thenReturn(true)
+        val transaction = SyncNsFoodTransaction(listOf(existing.copy(carbs = 20)), lastUploadedId = 5)
+        transaction.database = database
+
+        assertThat(transaction.run().updated).isEmpty()
+        verify(foodDao, never()).update(any())
     }
 
     private fun createFood(

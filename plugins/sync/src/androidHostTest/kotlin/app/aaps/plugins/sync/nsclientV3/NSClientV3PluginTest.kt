@@ -283,11 +283,10 @@ internal class NSClientV3PluginTest : TestBaseWithProfile() {
         // create
         whenever(nsAndroidClient.createFood(anyOrNull())).thenReturn(CreateUpdateResponse(201, "aaa"))
         sut.nsAdd("food", dataPair, "1/3")
-        assertThat(storeDataForDb.nsIdFoods.snapshot()).hasSize(1)
+        verify(persistenceLayer).updateFoodsNsIds(listOf(food.copy(ids = food.ids.copy(nightscoutId = "aaa"))))
         // update
         whenever(nsAndroidClient.updateFood(anyOrNull())).thenReturn(CreateUpdateResponse(200, "aaa"))
         sut.nsUpdate("food", dataPair, "1/3")
-        assertThat(storeDataForDb.nsIdFoods.snapshot()).hasSize(2)
     }
 
     @Test

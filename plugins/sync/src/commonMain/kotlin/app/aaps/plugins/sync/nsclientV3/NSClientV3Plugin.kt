@@ -1032,7 +1032,10 @@ class NSClientV3Plugin(
                     }
 
                     201  -> nsClientRepository.addLog("◄ ADDED", "OK ${dataPair.value::class.simpleName}")
-                    400  -> nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                    400  -> {
+                        nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                        return false
+                    }
                     410  -> nsClientRepository.addLog("◄ GONE", "${dataPair.value::class.simpleName} ${result.errorResponse}")
 
                     404  -> {
@@ -1047,9 +1050,10 @@ class NSClientV3Plugin(
                         return config.isEnabled(ExternalOptions.IGNORE_NS_V3_ERRORS)
                     }
                 }
-                result.identifier?.let {
-                    dataPair.value.ids.nightscoutId = it
-                    storeDataForDb.addToNsIdFoods(dataPair.value)
+                if (operation == Operation.CREATE) {
+                    val assignedId = result.identifier?.takeIf(String::isNotBlank) ?: return false
+                    val uploaded = dataPair.value.copy(ids = dataPair.value.ids.copy(nightscoutId = assignedId))
+                    persistenceLayer.updateFoodsNsIds(listOf(uploaded))
                 }
                 slowDown()
                 return true

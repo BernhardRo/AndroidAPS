@@ -658,14 +658,15 @@ class AppRepository internal constructor(
        * It is a Maybe as there might be no next element.
        * */
     suspend fun getNextSyncElementFood(id: Long): Pair<Food, Food>? {
-        val nextIdElement = database.foodDao.getNextModifiedOrNewAfter(id) ?: return null
-        val nextIdElemReferenceId = nextIdElement.referenceId
-        return if (nextIdElemReferenceId == null) {
-            nextIdElement to nextIdElement
-        } else {
-            val historic = database.foodDao.getCurrentFromHistoric(nextIdElemReferenceId) ?: return null
-            historic to nextIdElement
-        }
+        val dao = database.foodDao
+        val change = dao.getNextModifiedOrNewAfter(id) ?: return null
+        val current = change.referenceId?.let { dao.getCurrentFromHistoric(it) ?: return null } ?: change
+        val outgoing = if (current.interfaceIDs.nightscoutId == null) {
+            // Nightscout derives the create identifier from device and date. A retry of an edited
+            // local food must still refer to the same creation.
+            current.copy(dateCreated = dao.getCreationDate(current.id) ?: current.dateCreated)
+        } else current
+        return outgoing to change
     }
 
     suspend fun getFoodData(): List<Food> {

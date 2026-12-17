@@ -194,6 +194,11 @@ class NsFrameHandler(
         val identifier = response.str("identifier") ?: ""
         nsClientRepository.addLog("◄ WS DELETE", "$collection $identifier")
         when (collection) {
+            "food", "foods" -> if (identifier.isNotBlank()) {
+                storeDataForDb.addToDeletedFoods(identifier)
+                storeDataForDb.requestStoreFoods()
+            }
+
             "treatments" -> {
                 storeDataForDb.addToDeleteTreatment(identifier)
                 storeDataForDb.requestUpdateDeletedTreatments()
