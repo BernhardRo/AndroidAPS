@@ -116,7 +116,7 @@ class NsFrameHandlerTest : TestBaseWithProfile() {
     }
 
     @Test
-    fun `food document from Nightscout is processed and queued for storage`() {
+    fun `food document from Nightscout is processed and queued for storage`() = runTest {
         val doc = """{"identifier":"f1","srvModified":1000,"type":"food","name":"Apple","portion":100,"carbs":12}"""
 
         sut.onDataCreateUpdate(envelope("food", doc))
