@@ -32,11 +32,13 @@ import app.aaps.core.utils.toHex
 import app.aaps.pump.diaconn.DiaconnExtendedBolusSync
 import app.aaps.pump.diaconn.DiaconnG8Plugin
 import app.aaps.pump.diaconn.DiaconnG8Pump
+import app.aaps.pump.diaconn.DiaconnLogStart
 import app.aaps.pump.diaconn.DiaconnStrings
 import app.aaps.pump.diaconn.DiaconnTempBasalSync
 import app.aaps.pump.diaconn.alerts.DiaconnAlerts
 import app.aaps.pump.diaconn.api.DiaconnCloud
 import app.aaps.pump.diaconn.common.DiaconnLogClock
+import app.aaps.pump.diaconn.common.RecordTypes
 import app.aaps.pump.diaconn.database.DiaconnHistoryRecordDao
 import app.aaps.pump.diaconn.events.EventDiaconnG8NewStatus
 import app.aaps.pump.diaconn.keys.DiaconnBooleanKey
@@ -195,6 +197,12 @@ class DiaconnG8Service @Inject constructor() {
                 sendMessage(LanguageInquirePacket(injector)) // language
             }
 
+            // A link lost during the read: the messages after it were not sent, and the pump values are the ones of the
+            // read before. It counted as a connection (the same fault on a real Dana-i, Bluetooth switched off, 2026-12-11).
+            if (!isConnected) {
+                aapsLogger.warn(LTag.PUMPCOMM, "The link ended during the status read: the pump was not read")
+                return
+            }
             diaconnG8Pump.lastConnection = Clock.System.now().toEpochMilliseconds()
 
             val profile = pumpSync.expectedPumpState().profile
@@ -283,6 +291,7 @@ class DiaconnG8Service @Inject constructor() {
                     pumpEnd = diaconnG8Pump.tempBasalStart + diaconnG8Pump.tempBasalDuration,
                     rate = diaconnG8Pump.tempBasalAbsoluteRate,
                     notBefore = diaconnG8Pump.lastPumpRestart,
+                    logStart = tempBasalStartInLog(),
                     now = dateUtil.now(),
                     serial = diaconnG8Pump.serialNo.toString()
                 )
@@ -291,6 +300,7 @@ class DiaconnG8Service @Inject constructor() {
                     aapsLogger = aapsLogger,
                     // The square part of a dual bolus is an extended bolus in AAPS too (its log record).
                     pumpRuns = diaconnG8Pump.squareStatus == SQUARE_RUNNING || diaconnG8Pump.dualStatus == DUAL_RUNNING,
+                    logStart = extendedBolusStartInLog(),
                     now = dateUtil.now(),
                     serial = diaconnG8Pump.serialNo.toString()
                 )
@@ -302,6 +312,39 @@ class DiaconnG8Service @Inject constructor() {
             aapsLogger.error(LTag.PUMPCOMM, "Unhandled exception", e)
         }
         aapsLogger.debug(LTag.PUMPCOMM, "Pump status loaded")
+    }
+
+    /** The start record of the temp basal the status says the pump runs, from the pump log this driver has read. */
+    private suspend fun tempBasalStartInLog(): DiaconnLogStart? {
+        if (!diaconnG8Pump.isTempBasalInProgress) return null
+        val start = diaconnG8Pump.tempBasalStart
+        val records = diaconnHistoryRecordDao.allFromByType(DiaconnLogStart.searchFrom(start), RecordTypes.RECORD_TYPE_TB)
+        return DiaconnLogStart.tempBasal(records, diaconnG8Pump.pumpUid, start, diaconnG8Pump.tempBasalDuration)
+    }
+
+    /** The start record of the extended bolus, or of the square part of the dual bolus, that the status says runs. */
+    private suspend fun extendedBolusStartInLog(): DiaconnLogStart? {
+        val now = dateUtil.now()
+        val start: Long
+        val duration: Long
+        val amount: Double
+        when {
+            diaconnG8Pump.squareStatus == SQUARE_RUNNING -> {
+                start = now - T.mins(diaconnG8Pump.squareInjTime.toLong()).msecs()
+                duration = T.mins(diaconnG8Pump.squareTime.toLong()).msecs()
+                amount = diaconnG8Pump.squareAmount
+            }
+
+            diaconnG8Pump.dualStatus == DUAL_RUNNING     -> {
+                start = now - T.mins(diaconnG8Pump.dualInjSquareTime.toLong()).msecs()
+                duration = T.mins(diaconnG8Pump.dualSquareTime.toLong()).msecs()
+                amount = diaconnG8Pump.dualSquareAmount
+            }
+
+            else                                         -> return null
+        }
+        val records = diaconnHistoryRecordDao.allFromByType(DiaconnLogStart.searchFrom(start), RecordTypes.RECORD_TYPE_BOLUS)
+        return DiaconnLogStart.extendedBolus(records, diaconnG8Pump.pumpUid, start, duration, amount)
     }
 
     /**
@@ -1051,7 +1094,7 @@ class DiaconnG8Service @Inject constructor() {
     }
 
     /** What the pump said to the confirm of a setting. A setting takes effect only with its confirm. */
-    private enum class Confirm {
+    internal enum class Confirm {
 
         /** The pump took the setting. */
         DONE,
@@ -1059,8 +1102,18 @@ class DiaconnG8Service @Inject constructor() {
         /** The pump does not do it: no confirmation code came for the setting, or the pump refused the confirm. */
         NOT_DONE,
 
-        /** The confirm got no answer: the pump may have taken the setting, only a read of the pump tells. */
-        NO_ANSWER
+        /** The confirm got no answer that could be read: the pump may have taken the setting, only a read of the pump tells. */
+        NO_ANSWER;
+
+        companion object {
+
+            /** @param result what the pump answered, 0 when it took the setting. Null when the answer could not be read. */
+            fun of(answered: Boolean, result: Int?): Confirm = when {
+                !answered || result == null -> NO_ANSWER
+                result == 0                 -> DONE
+                else                        -> NOT_DONE
+            }
+        }
     }
 
     /**
@@ -1089,11 +1142,7 @@ class DiaconnG8Service @Inject constructor() {
         val confirm = AppConfirmSettingPacket(injector, msgType, diaconnG8Pump.otpNumber)
         sendMessage(confirm, 2000)
         diaconnG8Pump.otpNumber = 0
-        val result = when {
-            !confirm.isReceived                 -> Confirm.NO_ANSWER
-            diaconnG8Pump.confirmResult == 0 -> Confirm.DONE
-            else                                -> Confirm.NOT_DONE
-        }
+        val result = Confirm.of(confirm.isReceived, diaconnG8Pump.confirmResult)
         aapsLogger.debug(LTag.PUMPCOMM, "Confirm of 0x${byteArrayOf(msgType).toHex().uppercase()}: $result (pump result ${diaconnG8Pump.confirmResult})")
         return result
     }
