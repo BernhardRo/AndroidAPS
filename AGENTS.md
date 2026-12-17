@@ -6,6 +6,11 @@ The Eversense plugin is the main focus of development in this repository.
 - Include all relevant translations in the same change whenever user-facing text is added or changed. Check affected labels, messages, and descriptions across supported locales.
 - Keep the plugin's in-app README link aligned with the implementation. When working in a different repository, fork, or branch, update the link to point to the matching README in that repository and branch. Account for changes to the README path when the plugin moves.
 
+## Stay close to upstream
+
+- Prefer the upstream implementation when it covers the same behavior. Use upstream code and extension points as the basis for comparable features and merge resolutions.
+- Preserve fork-specific capabilities where upstream lacks equivalent behavior. Integrate them with the smallest change the feature requires.
+
 ## Review before committing or pushing
 
 - Review the full diff and trace each changed workflow from its entry point through success, failure, and retry. Where relevant, verify that interrupted or partially successful operations can resume without losing or repeating work.
