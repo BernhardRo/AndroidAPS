@@ -63,6 +63,7 @@ import app.aaps.core.ui.compose.navigation.LocalPluginNavigationRequest
 import app.aaps.core.ui.compose.navigation.NavigationRequest
 import app.aaps.core.ui.compose.preference.PluginPreferencesScreen
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
+import app.aaps.core.ui.compose.preference.holdsSetting
 import app.aaps.core.ui.compose.siteRotation.SiteLocationPickerScreen
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.core.ui.search.SearchableItem
@@ -554,6 +555,13 @@ fun NavGraphBuilder.appNavGraph(
         )
     }
 
+    // The Simple mode banner of a settings screen opens the switch in General.
+    val openSimpleMode = {
+        navController.navigate(
+            AppRoute.PreferenceScreen.createRoute(builtInSearchables.general.key, BooleanKey.GeneralSimpleMode.key)
+        )
+    }
+
     composable(AppRoute.Preferences.route) {
         CompositionLocalProvider(LocalPluginNavigationRequest provides navigateFromPreferences) {
             AllPreferencesScreen(
@@ -561,7 +569,8 @@ fun NavGraphBuilder.appNavGraph(
                 rh = rh,
                 builtInSearchables = builtInSearchables,
                 configBuilder = configBuilder,
-                onBackClick = { navController.safePopBackStack() }
+                onBackClick = { navController.safePopBackStack() },
+                onOpenSimpleMode = openSimpleMode
             )
         }
     }
@@ -579,7 +588,6 @@ fun NavGraphBuilder.appNavGraph(
                 plugin = plugin,
                 composeContent = composeContent,
                 onNavigationRequest = onNavigationRequest,
-                withProtection = withProtection,
             )
         } else {
             NavigationErrorFallback(
@@ -725,7 +733,8 @@ fun NavGraphBuilder.appNavGraph(
                 PluginPreferencesScreen(
                     plugin = plugin,
                     visibilityContext = visibilityContext,
-                    onBackClick = { navController.safePopBackStack() }
+                    onBackClick = { navController.safePopBackStack() },
+                    onOpenSimpleMode = openSimpleMode
                 )
             }
         } else {
@@ -746,7 +755,9 @@ fun NavGraphBuilder.appNavGraph(
                 PreferenceScreenView(
                     screenDef = screenDef,
                     highlightKey = highlightKey,
-                    onBackClick = { navController.safePopBackStack() }
+                    onBackClick = { navController.safePopBackStack() },
+                    // No link on the screen that holds the switch: it would open this screen again.
+                    onOpenSimpleMode = openSimpleMode.takeUnless { screenDef.holdsSetting(BooleanKey.GeneralSimpleMode.key) }
                 )
             }
         } else {
@@ -853,14 +864,30 @@ fun NavGraphBuilder.appNavGraph(
     }
 }
 
+/**
+ * Shows the main screen of a plugin, with a toolbar that the plugin can replace.
+ *
+ * `openSettings` is the only way to the plugin's settings. The default toolbar button and the
+ * `onSettings` of the plugin screen both use it, so they cannot disagree. It is null when the plugin
+ * has no preference screen ([PluginBase.hasPreferences]). Then the screen shows no settings button.
+ */
 @Composable
-private fun PluginContentRoute(
+internal fun PluginContentRoute(
     navController: NavHostController,
     plugin: PluginBase,
     composeContent: ComposablePluginContent,
     onNavigationRequest: (NavigationRequest, NavHostController) -> Unit,
-    withProtection: (ProtectionCheck.Protection, () -> Unit) -> Unit,
 ) {
+    val openSettings: (() -> Unit)? = remember(plugin, navController, onNavigationRequest) {
+        if (plugin.hasPreferences()) {
+            {
+                onNavigationRequest(
+                    NavigationRequest.PluginPreferences(plugin::class.simpleName.orEmpty()),
+                    navController
+                )
+            }
+        } else null
+    }
     val navigateBack: @Composable () -> Unit = {
         IconButton(onClick = { navController.safePopBackStack() }) {
             Icon(
@@ -870,17 +897,13 @@ private fun PluginContentRoute(
         }
     }
     val settingsAction: @Composable RowScope.() -> Unit = {
-        IconButton(onClick = {
-            withProtection(ElementType.SETTINGS.protection) {
-                navController.navigate(
-                    AppRoute.PluginPreferences.createRoute(plugin::class.simpleName.orEmpty())
+        openSettings?.let { action ->
+            IconButton(onClick = action) {
+                Icon(
+                    Icons.Filled.Settings,
+                    contentDescription = stringResource(CoreUiStrings.settings)
                 )
             }
-        }) {
-            Icon(
-                Icons.Filled.Settings,
-                contentDescription = stringResource(CoreUiStrings.settings)
-            )
         }
     }
     var toolbarConfig by remember {
@@ -916,12 +939,7 @@ private fun PluginContentRoute(
                 composeContent.Render(
                     setToolbarConfig = { config -> toolbarConfig = config },
                     onNavigateBack = { navController.safePopBackStack() },
-                    onSettings = {
-                        onNavigationRequest(
-                            NavigationRequest.PluginPreferences(plugin::class.simpleName.orEmpty()),
-                            navController
-                        )
-                    }
+                    onSettings = openSettings
                 )
             }
         }

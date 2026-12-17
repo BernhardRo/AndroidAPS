@@ -37,6 +37,7 @@ import app.aaps.pump.diaconn.packet.InsulinLackReportPacket
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -49,6 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
@@ -80,8 +82,7 @@ class BLECommonService internal constructor(
 ) {
 
     private var processedMessage: DiaconnG8Packet? = null
-    private var processedMessageByte: ByteArray? = null
-    private val mSendQueue = ArrayList<ByteArray>()
+    private val mSendQueue = ArrayList<SentRequest>()
 
     /** For the link and the connection state: [connect] holds it while it starts a newer link, see [linkEnded]. */
     private val lock = AapsLock()
@@ -95,8 +96,20 @@ class BLECommonService internal constructor(
     /** The job that connects and runs the link of now (see [runLink]). */
     @Volatile private var linkJob: Job? = null
 
-    /** The requests to write on the link of now, in order: a writer of the link sends them. Null while no link is up. */
-    @Volatile private var writes: Channel<ByteArray>? = null
+    /**
+     * One link as [sendMessage] sees it: the requests to write on it, in order (a writer of the link sends them), and its
+     * end. Both in one object, so a sender never takes the end of an old link for the new one.
+     */
+    private class LinkOut {
+
+        val requests = Channel<ByteArray>(Channel.UNLIMITED)
+
+        /** Completed when the link ends: the wait for an answer ends with it. */
+        val ended = CompletableDeferred<Unit>()
+    }
+
+    /** The link of now, null while no link is up. */
+    @Volatile private var writes: LinkOut? = null
 
     @Volatile var isConnected = false
     @Volatile var isConnecting = false
@@ -162,7 +175,8 @@ class BLECommonService internal constructor(
     private suspend fun runLink(device: DeviceId, from: String) {
         val self = currentCoroutineContext()[Job]
         var current: BleLink? = null
-        val requests = Channel<ByteArray>(Channel.UNLIMITED)
+        val out = LinkOut()
+        val requests = out.requests
         try {
             current = when (val result = central.connect(device)) {
                 is BleResult.Ok     -> result.value
@@ -175,12 +189,12 @@ class BLECommonService internal constructor(
                 aapsLogger.error(LTag.PUMPBTCOMM, "Not a Diaconn G8: its characteristics are missing")
                 return
             }
-            if (!linkUp(self, requests)) return
+            if (!linkUp(self, out)) return
             val up = current
             coroutineScope {
                 // What comes on an old link once a newer connection has started is not for that connection
-                launch { up.incoming.collect { if (it.characteristic == DiaconnGatt.NOTIFY && linkJob === self) onAnswer(it.data) } }
-                launch {
+                val reader = launch { up.incoming.collect { if (it.characteristic == DiaconnGatt.NOTIFY && linkJob === self) onAnswer(it.data) } }
+                val writer = launch {
                     for (request in requests) {
                         delay(WRITE_DELAY)
                         val result = up.write(DiaconnGatt.WRITE, request, WriteType.WITHOUT_RESPONSE)
@@ -200,19 +214,29 @@ class BLECommonService internal constructor(
                     }
                 }
                 up.state.first { it != LinkState.Up }
+                // What the pump sent before the link ended is still read, as version 1 got the last answer before the
+                // "disconnected" callback. The data of a link ends with the link, so this wait is short.
+                writer.cancel()
+                withTimeoutOrNull(READ_REST_LIMIT) { reader.join() }
                 coroutineContext.cancelChildren()
             }
         } finally {
+            // First AAPS takes the pump as disconnected, then a request that waits for its answer stops waiting. So the
+            // request and what comes after it see the link down: a status read cut by the end of the link must not count
+            // as a connection. Before, a request waited its whole time after the link had ended (seen on a real Dana-i
+            // with Bluetooth switched off, 2026-12-11; this code waited the same way). No sender holds the lock while it
+            // waits, so linkEnded can run here.
+            linkEnded(self)
+            out.ended.complete(Unit)
             requests.close()
             withContext(NonCancellable) { current?.close() }
-            linkEnded(self)
         }
     }
 
     /** The link of [job] is up: what is written from now on goes out on it. False when a newer connection has started. */
-    private fun linkUp(job: Job?, requests: Channel<ByteArray>): Boolean = lock.withLock {
+    private fun linkUp(job: Job?, out: LinkOut): Boolean = lock.withLock {
         if (linkJob !== job) return false
-        writes = requests
+        writes = out
         rxBus.send(EventPumpStatusChanged(EventPumpStatusChanged.Status.CONNECTED))
         return true
     }
@@ -309,29 +333,40 @@ class BLECommonService internal constructor(
         aapsLogger.debug(LTag.PUMPBTCOMM, ">>>>> " + message.friendlyName + "  Sequence >>" + sequence)
         // request
         val bytes = message.encode(sequence)
-        processedMessageByte = bytes
 
-        val requests = writes
-        if (requests == null) {
+        val link = writes
+        if (link == null) {
             aapsLogger.debug(LTag.PUMPBTCOMM, ">>>>> IGNORING (NOT CONNECTED) " + message.friendlyName)
             return
         }
+        val requests = link.requests
 
         // The request is in the send queue before it is written: an answer is matched to it there, and one that came
         // before the add was dropped as an unknown message.
         sendQueueLock.withLock {
             if (mSendQueue.size > 10) mSendQueue.clear()
-            mSendQueue.add(bytes)
+            mSendQueue.add(SentRequest(message, bytes))
         }
         // Written in order after what is queued before, by the writer of the link
         if (requests.trySend(bytes).isFailure) aapsLogger.warn(LTag.PUMPBTCOMM, "The link ended, " + message.friendlyName + " not sent")
 
-        // Waits until the answer is in, at most waitMillis. The answer wakes this request in processResponseMessage. It woke
-        // only the answer packet, so each request waited its whole time: 5 s a message, a status read 41 s on a real G8
-        // that answered each one in 0.1 s. This blocks the thread as the wait on the packet's monitor did. That wait was
-        // skipped when the answer was marked received before it started, so the sender of a log page could go on before
-        // the page's records were stored. This one waits for the wake, which comes after them.
-        runBlocking { withTimeoutOrNull(waitMillis) { message.awaitWake() } }
+        // Waits until the answer is in or the link has ended, at most waitMillis. The answer wakes this request in
+        // processResponseMessage. It woke only the answer packet, so each request waited its whole time: 5 s a message, a
+        // status read 41 s on a real G8 that answered each one in 0.1 s. This blocks the thread as the wait on the
+        // packet's monitor did. That wait was skipped when the answer was marked received before it started, so the
+        // sender of a log page could go on before the page's records were stored. This one waits for the wake, which
+        // comes after them.
+        runBlocking { withTimeoutOrNull(waitMillis) { awaitWhileLinkUp(link) { message.awaitWake() } } }
+    }
+
+    /** Waits for [answer], or until [link] ends: no answer comes on a link that has ended. */
+    private suspend fun awaitWhileLinkUp(link: LinkOut, answer: suspend () -> Unit) = coroutineScope {
+        val answered = launch { answer() }
+        select<Unit> {
+            answered.onJoin {}
+            link.ended.onAwait {}
+        }
+        answered.cancel()
     }
 
     // process common packet response
@@ -339,19 +374,20 @@ class BLECommonService internal constructor(
         isConnected = true
         isConnecting = false
 
-        // request info
-        val originalMessageSeq = processedMessage?.getSeq(processedMessageByte ?: throw IllegalStateException())
-
         // answer info
         val receivedCommand = DiaconnG8Packet(injector).getCmd(data)
         val receivedSeq = DiaconnG8Packet(injector).getSeq(data)
         val receivedType = DiaconnG8Packet(injector).getType(data)
 
-        aapsLogger.debug(LTag.PUMPBTCOMM, "originalMessageSeq :: $originalMessageSeq, receivedSeq :: $receivedSeq")
+        aapsLogger.debug(LTag.PUMPBTCOMM, "receivedSeq :: $receivedSeq")
         aapsLogger.debug(LTag.PUMPBTCOMM, "receivedCommand :: $receivedCommand")
 
         // must find out if the answer is to an inquiry or to a setting.
         var message: DiaconnG8Packet? = null
+        // The request this answers, taken before the answer is handled. The sender goes on as soon as it sees the
+        // confirmation code in the answer: when the last sent request was taken after that, it was the confirm. It
+        // counted as answered, and a temp basal the pump started was reported as not set (2026-12-15).
+        var request: DiaconnG8Packet? = null
         // handled only when the sequence of the request and of the answer are the same.
         // handle a report that the pump sent
         if (receivedType == 3) {
@@ -384,8 +420,8 @@ class BLECommonService internal constructor(
                 val sendQueueSize = mSendQueue.size
                 if (sendQueueSize > 0) {
                     for (i in sendQueueSize - 1 downTo 0) {
-                        val sendQueueSeq = DiaconnG8Packet(injector).getSeq(mSendQueue[i])
-                        val sendQueueType = DiaconnG8Packet(injector).getType(mSendQueue[i])
+                        val sendQueueSeq = DiaconnG8Packet(injector).getSeq(mSendQueue[i].bytes)
+                        val sendQueueType = DiaconnG8Packet(injector).getType(mSendQueue[i].bytes)
                         if (sendQueueSeq == receivedSeq) {
                             // answer to a setting command
                             if (sendQueueType == 0) {
@@ -396,7 +432,7 @@ class BLECommonService internal constructor(
                                 message = diaconnG8ResponseMessageHashTable.findMessage(receivedCommand)
                             }
                             // remove it from the queue after it is handled.
-                            mSendQueue.removeAt(i)
+                            request = mSendQueue.removeAt(i).message
                             break
                         }
                     }
@@ -417,10 +453,9 @@ class BLECommonService internal constructor(
             }
             it.setReceived()
             // The answer is another packet than the request that sendMessage waits on: wake the request it answers.
-            val request = processedMessage
-            if (receivedType != 3 && request != null && originalMessageSeq == receivedSeq) {
-                request.setReceived()
-                request.wakeSender()
+            request?.let { answered ->
+                answered.setReceived()
+                answered.wakeSender()
             }
         } ?: aapsLogger.error("Unknown message received " + DiaconnG8Packet.toHex(data))
     }
@@ -432,6 +467,9 @@ class BLECommonService internal constructor(
     private fun raiseReport(report: DiaconnG8Packet, kind: DiaconnAlertKind, grade: Int, process: Int) =
         if (report.failed) diaconnAlerts.report(kind, DiaconnAlertKind.GRADE_CRITICAL, DiaconnAlertKind.PROCESS_STOP)
         else diaconnAlerts.report(kind, grade, process)
+
+    /** A request that waits for its answer, and its [bytes] as they went to the pump. */
+    private class SentRequest(val message: DiaconnG8Packet, val bytes: ByteArray)
 
     private companion object {
 
@@ -449,5 +487,8 @@ class BLECommonService internal constructor(
 
         /** How long the wait for a bond may take. The connect does not wait for it: the queue connects again. */
         val BOND_TIMEOUT = 60.seconds
+
+        /** How long the end of a link waits for what the pump sent before it ended, see `runLink`. */
+        val READ_REST_LIMIT = 1.seconds
     }
 }

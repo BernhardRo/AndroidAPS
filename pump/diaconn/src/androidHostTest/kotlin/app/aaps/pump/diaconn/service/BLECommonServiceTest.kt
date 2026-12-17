@@ -5,6 +5,7 @@ import app.aaps.core.interfaces.pump.DetailedBolusInfoStorage
 import app.aaps.core.interfaces.pump.PumpSync
 import app.aaps.core.interfaces.pump.TemporaryBasalStorage
 import app.aaps.core.interfaces.pump.ble.EmulatedBleCentral
+import app.aaps.core.interfaces.pump.emulator.EmulatedCommand
 import app.aaps.core.interfaces.pump.emulator.EmulatorSpeed
 import app.aaps.pump.diaconn.DiaconnG8Pump
 import app.aaps.pump.diaconn.DiaconnStringsValues
@@ -15,6 +16,8 @@ import app.aaps.pump.diaconn.emulator.DiaconnEmulatorPeripheral
 import app.aaps.pump.diaconn.emulator.DiaconnPumpEmulator
 import app.aaps.pump.diaconn.emulator.DiaconnPumpSide
 import app.aaps.pump.diaconn.emulator.DiaconnPumpState
+import app.aaps.pump.diaconn.packet.AppConfirmSettingPacket
+import app.aaps.pump.diaconn.packet.AppConfirmSettingResponsePacket
 import app.aaps.pump.diaconn.packet.BigLogInquirePacket
 import app.aaps.pump.diaconn.packet.BigLogInquireResponsePacket
 import app.aaps.pump.diaconn.packet.DiaconnG8Packet
@@ -22,6 +25,9 @@ import app.aaps.pump.diaconn.packet.DiaconnG8ResponseMessageHashTable
 import app.aaps.pump.diaconn.packet.DiaconnG8SettingResponseMessageHashTable
 import app.aaps.pump.diaconn.packet.LogStatusInquirePacket
 import app.aaps.pump.diaconn.packet.LogStatusInquireResponsePacket
+import app.aaps.pump.diaconn.packet.TempBasalInquirePacket
+import app.aaps.pump.diaconn.packet.TempBasalSettingPacket
+import app.aaps.pump.diaconn.packet.TempBasalSettingResponsePacket
 import app.aaps.shared.tests.TestBaseWithProfile
 import app.aaps.shared.tests.generatedTextResolver
 import com.google.common.truth.Truth.assertThat
@@ -66,6 +72,7 @@ class BLECommonServiceTest : TestBaseWithProfile() {
 
     private lateinit var diaconnG8Pump: DiaconnG8Pump
     private lateinit var service: BLECommonService
+    private lateinit var settingAnswers: DiaconnG8SettingResponseMessageHashTable
 
     /** The real English texts, of the driver too. */
     private val textResolver = generatedTextResolver("diaconn" to DiaconnStringsValues::textOf)
@@ -76,10 +83,14 @@ class BLECommonServiceTest : TestBaseWithProfile() {
             it.dateUtil = dateUtil
         }
         when (it) {
-            is LogStatusInquirePacket         -> it.diaconnG8Pump = diaconnG8Pump
-            is LogStatusInquireResponsePacket -> it.diaconnG8Pump = diaconnG8Pump
-            is BigLogInquirePacket            -> it.diaconnG8Pump = diaconnG8Pump
-            is BigLogInquireResponsePacket    -> {
+            is LogStatusInquirePacket          -> it.diaconnG8Pump = diaconnG8Pump
+            is LogStatusInquireResponsePacket  -> it.diaconnG8Pump = diaconnG8Pump
+            is BigLogInquirePacket             -> it.diaconnG8Pump = diaconnG8Pump
+            is TempBasalSettingPacket          -> it.diaconnG8Pump = diaconnG8Pump
+            is TempBasalSettingResponsePacket  -> it.diaconnG8Pump = diaconnG8Pump
+            is AppConfirmSettingPacket         -> it.diaconnG8Pump = diaconnG8Pump
+            is AppConfirmSettingResponsePacket -> it.diaconnG8Pump = diaconnG8Pump
+            is BigLogInquireResponsePacket     -> {
                 it.rxBus = rxBus
                 it.rh = textResolver
                 it.activePlugin = activePlugin
@@ -101,8 +112,9 @@ class BLECommonServiceTest : TestBaseWithProfile() {
         doReturn("t").whenever(dateUtil).timeString(any())
         doReturn("dt").whenever(dateUtil).dateAndTimeString(any())
         diaconnG8Pump = DiaconnG8Pump(aapsLogger, dateUtil, decimalFormatter)
+        settingAnswers = DiaconnG8SettingResponseMessageHashTable(packetInjector)
         service = BLECommonService(
-            packetInjector, aapsLogger, textResolver, rxBus, DiaconnG8ResponseMessageHashTable(packetInjector), DiaconnG8SettingResponseMessageHashTable(packetInjector),
+            packetInjector, aapsLogger, textResolver, rxBus, DiaconnG8ResponseMessageHashTable(packetInjector), settingAnswers,
             diaconnG8Pump, diaconnAlerts, central, appScope
         )
         service.connect("test", DiaconnPumpSide.ADDRESS)
@@ -175,6 +187,76 @@ class BLECommonServiceTest : TestBaseWithProfile() {
         assertThat(stored.await(5, TimeUnit.SECONDS)).isTrue()
     }
 
+    /**
+     * A request waited its whole time for an answer after the link had ended (seen on a real Dana-i with Bluetooth
+     * switched off, 2026-12-11, and this code waited the same way). When the wait ends, AAPS takes the pump as
+     * disconnected already, so a status read cut by the end of the link does not count as a connection.
+     */
+    @Test
+    fun aLostLinkEndsTheWaitForAnAnswerAtOnce() {
+        // No answer comes, so the request still waits when the link ends
+        assertThat(pumpSide.loseCommand(EmulatedCommand.STATUS)).isTrue()
+        val request = TempBasalInquirePacket(packetInjector)
+        Thread {
+            Thread.sleep(LINK_LOST_AFTER)
+            pumpSide.setOutOfRange(true)
+        }.start()
+        val start = System.currentTimeMillis()
+
+        service.sendMessage(request, LONG_WAIT)
+
+        assertThat(service.isConnected).isFalse()
+        assertThat(request.isReceived).isFalse()
+        assertThat(System.currentTimeMillis() - start).isLessThan(LONG_WAIT / 2)
+    }
+
+    /**
+     * The answer to a setting brings the confirmation code, and the driver sends the confirm as soon as it sees the code.
+     * When the answer was still being handled then, it counted as the answer to the confirm too: the temp basal was
+     * reported as not set, while the pump took the confirm and started it (DiaconnScenarioTest on CircleCI, 2026-12-15).
+     */
+    @Test
+    fun anAnswerStillBeingHandledDoesNotWakeTheNextRequest() {
+        val codeIsRead = CountDownLatch(1)
+        val goOn = CountDownLatch(1)
+        settingAnswers.put(object : DiaconnG8Packet(packetInjector) {
+            init {
+                msgType = 0x8A.toByte()
+            }
+
+            override fun handleMessage(data: ByteArray) {
+                TempBasalSettingResponsePacket(packetInjector).handleMessage(data)
+                codeIsRead.countDown()
+                goOn.await(5, TimeUnit.SECONDS)
+            }
+        })
+        settingAnswers.put(object : DiaconnG8Packet(packetInjector) {
+            init {
+                msgType = 0xB7.toByte()
+            }
+
+            // Late, so a confirm that goes on too early finds no result
+            override fun handleMessage(data: ByteArray) {
+                Thread.sleep(STORE_TIME)
+                AppConfirmSettingResponsePacket(packetInjector).handleMessage(data)
+            }
+        })
+        val setting = TempBasalSettingPacket(packetInjector, 1, 2, 1100)
+
+        service.sendMessage(setting, SHORT_WAIT)
+        assertThat(codeIsRead.await(5, TimeUnit.SECONDS)).isTrue()
+        val confirm = AppConfirmSettingPacket(packetInjector, setting.msgType, diaconnG8Pump.otpNumber)
+        Thread {
+            Thread.sleep(SHORT_WAIT)
+            goOn.countDown()
+        }.start()
+        service.sendMessage(confirm, LONG_WAIT)
+
+        assertThat(diaconnG8Pump.confirmResult).isEqualTo(0)
+        assertThat(confirm.isReceived).isTrue()
+        assertThat(setting.isReceived).isTrue()
+    }
+
     private fun awaitTrue(what: String, condition: () -> Boolean) {
         val end = System.currentTimeMillis() + 10_000
         while (!condition()) {
@@ -192,6 +274,9 @@ class BLECommonServiceTest : TestBaseWithProfile() {
         const val FIRST_LOG_NUMBER = 4053
         const val LONG_WAIT = 4000L
         const val SHORT_WAIT = 300L
+
+        /** When the test ends the link, while a request waits. */
+        const val LINK_LOST_AFTER = 200L
 
         /** How long the test makes the store of one record take. */
         const val STORE_TIME = 500L
