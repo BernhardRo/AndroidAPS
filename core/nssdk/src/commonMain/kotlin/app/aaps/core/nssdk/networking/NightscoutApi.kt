@@ -25,8 +25,6 @@ import io.ktor.http.takeFrom
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /**
  * The Nightscout API v3 endpoints, on Ktor.
@@ -209,18 +207,15 @@ internal class NightscoutApi(
 
     // ---------------------------------------------------------------- food
 
-    suspend fun getFoods(limit: Int, skip: Int = 0) =
+    suspend fun getFoods(limit: Int) =
         call(HttpMethod.Get, NSResponse.serializer(ListSerializer(RemoteFood.serializer()))) {
-            nsUrl("v3", "food") {
-                encodedParameters.append("limit", limit.toString())
-                encodedParameters.append("skip", skip.toString())
-                encodedParameters.append("sort", "_id")
-            }
+            nsUrl("v3", "food") { encodedParameters.append("limit", limit.toString()) }
         }
 
     suspend fun getFood(identifier: String) =
         call(HttpMethod.Get, NSResponse.serializer(RemoteFood.serializer())) {
-            nsUrl("v3", "food", foodIdentifier(identifier))
+            require(identifier.matches(Regex("[A-Za-z0-9_-]+")) && identifier != "history")
+            nsUrl("v3", "food", identifier)
         }
 
     suspend fun createFood(remoteFood: RemoteFood) =
@@ -228,33 +223,25 @@ internal class NightscoutApi(
             nsUrl("v3", "food"); jsonBody(remoteFood)
         }
 
-    suspend fun updateFood(remoteFood: RemoteFood, identifier: String) =
+    /**
+     * Change the food [identifier]. [changes] holds only the fields to change: Nightscout refuses a change of
+     * `date`, `app` and the other fields it does not let a client change, and a food written by the Nightscout
+     * food editor has no `date` that AAPS could send back unchanged. Nightscout 15.0.9 or newer only: before it,
+     * a food written by the editor was not found by its identifier (#5675).
+     *
+     * The identifier is required and goes into the path. Without it the request would address the whole
+     * collection.
+     */
+    suspend fun updateFood(changes: JsonObject, identifier: String) =
         call(HttpMethod.Patch, RemoteCreateUpdateResponse.serializer()) {
-            nsUrl("v3", "food", foodIdentifier(identifier))
-            // The server rejects changes to metadata such as date, device and app.
-            jsonBody(buildJsonObject {
-                put("name", remoteFood.name)
-                put("category", remoteFood.category)
-                put("subcategory", remoteFood.subcategory)
-                put("unit", remoteFood.unit)
-                put("portion", remoteFood.portion)
-                put("carbs", remoteFood.carbs)
-                put("gi", remoteFood.gi)
-                put("energy", remoteFood.energy)
-                put("protein", remoteFood.protein)
-                put("fat", remoteFood.fat)
-            })
+            nsUrl("v3", "food", identifier); jsonBody(changes)
         }
 
+    /** Delete the food [identifier]. Nightscout keeps it, marked as deleted, so that the change reaches every client. */
     suspend fun deleteFood(identifier: String) =
         call(HttpMethod.Delete, RemoteCreateUpdateResponse.serializer()) {
-            nsUrl("v3", "food", foodIdentifier(identifier))
+            nsUrl("v3", "food", identifier)
         }
-
-    private fun foodIdentifier(identifier: String): String {
-        require(identifier.matches(Regex("[A-Za-z0-9_-]+")) && identifier != "history") { "Invalid Nightscout food identifier" }
-        return identifier
-    }
 
     // ---------------------------------------------------------------- profile
 

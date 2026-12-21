@@ -20,6 +20,7 @@ import app.aaps.core.nssdk.localmodel.treatment.NSTreatment
 import app.aaps.core.nssdk.mapper.toCalibrationMbg
 import app.aaps.core.nssdk.mapper.toLocal
 import app.aaps.core.nssdk.mapper.toNSDeviceStatus
+import app.aaps.core.nssdk.mapper.toFoodChanges
 import app.aaps.core.nssdk.mapper.toNSFood
 import app.aaps.core.nssdk.mapper.toRemoteDeviceStatus
 import app.aaps.core.nssdk.mapper.toRemoteEntry
@@ -488,31 +489,24 @@ class NSAndroidClientImpl(
     }
 
     override suspend fun getFoods(limit: Int): NSAndroidClient.ReadResponse<List<NSFood>> = callWrapper(dispatcher) {
-        require(limit > 0)
-        val foods = mutableListOf<NSFood>()
-        var skip = 0
-        var previousPage: List<RemoteFood>? = null
-        do {
-            val response = api.getFoods(limit, skip)
-            val page = response.body()?.result
-            if (!response.isSuccessful || page == null)
-                throw UnsuccessfulNightscoutException(response.errorBody() ?: response.message())
-            if (page == previousPage)
-                throw UnsuccessfulNightscoutException("Nightscout repeated a food page")
-            foods += page.mapNotNull(RemoteFood::toNSFood)
-            previousPage = page
-            skip += page.size
-        } while (page.size == limit)
-        NSAndroidClient.ReadResponse(code = 200, lastServerModified = 0, values = foods)
+
+        val response = api.getFoods(limit)
+        if (response.isSuccessful) {
+            val documents = response.body()?.result
+            return@callWrapper NSAndroidClient.ReadResponse(
+                code = response.code,
+                lastServerModified = 0,
+                values = documents?.map(RemoteFood::toNSFood).toNotNull(),
+                documents = documents?.size ?: 0
+            )
+        } else if (response.code in 400..499)
+            throw InvalidParameterNightscoutException(response.errorBody() ?: response.message())
+        else
+            throw UnsuccessfulNightscoutException("Unsuccessful")
     }
 
-    override suspend fun isFoodDeleted(identifier: String): Boolean = callWrapper(dispatcher) {
-        val response = api.getFood(identifier)
-        when {
-            response.code == 404 || response.code == 410 -> true
-            response.isSuccessful && response.body()?.result?.identifier == identifier -> false
-            else -> throw UnsuccessfulNightscoutException(response.errorBody() ?: response.message())
-        }
+    override suspend fun isFoodMarkedDeleted(identifier: String): Boolean = callWrapper(dispatcher) {
+        api.getFood(identifier).code == 410
     }
 
     override suspend fun createFood(nsFood: NSFood): CreateUpdateResponse = callWrapper(dispatcher) {
@@ -542,10 +536,9 @@ class NSAndroidClientImpl(
 
     override suspend fun updateFood(nsFood: NSFood): CreateUpdateResponse = callWrapper(dispatcher) {
 
-        val remoteFood = nsFood.toRemoteFood()
         val identifier = nsFood.identifier ?: throw InvalidFormatNightscoutException("Invalid format")
         val response =
-            if (nsFood.isValid) api.updateFood(remoteFood, identifier)
+            if (nsFood.isValid) api.updateFood(nsFood.toFoodChanges(), identifier)
             else api.deleteFood(identifier)
         if (response.isSuccessful || response.code == 404) { // OK or not found
             return@callWrapper CreateUpdateResponse(
