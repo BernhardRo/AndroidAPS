@@ -10,6 +10,7 @@ import app.aaps.core.data.model.FD
 import app.aaps.core.data.model.GV
 import app.aaps.core.data.model.GlucoseUnit
 import app.aaps.core.data.model.ICfg
+import app.aaps.core.data.model.IDs
 import app.aaps.core.data.model.PS
 import app.aaps.core.data.model.RM
 import app.aaps.core.data.model.SourceSensor
@@ -18,6 +19,7 @@ import app.aaps.core.data.model.TE
 import app.aaps.core.data.model.TT
 import app.aaps.core.data.model.TrendArrow
 import app.aaps.core.data.time.T
+import app.aaps.core.data.ue.Action
 import app.aaps.core.data.ue.Sources
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.nsclient.NSClientRepository
@@ -42,6 +44,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
@@ -122,11 +125,13 @@ class StoreDataForDbImplTest : TestBaseWithProfile() {
                 .thenReturn(PersistenceLayer.TransactionResult())
             whenever(persistenceLayer.syncNsTherapyEvents(any(), any()))
                 .thenReturn(PersistenceLayer.TransactionResult())
-            whenever(persistenceLayer.syncNsFood(any(), any(), any()))
+            whenever(persistenceLayer.syncNsFood(any()))
                 .thenReturn(PersistenceLayer.TransactionResult())
             whenever(persistenceLayer.updateTemporaryTargetsNsIds(any()))
                 .thenReturn(PersistenceLayer.TransactionResult())
             whenever(persistenceLayer.updateGlucoseValuesNsIds(any()))
+                .thenReturn(PersistenceLayer.TransactionResult())
+            whenever(persistenceLayer.updateFoodsNsIds(any()))
                 .thenReturn(PersistenceLayer.TransactionResult())
             whenever(persistenceLayer.updateTherapyEventsNsIds(any()))
                 .thenReturn(PersistenceLayer.TransactionResult())
@@ -190,9 +195,37 @@ class StoreDataForDbImplTest : TestBaseWithProfile() {
         val foods = mutableListOf(fd)
         storeDataForDb.addToFoods(foods)
         storeDataForDb.storeFoodsToDb()
-        verify(persistenceLayer).syncNsFood(argThat { size == 1 && get(0).name == "Apple" }, any(), any())
+        verify(persistenceLayer).syncNsFood(argThat { size == 1 && get(0).name == "Apple" })
         storeDataForDb.storeFoodsToDb()
         verifyNoMoreInteractions(persistenceLayer) // Verifies it was only called once
+    }
+
+    /** The food database is shared through Nightscout, so a master follows a food removed there too (#5675). */
+    @Test
+    fun `updateDeletedFoodsInDb invalidates the food with that Nightscout id, on a master too`() = runTest {
+        whenever(config.AAPSCLIENT).thenReturn(false)
+        val apple = FD(id = 7, name = "Apple", carbs = 24, portion = 1.0, ids = IDs(nightscoutId = "f1"))
+        val pear = FD(id = 8, name = "Pear", carbs = 10, portion = 1.0, ids = IDs(nightscoutId = "f2"))
+        whenever(persistenceLayer.getFoods()).thenReturn(listOf(apple, pear))
+        whenever(persistenceLayer.invalidateFood(any(), any(), any())).thenReturn(PersistenceLayer.TransactionResult())
+        storeDataForDb.addToDeleteFood("f1")
+
+        storeDataForDb.updateDeletedFoodsInDb()
+
+        verify(persistenceLayer).invalidateFood(eq(7L), eq(Action.FOOD_REMOVED), eq(Sources.NSClient))
+        verify(persistenceLayer, never()).invalidateFood(eq(8L), any(), any())
+    }
+
+    @Test
+    fun `updateDeletedFoodsInDb skips an unknown food, and reads nothing once the list is empty`() = runTest {
+        whenever(persistenceLayer.getFoods()).thenReturn(emptyList())
+        storeDataForDb.addToDeleteFood("unknown")
+
+        storeDataForDb.updateDeletedFoodsInDb()
+        storeDataForDb.updateDeletedFoodsInDb()
+
+        verify(persistenceLayer, times(1)).getFoods()
+        verify(persistenceLayer, never()).invalidateFood(any(), any(), any())
     }
 
     @Test
@@ -235,7 +268,7 @@ class StoreDataForDbImplTest : TestBaseWithProfile() {
 
         // Assert
         verify(persistenceLayer, never()).insertCgmSourceData(any(), any(), any(), any())
-        verify(persistenceLayer, never()).syncNsFood(any(), any(), any())
+        verify(persistenceLayer, never()).syncNsFood(any())
         verify(persistenceLayer, never()).syncNsBolus(any(), any())
         verify(persistenceLayer, never()).syncNsCarbs(any(), any())
         verify(persistenceLayer, never()).syncNsTemporaryTargets(any(), any())
@@ -265,6 +298,17 @@ class StoreDataForDbImplTest : TestBaseWithProfile() {
         storeDataForDb.updateNsIds()
 
         verify(persistenceLayer).updateGlucoseValuesNsIds(any())
+        // Verify the list is cleared
+        storeDataForDb.updateNsIds()
+        verifyNoMoreInteractions(persistenceLayer) // Verifies it was only called once
+    }
+
+    @Test
+    fun `updateNsIds calls persistenceLayer for foods`() = runTest {
+        storeDataForDb.addToNsIdFoods(fd)
+        storeDataForDb.updateNsIds()
+
+        verify(persistenceLayer).updateFoodsNsIds(any())
         // Verify the list is cleared
         storeDataForDb.updateNsIds()
         verifyNoMoreInteractions(persistenceLayer) // Verifies it was only called once

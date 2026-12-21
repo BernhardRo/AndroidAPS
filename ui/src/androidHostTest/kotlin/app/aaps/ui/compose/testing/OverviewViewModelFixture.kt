@@ -49,7 +49,6 @@ import app.aaps.ui.compose.manageSheet.ManageViewModel
 import app.aaps.ui.compose.overview.chips.ChipsViewModel
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
 import app.aaps.ui.compose.overview.statusLights.StatusViewModel
-import app.aaps.ui.compose.overview.statusLights.OverviewStatusLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -197,9 +196,8 @@ internal class OverviewViewModelFixture(private val screen: AapsScreenFixture) {
 
     val statusViewModel: StatusViewModel by lazy {
         StatusViewModel(
-            activePlugin, persistenceLayer, rxBus,
-            OverviewStatusLoader(rh, activePlugin, profileFunction, screen.config, persistenceLayer, screen.dateUtil,
-                screen.preferences, tddCalculator, decimalFormatter, processedDeviceStatusData)
+            rh, activePlugin, profileFunction, screen.config, persistenceLayer, screen.dateUtil, rxBus,
+            screen.preferences, tddCalculator, decimalFormatter, processedDeviceStatusData, aapsLogger
         )
     }
 

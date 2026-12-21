@@ -389,31 +389,67 @@ class DataSyncSelectorV3(
     }
 
     @OpenForTesting
-    suspend fun processChangedFoods() {
-        while (!isPaused) {
-            val lastId = persistenceLayer.getLastFoodId() ?: 0L
-            val startId = preferences.get(NsclientLongKey.FoodLastSyncedId).let { cursor ->
-                if (cursor <= lastId) cursor else {
-                    preferences.put(NsclientLongKey.FoodLastSyncedId, 0)
-                    0L
-                }
-            }
-            queueCounter.foodsRemaining = lastId - startId
-            nsClientRepository.updateQueueSize(queueCounter.size())
-            val (current, change) = persistenceLayer.getNextSyncElementFood(startId) ?: return
-            val id = current.ids.nightscoutId
-            val pending = DataSyncSelector.PairFood(current, change.id)
-            val progress = "$startId/$lastId"
-            val synced = when {
-                current.id == change.id && id != null -> true
-                current.onlyNsIdAdded(change)        -> true
-                id == null && !current.isValid       -> true
-                id == null                           -> nsClientV3Plugin().nsAdd("food", pending, progress) == true
-                else                                 -> nsClientV3Plugin().nsUpdate("food", pending, progress) == true
-            }
-            if (!synced) return
-            preferences.put(NsclientLongKey.FoodLastSyncedId, change.id)
+    fun confirmLastFoodIdIfGreater(lastSynced: Long) {
+        if (lastSynced > preferences.get(NsclientLongKey.FoodLastSyncedId)) {
+            preferences.put(NsclientLongKey.FoodLastSyncedId, lastSynced)
         }
+    }
+
+    @OpenForTesting
+    suspend fun processChangedFoods() {
+        var cont = true
+        var ignored = 0
+        var added = 0
+        var updated = 0
+        var lastId = 0L
+        val firstId = preferences.get(NsclientLongKey.FoodLastSyncedId)
+        while (cont) {
+            if (isPaused) return
+            val lastDbId = persistenceLayer.getLastFoodId() ?: 0L
+            var startId = preferences.get(NsclientLongKey.FoodLastSyncedId)
+            if (startId > lastDbId) {
+                aapsLogger.info(LTag.NSCLIENT, "Resetting startId: $startId lastDbId: $lastDbId")
+                preferences.put(NsclientLongKey.FoodLastSyncedId, 0)
+                startId = 0
+            }
+            queueCounter.foodsRemaining = lastDbId - startId
+            nsClientRepository.updateQueueSize(queueCounter.size())
+            persistenceLayer.getNextSyncElementFood(startId)?.let { food ->
+                lastId = food.second.id
+                when {
+                    // new record with existing NS id => must be coming from NS => ignore
+                    food.first.id == food.second.id && food.first.ids.nightscoutId != null -> {
+                        aapsLogger.debug(LTag.NSCLIENT_SYNC, "Ignoring Food. Loaded from NS: ${food.second.id}")
+                        ignored++
+                    }
+                    // only NsId changed, no need to upload
+                    food.first.onlyNsIdAdded(food.second)                                  -> {
+                        aapsLogger.debug(LTag.NSCLIENT_SYNC, "Ignoring Food. Only NS id changed: ${food.second.id}")
+                        ignored++
+                    }
+                    // removed before it reached NS: there is nothing to remove there
+                    !food.first.isValid && food.first.ids.nightscoutId == null             -> {
+                        aapsLogger.debug(LTag.NSCLIENT_SYNC, "Ignoring Food. Removed before upload: ${food.second.id}")
+                        ignored++
+                    }
+                    // without nsId = create new
+                    food.first.ids.nightscoutId == null                                    -> {
+                        cont = nsClientV3Plugin().nsAdd("food", DataSyncSelector.PairFood(food.first, food.second.id), "$startId/$lastDbId") == true
+                        if (cont) added++
+                    }
+                    // with nsId = update, or remove when it is not valid
+                    else                                                                   -> {
+                        cont = nsClientV3Plugin().nsUpdate("food", DataSyncSelector.PairFood(food.first, food.second.id), "$startId/$lastDbId") == true
+                        if (cont) updated++
+                    }
+                }
+                if (cont) confirmLastFoodIdIfGreater(food.second.id)
+            } ?: run {
+                cont = false
+            }
+        }
+        if (ignored + added + updated > 0)
+            aapsLogger.info(LTag.NSCLIENT, "Food: from=$firstId to=$lastId ignored=$ignored added=$added updated=$updated")
     }
 
     @OpenForTesting

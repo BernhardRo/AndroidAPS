@@ -204,6 +204,9 @@ class NSClientV3Plugin(
         // to notice it was cancelled, short enough that a child which never cooperates cannot hold
         // the stop open.
         private val STOP_JOIN_TIMEOUT_MS = T.secs(5).msecs()
+
+        /** Reads the saved load times. A key it does not know is skipped, see `readLastLoadedSrvModified`. */
+        private val savedStateJson = Json { ignoreUnknownKeys = true }
     }
 
     private var scope = CoroutineScope(aapsIoDispatcher + SupervisorJob())
@@ -276,7 +279,13 @@ class NSClientV3Plugin(
         super.onStart()
         syncChangeNotice.showOnce()
 
-        lastLoadedSrvModified = Json.decodeFromString(preferences.get(NsclientStringKey.V3LastModified))
+        // WorkManager keeps a round when the process ends without onStop: after an app update, a kill by the system or
+        // a crash. The rest of that round then runs in this process, with the new state. Its device status step marks
+        // the first load as done, although this process loaded nothing, and the start round, queued behind it, then
+        // stopped at once. So a round left by an earlier process is cancelled before anything here can start one.
+        nsLoadExecutor.cancel()
+
+        lastLoadedSrvModified = readLastLoadedSrvModified()
 
         setClient()
 
@@ -395,7 +404,10 @@ class NSClientV3Plugin(
                             refreshInterval = T.mins(1).msecs()
                         }
                     }
-                runScheduledSync()
+                if (needsPolling())
+                    executeLoop("MAIN_LOOP")
+                else
+                    nsClientRepository.addLog("● TICK", "")
                 delay(refreshInterval)
             }
         }
@@ -437,19 +449,6 @@ class NSClientV3Plugin(
     @VisibleForTesting
     internal fun needsPolling(): Boolean =
         !websocketNeeded || !nsConnection.supportsWebsocket || !nsConnection.connected.value
-
-    @VisibleForTesting
-    internal fun runScheduledSync() {
-        if (needsPolling()) {
-            executeLoop("MAIN_LOOP")
-        } else {
-            nsClientRepository.addLog("● TICK", "")
-            // The Nightscout web editor writes food through API v1 without a storage socket event.
-            if (initialLoadFinished && isAllowed && !preferences.get(NsclientBooleanKey.NsPaused) && !nsLoadExecutor.isRunning) {
-                nsLoadExecutor.runDetached(NsLoadStep.FOODS)
-            }
-        }
-    }
 
     /**
      * WS-push entry for client-control envelopes. NSClientV3Service routes settings-collection
@@ -765,7 +764,7 @@ class NSClientV3Plugin(
         when (collection) {
             NsClient.Collection.ENTRIES    -> lastLoadedSrvModified.collections.entries == 0L
             NsClient.Collection.TREATMENTS -> lastLoadedSrvModified.collections.treatments == 0L
-            NsClient.Collection.FOODS      -> lastLoadedSrvModified.collections.foods == 0L
+            NsClient.Collection.FOODS      -> lastLoadedSrvModified.collections.food == 0L
             NsClient.Collection.PROFILE    -> lastLoadedSrvModified.collections.profile == 0L
             NsClient.Collection.SETTINGS   -> lastLoadedSrvModified.collections.settings == 0L
         }
@@ -1037,10 +1036,7 @@ class NSClientV3Plugin(
                     }
 
                     201  -> nsClientRepository.addLog("◄ ADDED", "OK ${dataPair.value::class.simpleName}")
-                    400  -> {
-                        nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
-                        return false
-                    }
+                    400  -> nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
                     410  -> nsClientRepository.addLog("◄ GONE", "${dataPair.value::class.simpleName} ${result.errorResponse}")
 
                     404  -> {
@@ -1055,10 +1051,9 @@ class NSClientV3Plugin(
                         return config.isEnabled(ExternalOptions.IGNORE_NS_V3_ERRORS)
                     }
                 }
-                if (operation == Operation.CREATE) {
-                    val assignedId = result.identifier?.takeIf(String::isNotBlank) ?: return false
-                    val uploaded = dataPair.value.copy(ids = dataPair.value.ids.copy(nightscoutId = assignedId))
-                    persistenceLayer.updateFoodsNsIds(listOf(uploaded))
+                result.identifier?.let {
+                    dataPair.value.ids.nightscoutId = it
+                    storeDataForDb.addToNsIdFoods(dataPair.value)
                 }
                 slowDown()
                 return true
@@ -1230,6 +1225,18 @@ class NSClientV3Plugin(
     fun storeLastLoadedSrvModified() {
         preferences.put(NsclientStringKey.V3LastModified, Json.encodeToString(LastModified.serializer(), lastLoadedSrvModified))
     }
+
+    /**
+     * The saved load times, read in onStart. A failure here stopped the whole plugin from starting, so it must not throw:
+     * - A key it does not know is skipped. Until #5675 the food time was saved as "foods", and a strict read of it failed.
+     * - Text that cannot be read at all gives zero times, as on a new phone, and the next round is a first load.
+     */
+    internal fun readLastLoadedSrvModified(): LastModified =
+        runCatching { savedStateJson.decodeFromString(LastModified.serializer(), preferences.get(NsclientStringKey.V3LastModified)) }
+            .getOrElse { error ->
+                aapsLogger.error(LTag.NSCLIENT, "Saved load times cannot be read, starting from zero", error)
+                LastModified(LastModified.Collections())
+            }
 
     internal fun executeLoop(origin: String) {
         // After the first load, data comes over the websocket while it is up; the loop is needed only without it.

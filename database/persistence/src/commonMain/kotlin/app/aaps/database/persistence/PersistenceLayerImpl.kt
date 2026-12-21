@@ -2495,9 +2495,9 @@ class PersistenceLayerImpl(
         }
     }
 
-    override suspend fun syncNsFood(foods: List<FD>, deletedIds: List<String>, lastUploadedId: Long): PersistenceLayer.TransactionResult<FD> = withContext(aapsIoDispatcher) {
+    override suspend fun syncNsFood(foods: List<FD>): PersistenceLayer.TransactionResult<FD> = withContext(aapsIoDispatcher) {
         try {
-            val result = repository.runTransactionForResultSuspend(SyncNsFoodTransaction(foods.map { it.toDb() }, deletedIds, lastUploadedId))
+            val result = repository.runTransactionForResultSuspend(SyncNsFoodTransaction(foods.asSequence().map { it.toDb() }.toList()))
             val transactionResult = PersistenceLayer.TransactionResult<FD>()
             val ueValues = mutableListOf<UE>()
             result.inserted.forEach {
@@ -2529,6 +2529,10 @@ class PersistenceLayerImpl(
             result.updated.forEach {
                 aapsLogger.debug(LTag.DATABASE, "Updated Food $it")
                 transactionResult.updated.add(it.fromDb())
+            }
+            result.updatedNsId.forEach {
+                aapsLogger.debug(LTag.DATABASE, "Updated nsId of Food from its echo $it")
+                transactionResult.updatedNsId.add(it.fromDb())
             }
             log(ueValues)
             transactionResult

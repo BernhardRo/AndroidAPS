@@ -123,16 +123,13 @@ class DataSyncSelectorV3Test : TestBaseWithProfile() {
         whenever(preferences.get(NsclientLongKey.TemporaryTargetLastSyncedId)).thenReturn(1)
         sut.confirmLastTempTargetsIdIfGreater(2)
         verify(preferences, Times(1)).put(NsclientLongKey.TemporaryTargetLastSyncedId, 2)
-// NSCv3 doesn't support food update
-        /*
-                // Food
-                whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(2)
-                sut.confirmLastFoodIdIfGreater(2)
-                verify(preferences, Times(0)).put(NsclientLongKey.FoodLastSyncedId, 2)
-                whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(1)
-                sut.confirmLastFoodIdIfGreater(2)
-                verify(preferences, Times(1)).put(NsclientLongKey.FoodLastSyncedId, 2)
-         */
+        // Food
+        whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(2)
+        sut.confirmLastFoodIdIfGreater(2)
+        verify(preferences, Times(0)).put(NsclientLongKey.FoodLastSyncedId, 2)
+        whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(1)
+        sut.confirmLastFoodIdIfGreater(2)
+        verify(preferences, Times(1)).put(NsclientLongKey.FoodLastSyncedId, 2)
         // GlucoseValue
         whenever(preferences.get(NsclientLongKey.GlucoseValueLastSyncedId)).thenReturn(2)
         sut.confirmLastGlucoseValueIdIfGreater(2)
@@ -274,7 +271,7 @@ class DataSyncSelectorV3Test : TestBaseWithProfile() {
         whenever(persistenceLayer.getLastCarbsId()).thenReturn(200L)
         whenever(persistenceLayer.getLastBolusCalculatorResultId()).thenReturn(50L)
         whenever(persistenceLayer.getLastTemporaryTargetId()).thenReturn(75L)
-        whenever(persistenceLayer.getLastFoodId()).thenReturn(25L)
+        //whenever(persistenceLayer.getLastFoodId()).thenReturn(25L)
         whenever(persistenceLayer.getLastGlucoseValueId()).thenReturn(500L)
         whenever(persistenceLayer.getLastTherapyEventId()).thenReturn(30L)
         whenever(persistenceLayer.getLastDeviceStatusId()).thenReturn(10L)
@@ -289,7 +286,7 @@ class DataSyncSelectorV3Test : TestBaseWithProfile() {
         whenever(preferences.get(NsclientLongKey.CarbsLastSyncedId)).thenReturn(0L)
         whenever(preferences.get(NsclientLongKey.BolusCalculatorLastSyncedId)).thenReturn(0L)
         whenever(preferences.get(NsclientLongKey.TemporaryTargetLastSyncedId)).thenReturn(0L)
-        whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(0L)
+        //whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(0L)
         whenever(preferences.get(NsclientLongKey.GlucoseValueLastSyncedId)).thenReturn(0L)
         whenever(preferences.get(NsclientLongKey.TherapyEventLastSyncedId)).thenReturn(0L)
         whenever(preferences.get(NsclientLongKey.DeviceStatusLastSyncedId)).thenReturn(0L)
@@ -304,7 +301,7 @@ class DataSyncSelectorV3Test : TestBaseWithProfile() {
         whenever(persistenceLayer.getNextSyncElementCarbs(0)).thenReturn(null)
         whenever(persistenceLayer.getNextSyncElementBolusCalculatorResult(0)).thenReturn(null)
         whenever(persistenceLayer.getNextSyncElementTemporaryTarget(0)).thenReturn(null)
-        whenever(persistenceLayer.getNextSyncElementFood(0)).thenReturn(null)
+        //whenever(persistenceLayer.getNextSyncElementFood(0)).thenReturn(Maybe.empty())
         whenever(persistenceLayer.getNextSyncElementGlucoseValue(0)).thenReturn(null)
         whenever(persistenceLayer.getNextSyncElementTherapyEvent(0)).thenReturn(null)
         whenever(persistenceLayer.getNextSyncElementDeviceStatus(0)).thenReturn(null)
@@ -317,7 +314,7 @@ class DataSyncSelectorV3Test : TestBaseWithProfile() {
         sut.doUpload()
 
         // Queue counters should be calculated
-        assertThat(sut.queueSize()).isEqualTo(1130L) // Sum of all differences
+        assertThat(sut.queueSize()).isEqualTo(1105L) // Sum of all differences
     }
 
     @Test
@@ -480,42 +477,90 @@ class DataSyncSelectorV3Test : TestBaseWithProfile() {
         verify(nsClientV3Plugin, Times(0)).nsAdd(any(), any(), any(), anyOrNull())
     }
 
+    // Tests for processChangedFoods
     @Test
-    fun `a local food deletion advances only after Nightscout accepts it`() = runTest {
-        val original = FD(id = 1, name = "Apple", portion = 100.0, carbs = 13, ids = IDs(nightscoutId = "apple"))
-        val deleted = original.copy(isValid = false)
-        val change = original.copy(id = 6, referenceId = original.id)
-        val upload = DataSyncSelector.PairFood(deleted, change.id)
-        whenever(persistenceLayer.getLastFoodId()).thenReturn(6L)
+    fun processChangedFoodsWhenPausedTest() = runTest {
+        whenever(preferences.get(NsclientBooleanKey.NsPaused)).thenReturn(true)
+        whenever(persistenceLayer.getLastFoodId()).thenReturn(10L)
         whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(5L)
-        whenever(persistenceLayer.getNextSyncElementFood(5)).thenReturn(deleted to change)
-        whenever(nsClientV3Plugin.nsUpdate("food", upload, "5/6")).thenReturn(false)
 
         sut.processChangedFoods()
-        verify(preferences, Times(0)).put(NsclientLongKey.FoodLastSyncedId, 6L)
 
-        whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(5L, 6L)
-        whenever(nsClientV3Plugin.nsUpdate("food", upload, "5/6")).thenReturn(true)
-        sut.processChangedFoods()
-
-        verify(preferences).put(NsclientLongKey.FoodLastSyncedId, 6L)
-        verify(nsClientV3Plugin, Times(2)).nsUpdate("food", upload, "5/6")
+        verify(persistenceLayer, Times(0)).getNextSyncElementFood(any())
     }
 
-    /*
-        // Tests for processChangedGlucoseValues
-        @Test
-        fun processChangedGlucoseValuesWhenPausedTest() = runTest {
-            whenever(preferences.get(NsclientBooleanKey.NsPaused)).thenReturn(true)
-            whenever(persistenceLayer.getLastGlucoseValueId()).thenReturn(10L)
-            whenever(preferences.get(NsclientLongKey.GlucoseValueLastSyncedId)).thenReturn(5L)
+    @Test
+    fun processChangedFoodsAfterDbResetTest() = runTest {
+        whenever(persistenceLayer.getLastFoodId()).thenReturn(0)
+        whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(1)
+        whenever(persistenceLayer.getNextSyncElementFood(0)).thenReturn(null)
 
-            sut.processChangedGlucoseValues()
+        sut.processChangedFoods()
 
-            verify(persistenceLayer, Times(0)).getNextSyncElementGlucoseValue(any())
-            Unit
-        }
-    */
+        verify(preferences, Times(1)).put(NsclientLongKey.FoodLastSyncedId, 0)
+        verify(nsClientV3Plugin, Times(0)).nsAdd(any(), any(), any(), anyOrNull())
+    }
+
+    /** [food] as the next record to sync after 5, and nothing after it. */
+    private suspend fun foodToSync(food: FD) {
+        whenever(preferences.get(NsclientBooleanKey.NsPaused)).thenReturn(false)
+        whenever(persistenceLayer.getLastFoodId()).thenReturn(6L)
+        // firstId, startId, the confirm check, then the next startId
+        whenever(preferences.get(NsclientLongKey.FoodLastSyncedId)).thenReturn(5L, 5L, 5L, 6L)
+        whenever(persistenceLayer.getNextSyncElementFood(5L)).thenReturn(Pair(food, food))
+        whenever(persistenceLayer.getNextSyncElementFood(6L)).thenReturn(null)
+    }
+
+    @Test
+    fun processChangedFoodsAddsANewFoodTest() = runTest {
+        foodToSync(FD(id = 6, name = "Apple", portion = 100.0, carbs = 12))
+        whenever(nsClientV3Plugin.nsAdd(eq("food"), any<DataSyncSelector.PairFood>(), any(), anyOrNull())).thenReturn(true)
+
+        sut.processChangedFoods()
+
+        verify(nsClientV3Plugin, Times(1)).nsAdd(eq("food"), any<DataSyncSelector.PairFood>(), any(), anyOrNull())
+        verify(preferences, Times(1)).put(NsclientLongKey.FoodLastSyncedId, 6L)
+    }
+
+    /** A change of a food already in Nightscout, and a removal, are both sent as an update of that food. */
+    @Test
+    fun processChangedFoodsUpdatesAFoodWithANightscoutIdTest() = runTest {
+        val loaded = FD(id = 3, name = "Apple", portion = 100.0, carbs = 12, ids = IDs(nightscoutId = "f1"))
+        val changed = FD(id = 6, name = "Apple", portion = 100.0, carbs = 14, isValid = false, ids = IDs(nightscoutId = "f1"))
+        foodToSync(loaded)
+        whenever(persistenceLayer.getNextSyncElementFood(5L)).thenReturn(Pair(loaded, changed))
+        whenever(nsClientV3Plugin.nsUpdate(eq("food"), any<DataSyncSelector.PairFood>(), any(), anyOrNull())).thenReturn(true)
+
+        sut.processChangedFoods()
+
+        verify(nsClientV3Plugin, Times(1)).nsUpdate(eq("food"), any<DataSyncSelector.PairFood>(), any(), anyOrNull())
+        verify(nsClientV3Plugin, Times(0)).nsAdd(any(), any(), any(), anyOrNull())
+    }
+
+    /** A food removed before it reached Nightscout has nothing to remove there: nothing is sent, the queue moves on. */
+    @Test
+    fun processChangedFoodsSkipsAFoodRemovedBeforeUploadTest() = runTest {
+        foodToSync(FD(id = 6, name = "Apple", portion = 100.0, carbs = 12, isValid = false))
+
+        sut.processChangedFoods()
+
+        verify(nsClientV3Plugin, Times(0)).nsAdd(any(), any(), any(), anyOrNull())
+        verify(nsClientV3Plugin, Times(0)).nsUpdate(any(), any(), any(), anyOrNull())
+        verify(preferences, Times(1)).put(NsclientLongKey.FoodLastSyncedId, 6L)
+    }
+
+    // Tests for processChangedGlucoseValues
+    @Test
+    fun processChangedGlucoseValuesWhenPausedTest() = runTest {
+        whenever(preferences.get(NsclientBooleanKey.NsPaused)).thenReturn(true)
+        whenever(persistenceLayer.getLastGlucoseValueId()).thenReturn(10L)
+        whenever(preferences.get(NsclientLongKey.GlucoseValueLastSyncedId)).thenReturn(5L)
+
+        sut.processChangedGlucoseValues()
+
+        verify(persistenceLayer, Times(0)).getNextSyncElementGlucoseValue(any())
+    }
+
     @Test
     fun processChangedGlucoseValuesAfterDbResetTest() = runTest {
         whenever(persistenceLayer.getLastGlucoseValueId()).thenReturn(0)

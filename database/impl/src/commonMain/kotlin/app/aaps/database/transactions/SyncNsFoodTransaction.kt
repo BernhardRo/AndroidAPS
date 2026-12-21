@@ -4,46 +4,55 @@ import app.aaps.database.entities.Food
 
 /**
  * Sync the Foods from NS
+ *
+ * A food with an unknown Nightscout id can be the echo of a food that this phone uploaded: Nightscout sends the echo
+ * when it stores the food, and that can come before the upload stores the new id here. So a stored valid food that has
+ * no Nightscout id yet and has the same content takes the id, and no second food is added.
  */
-class SyncNsFoodTransaction(
-    private val foods: List<Food>,
-    private val deletedIds: List<String> = emptyList(),
-    private val lastUploadedId: Long = Long.MAX_VALUE
-) : Transaction<SyncNsFoodTransaction.TransactionResult>() {
+class SyncNsFoodTransaction(private val foods: List<Food>) : Transaction<SyncNsFoodTransaction.TransactionResult>() {
 
     override suspend fun run(): TransactionResult {
         val result = TransactionResult()
-        val dao = database.foodDao
-        val deletions = deletedIds.toSet() + foods.filterNot { it.isValid }.mapNotNull { it.interfaceIDs.nightscoutId }
-        for (id in deletions) {
-            val current = dao.findByNSId(id) ?: continue
-            if (current.isValid) {
-                current.isValid = false
-                dao.update(current)
-                result.invalidated.add(current)
-            }
-        }
+
         for (food in foods) {
-            val id = food.interfaceIDs.nightscoutId ?: continue
-            if (!food.isValid || id in deletions) continue
-            val current = dao.findByNSId(id)
-            if (current == null) {
-                dao.insertNewEntry(food)
+            val current: Food? =
+                food.interfaceIDs.nightscoutId?.let {
+                    database.foodDao.findByNSId(it)
+                }
+
+            if (current != null) {
+                // nsId exists, update if different
+                if (!current.contentEqualsTo(food)) {
+                    if (food.isValid && current.isValid) result.updated.add(current)
+                    else if (!food.isValid && current.isValid) result.invalidated.add(current)
+                    current.copyFrom(food)
+                    database.foodDao.updateExistingEntry(current)
+                }
+                continue
+            }
+            // not known nsId: the echo of an upload that has no id here yet, or a new food
+            val uploaded = food.interfaceIDs.nightscoutId?.let { findUploadedWithoutId(food) }
+            if (uploaded != null) {
+                uploaded.interfaceIDs.nightscoutId = food.interfaceIDs.nightscoutId
+                database.foodDao.updateExistingEntry(uploaded)
+                result.updatedNsId.add(uploaded)
+            } else {
+                database.foodDao.insertNewEntry(food)
                 result.inserted.add(food)
-            } else if (current.isValid && !current.contentEqualsTo(food) && !dao.hasPendingChange(current.id, lastUploadedId)) {
-                current.copyFrom(food)
-                // Keep remote edits out of the local upload history.
-                dao.update(current)
-                result.updated.add(current)
             }
         }
         return result
+
     }
+
+    private suspend fun findUploadedWithoutId(food: Food): Food? =
+        database.foodDao.getFoodData().firstOrNull { it.interfaceIDs.nightscoutId == null && it.contentEqualsTo(food) }
 
     class TransactionResult {
 
         val updated = mutableListOf<Food>()
         val inserted = mutableListOf<Food>()
         val invalidated = mutableListOf<Food>()
+        val updatedNsId = mutableListOf<Food>()
     }
 }
