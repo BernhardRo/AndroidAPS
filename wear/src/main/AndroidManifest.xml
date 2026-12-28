@@ -182,10 +182,6 @@
             </intent-filter>
         </service>
 
-        <service android:name=".heartrate.HeartRateListener" />
-
-        <service android:name=".wearStepCount.StepCountListener" />
-
         <service
             android:name=".complications.LongStatusComplication"
             android:exported="true"
@@ -941,7 +937,7 @@
                 android:value="tile_settings_actions" />
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/action_tile_preview" />
+                android:resource="@drawable/action_tile_provider_preview" />
         </service>
 
         <service
@@ -958,7 +954,7 @@
                 android:value="tile_settings_tempt" />
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/temp_target_tile_preview" />
+                android:resource="@drawable/temp_target_tile_provider_preview" />
         </service>
 
         <service
