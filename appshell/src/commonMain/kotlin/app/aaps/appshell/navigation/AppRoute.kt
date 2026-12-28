@@ -91,7 +91,7 @@ sealed class AppRoute(val route: String) {
         ): String {
             val params = buildList {
                 carbs?.let { add("carbs=$it") }
-                notes?.let { add("notes=${encodeQueryValue(it)}") }
+                notes?.let { add("notes=${encodeRouteText(it)}") }
                 carbsType?.let { add("carbsType=${it.name}") }
                 extendedCarbs?.let { add("eCarbs=${it.grams},${it.delayMinutes},${it.durationHours}") }
             }
@@ -151,17 +151,17 @@ sealed class AppRoute(val route: String) {
     }
 }
 
-private fun encodeQueryValue(value: String): String = buildString {
-    val digits = "0123456789ABCDEF"
-    value.encodeToByteArray().forEach { byte ->
-        val code = byte.toInt() and 0xff
+/**
+ * Percent-encodes free text for a navigation route.
+ *
+ * A route is read like a URL. Without the encoding, a line break in the text means that no destination
+ * matches and the app crashes, and `&` or `#` cuts the text. Navigation decodes the value again.
+ */
+internal fun encodeRouteText(text: String): String = buildString {
+    text.encodeToByteArray().forEach { byte ->
+        val code = byte.toInt() and 0xFF
         val char = code.toChar()
-        if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-._~") {
-            append(char)
-        } else {
-            append('%')
-            append(digits[code ushr 4])
-            append(digits[code and 0xf])
-        }
+        if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-_.~") append(char)
+        else append('%').append(code.toString(16).uppercase().padStart(2, '0'))
     }
 }
