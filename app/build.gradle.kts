@@ -204,7 +204,10 @@ dependencies {
     implementation(project(":ui"))
     // The shell carries the navigation graph and, with it, the feature plugins - as `api`, so the DI
     // graph built here still sees every plugin that self-registers into the plugin map.
-    implementation(project(":appshell"))
+    implementation(project(":appshell")) {
+        // Android provides the org.json classes used by Socket.IO.
+        exclude(group = "org.json", module = "json")
+    }
     implementation(project(":implementation"))
     implementation(project(":database:impl"))
     implementation(project(":database:persistence"))
