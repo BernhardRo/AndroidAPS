@@ -50,4 +50,3 @@ internal object BolusTypeSerializer : KSerializer<BolusType> {
         return if (name == "NORMAL") BolusType.DEFAULT else BolusType.valueOf(name)
     }
 }
-

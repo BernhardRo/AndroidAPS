@@ -128,4 +128,3 @@ internal object BasalProgramSerializer : KSerializer<BasalProgram> {
         return BasalProgram(stored.segments ?: stored.mutableSegmentsOrNull ?: emptyList())
     }
 }
-
