@@ -38,8 +38,11 @@ import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.DarkGeneralColors
 import app.aaps.core.ui.compose.StatusLevel
+import app.aaps.core.ui.compose.loopColor
 import app.aaps.core.ui.compose.navigation.DarkElementColors
 import app.aaps.core.ui.compose.statusLevelToDescription
+import app.aaps.ui.compose.overview.chips.tempTargetIconColor
+import app.aaps.ui.compose.overview.chips.toIcon
 import app.aaps.ui.compose.overview.statusLights.StatusItem
 import app.aaps.ui.compose.overview.statusLights.StatusUiState
 
@@ -63,16 +66,17 @@ class OverviewGlanceWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val overview = deps.widgetStateLoader.loadState(appWidgetId)
         val devices = deps.overviewStatusLoader.loadSnapshot().state
-        provideContent { OverviewContent(overview, devices, deps.textResolver) }
+        provideContent { OverviewContent(context, overview, devices, deps.textResolver) }
     }
 }
 
 @Composable
-private fun OverviewContent(overview: WidgetRenderState, devices: StatusUiState, textResolver: TextResolver) {
+private fun OverviewContent(context: Context, overview: WidgetRenderState, devices: StatusUiState, textResolver: TextResolver) {
     val unavailable = textResolver.gs(CoreUiStrings.value_unavailable_short)
+    val chips = overview.header.chips
     val sensitivity = listOfNotNull(
-        overview.sensitivityText.takeIf(String::isNotBlank),
-        overview.isfToText.takeIf(String::isNotBlank)
+        overview.header.sensitivityText.takeIf(String::isNotBlank),
+        overview.header.sensitivity.isfTo.takeIf(String::isNotBlank)
     ).joinToString(" · ").ifEmpty { unavailable }
 
     Column(
@@ -80,13 +84,18 @@ private fun OverviewContent(overview: WidgetRenderState, devices: StatusUiState,
             .background(ColorProvider(Color(overview.backgroundColor)))
             .padding(8.dp)
     ) {
-        GlucoseHeader(overview)
+        GlucoseHeader(context, overview)
         Spacer(GlanceModifier.height(6.dp))
 
         Row(GlanceModifier.fillMaxWidth()) {
             OverviewMetric(GlanceModifier.defaultWeight(), overview.iobLabel, overview.iobText, DarkElementColors.insulin)
             OverviewMetric(GlanceModifier.defaultWeight(), overview.cobLabel, overview.cobText, DarkElementColors.cob)
-            OverviewMetric(GlanceModifier.defaultWeight(), textResolver.gs(CoreUiStrings.target_label), overview.tempTargetText, Color(overview.tempTargetColor))
+            OverviewMetric(
+                GlanceModifier.defaultWeight(),
+                textResolver.gs(CoreUiStrings.target_label),
+                chips.tempTargetText.ifBlank { unavailable },
+                tempTargetIconColor(chips.tempTargetState, chips.tempTargetReason, DarkGeneralColors, neutral = Color.White)
+            )
         }
         Spacer(GlanceModifier.height(4.dp))
         Row(GlanceModifier.fillMaxWidth()) {
@@ -116,11 +125,15 @@ private fun OverviewContent(overview: WidgetRenderState, devices: StatusUiState,
 }
 
 @Composable
-private fun GlucoseHeader(state: WidgetRenderState) {
-    val modeColor = Color(state.runningModeColor)
+private fun GlucoseHeader(context: Context, state: WidgetRenderState) {
+    val modeColor = state.runningMode.loopColor(DarkGeneralColors)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OverviewIcon(state.runningModeIconResId, null, modeColor, 16)
-        OverviewText(state.runningModeText, 13, modeColor, modifier = GlanceModifier.padding(start = 4.dp))
+        Image(
+            provider = ImageProvider(IconBitmapRenderer.render(context, state.runningMode.toIcon(), 16, modeColor)),
+            contentDescription = null,
+            modifier = GlanceModifier.size(16.dp)
+        )
+        OverviewText(state.runningModeSpoken, 13, modeColor, modifier = GlanceModifier.padding(start = 4.dp))
     }
 
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -41,5 +41,6 @@ data class SensitivityUiState(
     val ratio: Double = 1.0,
     val isEnabled: Boolean = true,
     val hasData: Boolean = false,
-    val isVariableIsf: Boolean = false
+    val isVariableIsf: Boolean = false,
+    val isfTo: String = ""
 )
