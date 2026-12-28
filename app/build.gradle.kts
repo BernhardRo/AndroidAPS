@@ -186,6 +186,12 @@ allprojects {
     }
 }
 
+// Instrumented tests use Android's own org.json implementation.
+configurations.named("androidTestImplementation") {
+    exclude(mapOf("group" to "org.json", "module" to "json"))
+    exclude(mapOf("group" to "com.vaadin.external.google", "module" to "android-json"))
+}
+
 dependencies {
     implementation(project(":shared:impl"))
     implementation(project(":core:data"))
