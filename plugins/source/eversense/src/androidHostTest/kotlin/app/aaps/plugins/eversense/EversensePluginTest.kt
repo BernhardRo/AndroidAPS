@@ -652,9 +652,10 @@ class EversensePluginTest {
         plugin.onStart()
         try {
             plugin.onAlarmReceived(alarm(EversenseAlarm.SENSOR_AWOL))
+            assertThat(alerts.active.value).hasSize(1)
             attention.value = CgmAttention.NOT_PAIRED
-            withTimeout(5_000) { while (alerts.resolvedAll.isEmpty()) delay(10) }
-            assertThat(alerts.active.value).isEmpty()
+            withTimeout(5_000) { alerts.active.first { it.isEmpty() } }
+            assertThat(alerts.resolvedAll).containsExactly(EversenseAlertKind.SOURCE)
         } finally {
             plugin.onStop()
         }
