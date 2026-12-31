@@ -283,22 +283,26 @@ class EversensePlugin(
     private fun checkCredentialsNotification() {
         val username = preferences.get(EversenseStringKey.EversenseUsername)
         val password = preferences.get(EversenseStringKey.EversensePassword)
-        if (username.isEmpty() || password.isEmpty()) {
-            eversense.clearCredentials()
-            notificationManager.post(
-                NotificationId.EVERSENSE_CREDENTIALS,
-                rh.gs(R.string.eversense_credentials_missing),
-                level = NotificationLevel.URGENT
-            )
-        } else {
-            eversense.setCredentials(username, password, preferences.get(EversenseBooleanKey.EversenseEuropeanRegion))
-            notificationManager.dismiss(NotificationId.EVERSENSE_CREDENTIALS)
-        }
+        val hasCredentials = username.isNotEmpty() && password.isNotEmpty()
+        eversense.setCredentials(
+            username.takeIf { hasCredentials }.orEmpty(), password.takeIf { hasCredentials }.orEmpty(),
+            preferences.get(EversenseBooleanKey.EversenseEuropeanRegion)
+        )
+        if (eversense.needsDmsAccount()) onDmsAccountRequired()
+        else notificationManager.dismiss(NotificationId.EVERSENSE_CREDENTIALS)
+    }
+
+    override fun onDmsAccountRequired() {
+        notificationManager.post(NotificationId.EVERSENSE_CREDENTIALS, rh.gs(R.string.eversense_credentials_missing))
     }
 
     private fun triggerManualCloudUpload() {
         if (!cloudUploadEnabled()) {
             notificationManager.post(NotificationId.EVERSENSE_CREDENTIALS, rh.gs(R.string.eversense_cloud_upload_disabled), level = NotificationLevel.URGENT)
+            return
+        }
+        if (!eversense.hasDmsCredentials()) {
+            notificationManager.post(NotificationId.EVERSENSE_CREDENTIALS, rh.gs(R.string.eversense_cloud_upload_sign_in_required))
             return
         }
         ioScope.launch {
@@ -614,7 +618,7 @@ class EversensePlugin(
         app.aaps.plugins.source.eversense.EversenseCloudUploader(
             scope = { ioScope },
             store = { eversense.cloudStore() },
-            enabled = ::cloudUploadEnabled,
+            enabled = { cloudUploadEnabled() && eversense.hasDmsCredentials() },
             intervalMs = {
                 val hours = preferences.get(EversenseUploadInterval)
                 val validHours = if (hours in EversenseUploadInterval.entries) hours else EversenseUploadInterval.defaultValue

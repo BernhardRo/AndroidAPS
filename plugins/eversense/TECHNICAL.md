@@ -51,15 +51,15 @@ EversenseConnectionController owns connection intent and timing. EversenseGattCa
 | CONNECTING | Opening or authenticating the connection. |
 | READY | Session usable; data watchdog active. |
 
-Source start requests automatic connection when credentials are present. Ordinary Connect calls do not start a second attempt while already connecting. The status page's explicit Connect uses the force path to restart an in-progress attempt. Manual Disconnect clears intent, invalidates work and cancels retries. Bluetooth becoming available only restarts work if the running source still wants a connection.
+Source start requests automatic connection when credentials are present or a saved transmitter can be used without them. Ordinary Connect calls do not start a second attempt while already connecting. The status page's explicit Connect uses the force path to restart an in-progress attempt. Manual Disconnect clears intent, invalidates work and cancels retries. Bluetooth becoming available only restarts work if the running source still wants a connection.
 
-Unexpected failures back off through 5, 10, 20, 40 and 60 seconds. Failure to open a transport uses a 60-second retry. E3 status 19 waits 30 seconds. A normal ES365 status-19 reconnect can reuse the GATT handle.
+Unexpected failures back off through 5, 10, 20, 40 and 60 seconds. Failure to open a transport uses a 60-second retry. E3 status 19 waits 30 seconds. A normal ES365 status-19 reconnect can reuse the GATT handle. If that reconnect fails with GATT status 133 before link-up, the next attempt opens a new GATT handle with Android auto-connect enabled. Further pre-link status-133 failures keep that mode. The retry log includes the GATT status, connection phase, modes and delay.
 
 ```mermaid
 stateDiagram-v2
     [*] --> STOPPED
-    STOPPED --> CONNECTING: Start with credentials
-    STOPPED --> PAUSED: Start without credentials
+    STOPPED --> CONNECTING: Start with a usable transmitter or DMS account
+    STOPPED --> PAUSED: Waiting for setup
     PAUSED --> CONNECTING: Explicit Connect
     CONNECTING --> READY: Session ready
     CONNECTING --> DISCONNECTED: Failure or deadline
@@ -103,7 +103,7 @@ The callback has dedicated BLE and network executors. Registration HTTP runs on 
 
 The status UI presents scan results with names beginning with T followed by digits and removes duplicate names. The chosen Bluetooth address is saved. Service/characteristic discovery selects E3 or SecureV2; the credentials screen title does not select the model.
 
-E3 has no ES365 online identity-registration exchange. The manager still requires non-empty username/password fields before opening either model's connection.
+E3 can receive local glucose without DMS credentials. ES365 requires a username and password before authentication. When the saved transmitter model is unknown, the driver can connect for service discovery and pause if it identifies an ES365 without credentials.
 
 For ES365, EversenseCrypto365Util holds long-lived client identity material and a registration-shortcut flag. Without a usable shortcut, validated internet is required: the flow identifies the transmitter, logs in to DMS and obtains a certificate to register the identity. It then performs the local ephemeral/session handshake.
 
@@ -184,7 +184,7 @@ The placement activity clamps the displayed percentage to 0–100%. Its initial 
 
 ### Transmitter alarm thresholds
 
-The dedicated settings page reads the current alarm values and target-dependent limits over the ready BLE session. E3 uses the flash registers. The 365 uses the patient information response. Before saving, AAPS verifies that the edited snapshot still matches the connected transmitter, writes each changed setting, and reads the current values back. Other transmitter alarm settings use their existing paths.
+The dedicated settings page reads the current alarm values and target-dependent limits over the ready BLE session. E3 uses the flash registers. ES365 also exposes the high glucose snooze duration and the vibration setting for Do Not Disturb. Before saving, AAPS verifies that the edited snapshot still matches the connected transmitter, writes each changed setting, and reads the current values back.
 
 Transmitter glucose alarms no longer create local therapy events or markers in the overview.
 The database can still read the historical event types from earlier builds.
@@ -192,6 +192,8 @@ The database can still read the historical event types from earlier builds.
 ## Cloud delivery and offline behavior
 
 EversenseCloudUploader owns an optional persistent queue. Live readings enqueue after local persistence. On the first ES365 upload, the uploader also fetches up to 24 hours of retained glucose history directly into the cloud queue. It saves each page before advancing the backfill position and resumes after an interrupted read. Transmitter glucose and calibration log requests use at most five records per Bluetooth response.
+
+The uploader stores the last successful DMS upload timestamp when it commits an acknowledged batch. Switching accounts or regions and signing out clear the timestamp.
 
 - Batches group readings by transmitter type and serial number. Readings deduplicate by timestamp and sensor ID, preferring more raw data.
 - ES365 entries without raw response data are excluded from the cloud queue, but can remain in AAPS.

@@ -14,7 +14,7 @@ For ES365, use the official Eversense 365 app throughout the initial sensor warm
 
 1. Enable Bluetooth and select **Eversense** as the active blood glucose source in AAPS. Allow the requested Bluetooth/Nearby devices permissions.
 2. Open the Eversense settings and expand **Eversense DMS credentials**.
-3. Enter your DMS username and password. Both fields are required for E3 and ES365, even with cloud upload disabled.
+3. Enter your DMS username and password for ES365 or to upload E3 readings to DMS. E3 can receive readings locally without a DMS account.
 4. Enable **European transmitter (365)** for a European/OUS DMS account; leave it off for a US account. The default is off.
 5. Choose whether to enable cloud upload. It is on by default.
 6. Open **Status & Connection**, press **Connect**, wait for the ten-second scan and select your transmitter. If one is already saved, Connect uses it.
@@ -51,6 +51,8 @@ On the Eversense plugin page, use the gear in the top right (**Plugin preference
 
 Expand **Eversense DMS credentials**. Tap **Username** and **Password** to enter your account details. **Not set** and **Password not set** mean that credentials are still missing. The **European transmitter (365)** switch selects the European servers; the screenshot shows its default off position. **Sign out** clears the saved credentials after confirmation.
 
+**Last DMS upload** in **Status & Connection** shows when DMS last accepted readings for the current account.
+
 <img src="docs/screenshots/credentials.png" alt="Expanded DMS credentials showing Username, Password, European transmitter (365) and Sign out" width="320">
 
 ## Settings
@@ -72,6 +74,8 @@ The settings page groups connection controls, cloud upload, diagnostics, credent
 **START SYNC** refreshes transmitter information; it does not force a DMS upload. **Default Sync Days** does not currently control how much glucose history is recovered.
 
 With an E3 or 365 connected, open **Transmitter alarm thresholds**. AAPS displays the values read from the transmitter in mg/dL. Edit the low or high threshold or change the high glucose alarm switch, then tap **Save**. AAPS reads the settings back and reports whether the transmitter confirmed them.
+
+With an ES365, you can also set how long the high glucose alarm snoozes and whether the transmitter vibrates in Do Not Disturb mode.
 
 ## Daily use
 

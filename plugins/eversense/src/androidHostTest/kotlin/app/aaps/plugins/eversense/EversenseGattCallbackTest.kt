@@ -21,7 +21,7 @@ class EversenseGattCallbackTest {
         object : EversenseConnectionController.Scheduler {
             override fun after(delayMs: Long, action: () -> Unit) = EversenseConnectionController.Task { }
         }, { 0L }, object : EversenseConnectionController.Transport {
-            override fun open(session: Long) = true
+            override fun open(session: Long, autoConnect: Boolean) = true
             override fun reuse(session: Long) = true
             override fun close() {}
         }
@@ -76,7 +76,7 @@ class EversenseGattCallbackTest {
                 app.aaps.plugins.eversense.packets.e365.SetAppVersion365Packet(), 100)
         }
         assertEquals("Transmitter rejected the packet", error.message)
-        verify(plugin, never()).sessionDisconnected(any(), any(), any())
+        verify(plugin, never()).sessionDisconnected(any(), any(), any(), any())
     }
 
     @Test fun closedSessionCannotSendAnotherPacket() {
@@ -91,7 +91,7 @@ class EversenseGattCallbackTest {
         assertThrows(EversenseWriteException::class.java) {
             callback.writePacket<GetSignalStrengthRawPacket.Response>(GetSignalStrengthRawPacket(), 100)
         }
-        verify(plugin, never()).sessionDisconnected(any(), any(), any())
+        verify(plugin, never()).sessionDisconnected(any(), any(), any(), any())
     }
     @Test fun queuedWorkFromInterrupted365LinkIsRejectedAfterGattReuse() {
         val device: android.bluetooth.BluetoothDevice = mock()

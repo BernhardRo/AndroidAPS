@@ -155,6 +155,7 @@ internal class EversenseCloudUploader(
                     } else null
                     prefs.edit(commit = true) {
                         putString(StorageKeys.CLOUD_QUEUE, json.encodeToString(remaining))
+                        putLong(StorageKeys.CLOUD_LAST_SUCCESS, now())
                         if (history != null) putString(StorageKeys.CLOUD_REPLAY_HISTORY, json.encodeToString(history))
                     }
                 }

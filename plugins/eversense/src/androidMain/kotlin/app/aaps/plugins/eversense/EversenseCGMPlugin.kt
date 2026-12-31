@@ -14,6 +14,7 @@ import app.aaps.plugins.eversense.models.EversenseState
 import app.aaps.plugins.eversense.models.EversenseTransmitterSettings
 import app.aaps.plugins.eversense.packets.Eversense365Communicator
 import app.aaps.plugins.eversense.packets.EversenseE3Communicator
+import app.aaps.plugins.eversense.packets.AlarmOptions365
 import app.aaps.plugins.eversense.packets.GlucoseAlarmThresholds
 import app.aaps.plugins.eversense.packets.readGlucoseAlarmThresholds
 import app.aaps.plugins.eversense.packets.writeChangedGlucoseAlarmThresholds
@@ -70,7 +71,7 @@ class EversenseCGMPlugin(
     @Volatile private var activeCallback: EversenseGattCallback? = null
     private val scheduler = HandlerConnectionScheduler()
     private val connection = EversenseConnectionController(scheduler, SystemClock::elapsedRealtime, object : EversenseConnectionController.Transport {
-        override fun open(session: Long): Boolean = openConnection(session)
+        override fun open(session: Long, autoConnect: Boolean): Boolean = openConnection(session, autoConnect)
         override fun reuse(session: Long): Boolean = activeCallback?.takeIf { it.session == session }?.reuse() == true
         override fun close() {
             val old = activeCallback
@@ -111,7 +112,23 @@ class EversenseCGMPlugin(
         } else placementFailures = 0
     }
 
-    fun start() = connection.start(username.isNotEmpty() && password.isNotEmpty())
+    fun start() = connection.start(
+        hasDmsCredentials() || (preferences.getString(StorageKeys.REMOTE_DEVICE_KEY, null) != null && !needsDmsAccount())
+    )
+
+    fun hasDmsCredentials(): Boolean = username.isNotEmpty() && password.isNotEmpty()
+
+    fun needsDmsAccount(): Boolean =
+        preferences.getString(StorageKeys.REMOTE_DEVICE_MODEL, null) == EversenseType.EVERSENSE_365.name && !hasDmsCredentials()
+
+    internal fun transmitterIdentified(session: Long, model: EversenseType) = connection.withSession(session) {
+        preferences.edit(commit = true) { putString(StorageKeys.REMOTE_DEVICE_MODEL, model.name) }
+    }
+
+    internal fun waitForDmsAccount(session: Long) = connection.deliver(session) {
+        connection.disconnect()
+        watchers.forEach { it.onDmsAccountRequired() }
+    }
     fun stop() {
         isPositioningMode = false
         stopScan()
@@ -123,7 +140,8 @@ class EversenseCGMPlugin(
         placementFailures = 0
         connection.ready(session)
     }
-    internal fun sessionDisconnected(session: Long, status: Int, reuse: Boolean = false) = connection.disconnected(session, status, reuse)
+    internal fun sessionDisconnected(session: Long, status: Int, reuse: Boolean = false, beforeLinkUp: Boolean = false) =
+        connection.disconnected(session, status, reuse, beforeLinkUp)
 
     internal fun watchersFor(session: Long): List<EversenseWatcher> = listOf(object : EversenseWatcher {
         override fun onCGMRead(type: EversenseType, readings: List<EversenseCGMResult>) {
@@ -218,25 +236,36 @@ class EversenseCGMPlugin(
         catch (e: SecurityException) { EversenseLogger.warning(TAG, "Scan permission was revoked: $e") }
     }
 
-    fun forceReconnect(): Boolean = connection.connect(force = true)
+    private fun connectPairedDevice(force: Boolean): Boolean {
+        if (needsDmsAccount()) {
+            watchers.forEach { it.onDmsAccountRequired() }
+            return false
+        }
+        return connection.connect(force)
+    }
+
+    fun forceReconnect(): Boolean = connectPairedDevice(force = true)
 
     fun connect(device: BluetoothDevice? = null): Boolean {
         if (device != null) {
-            preferences.edit { putString(StorageKeys.REMOTE_DEVICE_KEY, device.address) }
+            preferences.edit {
+                if (preferences.getString(StorageKeys.REMOTE_DEVICE_KEY, null) != device.address) remove(StorageKeys.REMOTE_DEVICE_MODEL)
+                putString(StorageKeys.REMOTE_DEVICE_KEY, device.address)
+            }
             EversenseCrypto365Util(preferences).disallowUseShortcut()
         }
-        return connection.connect(force = device != null)
+        return connectPairedDevice(force = device != null)
     }
 
     @SuppressLint("MissingPermission")
-    private fun openConnection(session: Long): Boolean {
+    private fun openConnection(session: Long, autoConnect: Boolean): Boolean {
         stopScan()
-        if (username.isEmpty() || password.isEmpty() || bluetoothManager.adapter?.isEnabled != true) return false
+        if (needsDmsAccount() || bluetoothManager.adapter?.isEnabled != true) return false
         val address = preferences.getString(StorageKeys.REMOTE_DEVICE_KEY, null) ?: return false
         val device = try { bluetoothManager.adapter.getRemoteDevice(address) } catch (_: IllegalArgumentException) { return false }
         val callback = EversenseGattCallback(this, SessionStore(connection, session, preferences), session)
         activeCallback = callback
-        callback.attachGatt(device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE))
+        callback.attachGatt(device.connectGatt(context, autoConnect, callback, BluetoothDevice.TRANSPORT_LE))
         return callback.hasGatt()
     }
 
@@ -247,6 +276,8 @@ class EversenseCGMPlugin(
         val changed = state.username != username || state.password != password || state.isEuropeanRegion != europeanRegion
         val reconnect = changed || this.username != username || this.password != password
         if (!reconnect) return
+        val resumeE3 = preferences.getString(StorageKeys.REMOTE_DEVICE_MODEL, null) == EversenseType.EVERSENSE_E3.name &&
+            (connection.state == EversenseConnectionController.State.READY || connection.state == EversenseConnectionController.State.CONNECTING)
         connection.disconnect()
         this.username = username
         this.password = password
@@ -262,11 +293,12 @@ class EversenseCGMPlugin(
                 remove(StorageKeys.ACCESS_TOKEN)
                 remove(StorageKeys.ACCESS_TOKEN_EXPIRY)
                 remove(StorageKeys.CLOUD_QUEUE)
+                remove(StorageKeys.CLOUD_LAST_SUCCESS)
                 remove(StorageKeys.CLOUD_REPLAY_HISTORY)
                 remove(StorageKeys.CLOUD_365_BACKFILL)
             }
         }
-        if (username.isNotEmpty() && password.isNotEmpty()) connection.connect()
+        if (hasDmsCredentials() || resumeE3) connectPairedDevice(force = false)
     }
 
     @Synchronized
@@ -283,6 +315,7 @@ class EversenseCGMPlugin(
             remove(StorageKeys.ACCESS_TOKEN)
             remove(StorageKeys.ACCESS_TOKEN_EXPIRY)
             remove(StorageKeys.CLOUD_QUEUE)
+            remove(StorageKeys.CLOUD_LAST_SUCCESS)
             remove(StorageKeys.CLOUD_REPLAY_HISTORY)
             remove(StorageKeys.CLOUD_365_BACKFILL)
         }
@@ -291,7 +324,10 @@ class EversenseCGMPlugin(
     fun clearStoredDevice() {
         disconnect()
         placementFailures = 0
-        preferences.edit { remove(StorageKeys.REMOTE_DEVICE_KEY) }
+        preferences.edit {
+            remove(StorageKeys.REMOTE_DEVICE_KEY)
+            remove(StorageKeys.REMOTE_DEVICE_MODEL)
+        }
         EversenseLogger.info(TAG, "Cleared stored device address")
     }
 
@@ -370,13 +406,14 @@ class EversenseCGMPlugin(
         expected: GlucoseAlarmThresholds,
         low: Int,
         high: Int,
-        highEnabled: Boolean
+        highEnabled: Boolean,
+        options365: AlarmOptions365? = expected.options365
     ): GlucoseAlarmThresholds? = withAlarmLink {
         if (session != expected.session) return@withAlarmLink null
         val actual = readGlucoseAlarmThresholds()
-        if (actual != expected || !actual.accepts(low, high)) return@withAlarmLink actual
+        if (actual != expected || !actual.accepts(low, high) || !actual.acceptsOptions(options365)) return@withAlarmLink actual
         try {
-            writeChangedGlucoseAlarmThresholds(actual, low, high, highEnabled)
+            writeChangedGlucoseAlarmThresholds(actual, low, high, highEnabled, options365)
         } catch (e: InterruptedException) {
             throw e
         } catch (e: Exception) {

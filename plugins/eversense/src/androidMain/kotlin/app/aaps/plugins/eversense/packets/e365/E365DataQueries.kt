@@ -316,6 +316,9 @@ class GetLogRangePacket365(private val logType: LogType) : EversenseBasePacket(P
 
 class GetPatientSettingsPacket : EversenseBasePacket(PacketSpec.v2(Eversense365Packets.ReadCommandId, Eversense365Packets.ReadResponseId, Eversense365Packets.ReadPatientInformation)) {
 
+    /** Read after a successful [parseResponse], which checks the response length. */
+    internal val highGlucoseSnoozeMinutes: Int get() = receivedData[62].toInt()
+
     override fun parseResponse(): Response? {
         if (receivedData.size < 65) {
             return null

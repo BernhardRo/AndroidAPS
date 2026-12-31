@@ -14,6 +14,7 @@ import app.aaps.plugins.eversense.connection.PacketExchange
 import app.aaps.plugins.eversense.connection.SessionStore
 import app.aaps.plugins.eversense.enums.EversenseAlarm
 import app.aaps.plugins.eversense.enums.EversenseSecurityType
+import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.exceptions.EversenseWriteException
 import app.aaps.plugins.eversense.packets.Eversense365Communicator
 import app.aaps.plugins.eversense.packets.EversenseBasePacket
@@ -258,15 +259,14 @@ class EversenseGattCallback internal constructor(
         }
 
         if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
-            EversenseLogger.warning(TAG, "Disconnected or failed - status: $status, newState: $newState")
-
+            val beforeLinkUp = !connected
             connected = false
             transmitterReady = false
             linkGeneration++
             currentExchange.getAndSet(null)?.fail(EversenseWriteException("Link interrupted"))
             // The controller owns retries. A normal 365 cycle keeps its GATT/bond.
             val reuse = status == 19 && is365()
-            plugin.sessionDisconnected(session, status, reuse)
+            plugin.sessionDisconnected(session, status, reuse, beforeLinkUp)
             handler.post { plugin.watchersFor(this.session).forEach { it.onConnectionChanged(false) } }
 
             plugin.placementChanged(session, status, is365())
@@ -323,6 +323,7 @@ class EversenseGattCallback internal constructor(
         var requestChar = service.characteristics.find { it.uuid.toString() == requestUUID }
         var responseChar = service.characteristics.find { it.uuid.toString() == responseUUID }
         if (requestChar != null && responseChar != null) {
+            plugin.transmitterIdentified(session, EversenseType.EVERSENSE_E3)
             EversenseLogger.info(TAG, "Connected to Eversense E3!")
             security = EversenseSecurityType.None
             requestCharacteristic = requestChar
@@ -342,6 +343,12 @@ class EversenseGattCallback internal constructor(
             return
         }
 
+        plugin.transmitterIdentified(session, EversenseType.EVERSENSE_365)
+        if (!plugin.hasDmsCredentials()) {
+            EversenseLogger.info(TAG, "Eversense 365 is waiting for a DMS account")
+            plugin.waitForDmsAccount(session)
+            return
+        }
         EversenseLogger.info(TAG, "Connected to Eversense 365!")
         security = EversenseSecurityType.SecureV2
         requestCharacteristic = requestChar

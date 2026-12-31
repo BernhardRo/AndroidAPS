@@ -1,7 +1,12 @@
 package app.aaps.plugins.eversense
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import app.aaps.plugins.eversense.callbacks.EversenseWatcher
+import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.models.EversenseSecureState
 import app.aaps.plugins.eversense.storage.EversenseStore
 import app.aaps.plugins.eversense.util.StorageKeys
@@ -51,6 +56,44 @@ class EversenseCredentialsTest {
         verify(editor).remove(StorageKeys.ACCESS_TOKEN_EXPIRY)
         verifyNoInteractions(bluetooth)
     }
+
+    @Test fun savedE3StartsWithoutDmsCredentials() {
+        val adapter: BluetoothAdapter = mock()
+        val device: BluetoothDevice = mock()
+        val gatt: BluetoothGatt = mock()
+        val address = "00:11:22:33:44:55"
+        whenever(store.getString(StorageKeys.REMOTE_DEVICE_KEY, null)).thenReturn(address)
+        whenever(store.getString(StorageKeys.REMOTE_DEVICE_MODEL, null)).thenReturn(EversenseType.EVERSENSE_E3.name)
+        whenever(bluetooth.adapter).thenReturn(adapter)
+        whenever(adapter.isEnabled).thenReturn(true)
+        whenever(adapter.getRemoteDevice(address)).thenReturn(device)
+        whenever(device.connectGatt(eq(context), eq(false), any(), eq(BluetoothDevice.TRANSPORT_LE))).thenReturn(gatt)
+
+        val backend = EversenseCGMPlugin(context, bluetooth, store)
+        try {
+            backend.start()
+            verify(device).connectGatt(eq(context), eq(false), any(), eq(BluetoothDevice.TRANSPORT_LE))
+        } finally {
+            backend.stop()
+        }
+    }
+
+    @Test fun saved365PromptsForDmsCredentialsBeforeOpeningGatt() {
+        val watcher: EversenseWatcher = mock()
+        whenever(store.getString(StorageKeys.REMOTE_DEVICE_KEY, null)).thenReturn("00:11:22:33:44:55")
+        whenever(store.getString(StorageKeys.REMOTE_DEVICE_MODEL, null)).thenReturn(EversenseType.EVERSENSE_365.name)
+        val backend = EversenseCGMPlugin(context, bluetooth, store)
+        backend.addWatcher(watcher)
+        try {
+            backend.start()
+            assertFalse(backend.connect())
+            verify(watcher).onDmsAccountRequired()
+            verifyNoInteractions(bluetooth)
+        } finally {
+            backend.stop()
+        }
+    }
+
     @Test fun repeatedOfflineShortcutFailuresRetainRegisteredIdentity() {
         val backend = backend()
         val adapter: android.bluetooth.BluetoothAdapter = mock()

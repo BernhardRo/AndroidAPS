@@ -27,10 +27,15 @@ class EversenseConnectionControllerTest {
     }
     private class Link : EversenseConnectionController.Transport {
         val opened = mutableListOf<Long>()
+        val autoConnectModes = mutableListOf<Boolean>()
         var reused = 0
         var closed = 0
         var accepted = true
-        override fun open(session: Long): Boolean { opened.add(session); return accepted }
+        override fun open(session: Long, autoConnect: Boolean): Boolean {
+            opened.add(session)
+            autoConnectModes.add(autoConnect)
+            return accepted
+        }
         override fun reuse(session: Long): Boolean { reused++; return accepted }
         override fun close() { closed++ }
     }
@@ -107,6 +112,29 @@ class EversenseConnectionControllerTest {
         controller.ready(token())
         assertEquals(EversenseConnectionController.State.READY, controller.state)
     }
+    @Test fun keepsAutoConnectAfterRepeatedGatt133FailuresBeforeLinkUp() {
+        controller.start()
+        controller.ready(token())
+        controller.disconnected(token(), 19, reuse = true)
+        clock.advance(5_000)
+        assertEquals(1, link.reused)
+
+        controller.disconnected(token(), 133, beforeLinkUp = true)
+        clock.advance(9_999)
+        assertEquals(listOf(false), link.autoConnectModes)
+        clock.advance(1)
+        assertEquals(listOf(false, true), link.autoConnectModes)
+
+        controller.disconnected(token(), 133, beforeLinkUp = true)
+        clock.advance(20_000)
+        assertEquals(listOf(false, true, true), link.autoConnectModes)
+
+        controller.ready(token())
+        controller.disconnected(token(), 133, beforeLinkUp = false)
+        clock.advance(5_000)
+        assertEquals(listOf(false, true, true, false), link.autoConnectModes)
+    }
+
     @Test fun e3Status19WaitsThirtySeconds() {
         controller.start()
         controller.disconnected(token(), 19)

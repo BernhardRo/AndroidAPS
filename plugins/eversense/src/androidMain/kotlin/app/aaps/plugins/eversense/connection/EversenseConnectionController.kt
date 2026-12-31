@@ -1,5 +1,6 @@
 package app.aaps.plugins.eversense.connection
 
+import app.aaps.plugins.eversense.util.EversenseLogger
 import java.util.concurrent.CancellationException
 
 /** Owns connection intent, one retry, the attempt deadline and the data watchdog. */
@@ -13,11 +14,13 @@ internal class EversenseConnectionController(
     }
     fun interface Task { fun cancel() }
     interface Transport {
-        fun open(session: Long): Boolean
+        fun open(session: Long, autoConnect: Boolean): Boolean
         fun reuse(session: Long): Boolean
         fun close()
     }
     enum class State { STOPPED, PAUSED, DISCONNECTED, CONNECTING, READY }
+
+    private enum class ConnectMode { DIRECT, REUSE, AUTO_CONNECT }
 
     private val lock = Any()
     private var running = false
@@ -25,6 +28,7 @@ internal class EversenseConnectionController(
     private var cloudGeneration = 0L
     private var session = 0L
     private var attempts = 0
+    private var mode = ConnectMode.DIRECT
     private var lastData = 0L
     private var retry: Task? = null
     private var deadline: Task? = null
@@ -36,7 +40,7 @@ internal class EversenseConnectionController(
         if (running) return@synchronized
         running = true
         wanted = autoConnect
-        if (wanted) attempt(false) else state = State.PAUSED
+        if (wanted) attempt() else state = State.PAUSED
     }
 
     fun stop() = synchronized(lock) {
@@ -55,11 +59,11 @@ internal class EversenseConnectionController(
         wanted = true
         if (!force && state == State.READY) return@synchronized true
         if (!force && state == State.CONNECTING) return@synchronized false
-        attempt(false)
+        attempt()
     }
 
     fun bluetoothAvailable() = synchronized(lock) {
-        if (running && wanted) attempt(false)
+        if (running && wanted) attempt()
     }
 
     fun owns(token: Long): Boolean = synchronized(lock) { running && wanted && token == session }
@@ -100,34 +104,43 @@ internal class EversenseConnectionController(
         if (active(token)) lastData = now()
     }
 
-    fun disconnected(token: Long, status: Int, reuse: Boolean = false) = synchronized(lock) {
+    fun disconnected(token: Long, status: Int, reuse: Boolean = false, beforeLinkUp: Boolean = false) = synchronized(lock) {
         if (!active(token)) return@synchronized
+        val nextMode = when {
+            reuse                                                                     -> ConnectMode.REUSE
+            status == ANDROID_GATT_ERROR && beforeLinkUp && mode != ConnectMode.DIRECT -> ConnectMode.AUTO_CONNECT
+            else                                                                      -> ConnectMode.DIRECT
+        }
+        val retryDelay = if (status == 19 && !reuse) 30_000L else backoff()
         state = State.DISCONNECTED
         deadline?.cancel(); deadline = null
         watchdog?.cancel(); watchdog = null
-        if (!reuse) transport.close()
-        scheduleRetry(if (status == 19 && !reuse) 30_000L else backoff(), reuse)
+        if (nextMode != ConnectMode.REUSE) transport.close()
+        val phase = if (beforeLinkUp) "connect" else "link"
+        EversenseLogger.info(TAG, "Eversense $phase ended: status=$status, mode=$mode, nextMode=$nextMode, retryInMs=$retryDelay")
+        scheduleRetry(retryDelay, nextMode)
     }
 
-    private fun attempt(reuse: Boolean): Boolean {
+    private fun attempt(nextMode: ConnectMode = ConnectMode.DIRECT): Boolean {
         retry?.cancel(); retry = null
         deadline?.cancel(); deadline = null
         watchdog?.cancel(); watchdog = null
-        if (!reuse) {
+        mode = nextMode
+        if (mode != ConnectMode.REUSE) {
             session++ // Invalidate callbacks and queued work before closing the old client.
             transport.close()
         }
         state = State.CONNECTING
         val token = session
         val accepted = try {
-            if (reuse) transport.reuse(token) else transport.open(token)
+            if (mode == ConnectMode.REUSE) transport.reuse(token) else transport.open(token, autoConnect = mode == ConnectMode.AUTO_CONNECT)
         } catch (_: SecurityException) {
             false
         }
         if (!accepted) {
             state = State.DISCONNECTED
             transport.close()
-            scheduleRetry(60_000L, false)
+            scheduleRetry(60_000L, if (mode == ConnectMode.AUTO_CONNECT) mode else ConnectMode.DIRECT)
         } else if (state == State.CONNECTING && active(token)) {
             deadline = scheduler.after(180_000L) {
                 synchronized(lock) {
@@ -140,12 +153,12 @@ internal class EversenseConnectionController(
 
     private fun backoff(): Long = minOf(5_000L * (1L shl minOf(attempts++, 4)), 60_000L)
 
-    private fun scheduleRetry(delay: Long, reuse: Boolean) {
+    private fun scheduleRetry(delay: Long, nextMode: ConnectMode) {
         retry?.cancel()
         val token = session
         retry = scheduler.after(delay) {
             synchronized(lock) {
-                if (owns(token) && state == State.DISCONNECTED) attempt(reuse)
+                if (owns(token) && state == State.DISCONNECTED) attempt(nextMode)
             }
         }
     }
@@ -155,7 +168,7 @@ internal class EversenseConnectionController(
         watchdog = scheduler.after(60_000L) {
             synchronized(lock) {
                 if (!active(token) || state != State.READY) return@synchronized
-                if (now() - lastData > 7 * 60_000L) attempt(false)
+                if (now() - lastData > 7 * 60_000L) attempt()
                 else scheduleWatchdog(token)
             }
         }
@@ -169,6 +182,12 @@ internal class EversenseConnectionController(
         deadline?.cancel(); deadline = null
         watchdog?.cancel(); watchdog = null
         attempts = 0
+        mode = ConnectMode.DIRECT
         transport.close()
+    }
+
+    private companion object {
+        const val TAG = "EversenseConnection"
+        const val ANDROID_GATT_ERROR = 133
     }
 }

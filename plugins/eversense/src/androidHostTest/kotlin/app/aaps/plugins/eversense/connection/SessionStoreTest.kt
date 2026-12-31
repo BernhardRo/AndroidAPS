@@ -10,7 +10,7 @@ class SessionStoreTest {
     private val scheduled = mutableListOf<() -> Unit>()
     private var token = 0L
     private val transport = object : EversenseConnectionController.Transport {
-        override fun open(session: Long): Boolean { token = session; return true }
+        override fun open(session: Long, autoConnect: Boolean): Boolean { token = session; return true }
         override fun reuse(session: Long) = true
         override fun close() {}
     }

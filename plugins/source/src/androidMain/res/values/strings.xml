@@ -107,6 +107,8 @@
 <string name="eversense_documentation">Documentation &amp; Setup Guide</string>
 
 <string name="eversense_credentials_missing">Eversense 365: credentials not set — please sign in to enable cloud sync and readings</string>
+    <string name="eversense_cloud_upload_sign_in_required">Sign in to Eversense DMS before uploading.</string>
+    <string name="eversense_status_last_upload_label">Last DMS upload: %1$s</string>
 
 <string name="eversense_status_title">Status &amp; Connection</string>
 
@@ -294,6 +296,9 @@
     <string name="eversense_alarm_threshold_low">Low glucose warning threshold</string>
     <string name="eversense_alarm_threshold_high">High glucose warning threshold</string>
     <string name="eversense_alarm_high_enabled">High glucose alarm on the transmitter</string>
+    <string name="eversense_alarm_high_snooze">High glucose alarm snooze</string>
+    <string name="eversense_alarm_do_not_disturb">Do not disturb</string>
+    <string name="eversense_alarm_do_not_disturb_description">Silences lower-priority transmitter vibrations.</string>
     <string name="eversense_alarm_thresholds_read_failed">Could not read the alarm thresholds.</string>
     <string name="eversense_alarm_thresholds_saved">The transmitter confirmed the alarm settings.</string>
     <string name="eversense_alarm_thresholds_write_failed">Could not confirm all changes. Recheck the values shown.</string>

@@ -12,4 +12,5 @@ interface EversenseWatcher {
     fun onAlarmReceived(alarm: ActiveAlarm) {}
     fun onTransmitterNotPlaced() {}
     fun onTransmitterReady() {}
+    fun onDmsAccountRequired() {}
 }

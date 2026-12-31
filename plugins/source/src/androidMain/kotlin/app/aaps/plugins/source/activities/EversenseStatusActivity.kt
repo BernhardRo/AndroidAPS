@@ -23,6 +23,7 @@ import app.aaps.plugins.eversense.EversenseCGMPlugin
 import app.aaps.plugins.eversense.callbacks.EversenseScanCallback
 import app.aaps.plugins.eversense.callbacks.EversenseWatcher
 import app.aaps.plugins.eversense.enums.EversenseType
+import app.aaps.plugins.eversense.util.StorageKeys
 import app.aaps.plugins.eversense.models.EversenseCGMResult
 import app.aaps.plugins.eversense.models.ActiveAlarm
 import app.aaps.plugins.eversense.models.EversenseScanResult
@@ -111,7 +112,8 @@ class EversenseStatusActivity : MetroAppCompatActivity(), EversenseWatcher {
             getString(R.string.eversense_status_battery_label, state.batteryPercentage),
             getString(R.string.eversense_status_insertion_label, date(state.insertionDate)),
             getString(R.string.eversense_status_last_sync_label, date(state.lastSync)),
-            getString(R.string.eversense_status_signal_label, signalToLabel(state.sensorSignalStrength)),
+            getString(R.string.eversense_status_last_upload_label, date(eversense.preferences.getLong(StorageKeys.CLOUD_LAST_SUCCESS, 0))),
+            getString(R.string.eversense_status_signal_label, signalToLabel(state.sensorSignalStrength.coerceIn(0, 100))),
             getString(R.string.eversense_status_phase_label, state.calibrationPhase.name),
             getString(R.string.eversense_status_last_cal_label, date(state.lastCalibrationDate)),
             getString(R.string.eversense_status_next_cal_label, date(state.nextCalibrationDate))
