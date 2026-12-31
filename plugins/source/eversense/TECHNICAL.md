@@ -103,10 +103,13 @@ packets (sign-in, a sync, a calibration, a signal read) runs as a task of the se
 | READY | Usable; the data watchdog runs. |
 
 A start connects when a transmitter is paired and the link may be opened (see below). Pairing in the wizard connects.
-Retries back off through 5, 10, 20, 40 and 60 seconds; failing to open the link retries after 60 seconds. When the
-transmitter closes the link itself: an E3 is tried again after 30 seconds (three in a row tell the user it is not over
-the sensor); a 365 (its usual cycle) is waited for in the background (`autoConnect` on Android; iOS always waits so).
-Other connects are direct, with timers, which can run late while the phone sleeps (to check on a device).
+Retries back off through 5, 10, 20, 40 and 60 seconds. If the driver cannot attempt a connection, it checks again after
+60 seconds. When an E3 closes the link itself, the next attempt starts after 30 seconds. Three such closes in a row
+indicate that the transmitter may be off the sensor. A 365 closes the link as part of its usual cycle, so the next
+attempt waits for it in the background (`autoConnect` on Android). If Android refuses that background attempt with
+GATT status 133 before the BLE link opens, the next attempt keeps `autoConnect` after the normal backoff.
+Direct retries use timers, which can run late while the phone sleeps. The connection log records the attempt mode,
+the failure phase, the next mode and the delay before the retry.
 
 On iOS a suspended app runs no timers, so a link lost by radio (or gone silent) is connected again at once with a
 connect that has no time limit: iOS keeps it open and wakes the app when the transmitter is back. A link the session
