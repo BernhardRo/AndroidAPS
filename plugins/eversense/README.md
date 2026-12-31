@@ -51,7 +51,7 @@ On the Eversense plugin page, use the gear in the top right (**Plugin preference
 
 Expand **Eversense DMS credentials**. Tap **Username** and **Password** to enter your account details. **Not set** and **Password not set** mean that credentials are still missing. The **European transmitter (365)** switch selects the European servers; the screenshot shows its default off position. **Sign out** clears the saved credentials after confirmation.
 
-**Last DMS upload** in **Status & Connection** shows when DMS last accepted readings for the current account.
+**Status & Connection** shows when DMS last accepted readings for the current account. It also shows serial numbers when the paired transmitter supplies them.
 
 <img src="docs/screenshots/credentials.png" alt="Expanded DMS credentials showing Username, Password, European transmitter (365) and Sign out" width="320">
 

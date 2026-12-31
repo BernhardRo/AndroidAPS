@@ -109,6 +109,8 @@
 <string name="eversense_credentials_missing">Eversense 365: credentials not set — please sign in to enable cloud sync and readings</string>
     <string name="eversense_cloud_upload_sign_in_required">Sign in to Eversense DMS before uploading.</string>
     <string name="eversense_status_last_upload_label">Last DMS upload: %1$s</string>
+    <string name="eversense_status_transmitter_serial_label">Transmitter serial number: %1$s</string>
+    <string name="eversense_status_sensor_serial_label">Sensor serial number: %1$s</string>
 
 <string name="eversense_status_title">Status &amp; Connection</string>
 

@@ -12,7 +12,12 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 class EversenseHttp365Util {
 
@@ -61,6 +66,23 @@ class EversenseHttp365Util {
     companion object {
         private val TAG = "EversenseHttp365Util"
         private val JSON = Json { ignoreUnknownKeys = true }
+
+        private fun isRejectedUpload(body: String): Boolean {
+            val result = try {
+                JSON.parseToJsonElement(body)
+            } catch (_: SerializationException) {
+                return false
+            }
+            fun isRejectionCode(value: JsonElement): Boolean =
+                value is JsonPrimitive && !value.isString && value.intOrNull == -1
+
+            return if (result is JsonArray) result.any(::isRejectionCode) else isRejectionCode(result)
+        }
+
+        private fun postUpload(preferences: EversenseStore, url: String, body: String, token: String) =
+            DmsHttpClient.post(url, body, token, tolerantBody = true).also { reply ->
+                if (reply.status == 401) DmsAccessTokens.clear(preferences)
+            }
 
         private val CLIENT_NO = 2
         private val CLIENT_TYPE = 128
@@ -226,9 +248,9 @@ class EversenseHttp365Util {
                     """{"SensorId":"$portalSensorId","TransmitterId":"$transmitterSerialNumber","Timestamp":"$ts","CurrentGlucoseValue":${r.glucoseInMgDl},"CurrentGlucoseDateTime":"$ts","FWVersion":"$firmwareVersion","EssentialLog":"$essentialLog"}"""
                 }
 
-                val reply = DmsHttpClient.post("${effectiveUploadBaseUrl(state)}api/v1.0/DiagnosticLog/PostEssentialLogs", jsonBody, token, tolerantBody = true)
+                val reply = postUpload(preferences, "${effectiveUploadBaseUrl(state)}api/v1.0/DiagnosticLog/PostEssentialLogs", jsonBody, token)
                 val responseCode = reply.status
-                val rejected = reply.body.contains("[-1") || reply.body.contains("-1,")
+                val rejected = isRejectedUpload(reply.body)
                 if (responseCode !in 200..299 || rejected) {
                     val error = reply.body
                     EversenseLogger.error(TAG, "Glucose upload failed — status: $responseCode")
@@ -289,7 +311,7 @@ class EversenseHttp365Util {
                 val ts = dateFormatter.get().format(Date(timestamp))
                 val jsonBody = """{"CurrentGlucose":$glucose,"CGTime":"$ts","GlucoseTrend":${EversenseDmsBinaryCodec.trendOrdinal(trend)},"SignalStrength":${EversenseDmsBinaryCodec.signalStrengthOrdinal(signalStrength)},"BatteryStrength":${batteryPercentage.coerceAtLeast(0)},"IsTransmitterConnected":1}"""
 
-                val reply = DmsHttpClient.post("${effectiveCareBaseUrl(getState(preferences))}api/care/PutCurrentValues", jsonBody, token, tolerantBody = true)
+                val reply = postUpload(preferences, "${effectiveCareBaseUrl(getState(preferences))}api/care/PutCurrentValues", jsonBody, token)
                 val responseCode = reply.status
                 if (responseCode >= 400) {
                     val error = reply.body
@@ -350,12 +372,11 @@ class EversenseHttp365Util {
 
                 val jsonBody = """{"deviceType":"SMSIMeter","deviceName":"Smart Transmitter (Android)","deviceID":"$transmitterSerialNumber","offsetBytes":"$offsetBytes","sgBytes":"$sgBytes","mgBytes":"$mgBytes","patientBytes":"$patientBytes","alertBytes":"$alertBytes","algorithmVersion":"10"}"""
 
-                val reply = DmsHttpClient.post("${effectiveCareBaseUrl(getState(preferences))}api/care/PutDeviceEvents", jsonBody, token, tolerantBody = true)
+                val reply = postUpload(preferences, "${effectiveCareBaseUrl(getState(preferences))}api/care/PutDeviceEvents", jsonBody, token)
                 val responseCode = reply.status
                 val responseBody = reply.body
-                val isRejected = responseBody.contains("[-1") || responseBody.contains("-1,")
+                val isRejected = isRejectedUpload(responseBody)
                 if (responseCode !in 200..299 || isRejected) {
-                    if (responseCode == 401) DmsAccessTokens.clear(preferences)
                     val error = if (isRejected) "eDMS rejected device events ($responseBody)" else responseBody
                     EversenseLogger.error(TAG, "PutDeviceEvents failed — status: $responseCode, error: $error")
                     UploadOutcome(success = false, httpStatus = responseCode, responseBody = responseBody, error = error)

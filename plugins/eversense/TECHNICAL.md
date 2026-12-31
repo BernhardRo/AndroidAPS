@@ -105,6 +105,8 @@ The status UI presents scan results with names beginning with T followed by digi
 
 E3 can receive local glucose without DMS credentials. ES365 requires a username and password before authentication. When the saved transmitter model is unknown, the driver can connect for service discovery and pause if it identifies an ES365 without credentials.
 
+The status page associates displayed serial numbers with the paired Bluetooth address. ES365 reports the transmitter and linked sensor serial numbers during full sync. The E3 linked sensor register is optional.
+
 For ES365, EversenseCrypto365Util holds long-lived client identity material and a registration-shortcut flag. Without a usable shortcut, validated internet is required: the flow identifies the transmitter, logs in to DMS and obtains a certificate to register the identity. It then performs the local ephemeral/session handshake.
 
 With an accepted saved identity, a new session can be established locally without refreshing the DMS upload token. Cloud tokens and BLE session keys serve different purposes. Upload-token expiry alone does not invalidate the BLE identity.
@@ -194,6 +196,8 @@ The database can still read the historical event types from earlier builds.
 EversenseCloudUploader owns an optional persistent queue. Live readings enqueue after local persistence. On the first ES365 upload, the uploader also fetches up to 24 hours of retained glucose history directly into the cloud queue. It saves each page before advancing the backfill position and resumes after an interrupted read. Transmitter glucose and calibration log requests use at most five records per Bluetooth response.
 
 The uploader stores the last successful DMS upload timestamp when it commits an acknowledged batch. Switching accounts or regions and signing out clear the timestamp.
+
+An ES365 upload with HTTP 401 clears the cached access token so the next attempt can sign in again. A numeric DMS result of `-1` also causes the batch to stay queued even when the HTTP response is successful.
 
 - Batches group readings by transmitter type and serial number. Readings deduplicate by timestamp and sensor ID, preferring more raw data.
 - ES365 entries without raw response data are excluded from the cloud queue, but can remain in AAPS.

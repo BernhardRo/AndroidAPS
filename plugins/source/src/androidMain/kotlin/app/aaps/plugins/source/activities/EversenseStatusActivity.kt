@@ -106,9 +106,16 @@ class EversenseStatusActivity : MetroAppCompatActivity(), EversenseWatcher {
         val state = eversense.getCurrentState()
         val never = getString(R.string.eversense_status_never)
         fun date(value: Long) = if (value > 0) dateFormatter.format(Date(value)) else never
+        val address = eversense.preferences.getString(StorageKeys.REMOTE_DEVICE_KEY, null)
+        val transmitterSerial = state.transmitterSerialNumber.takeIf {
+            it.isNotBlank() && address != null && state.transmitterSerialDeviceAddress == address
+        }
+        val sensorSerial = state.sensorSerialNumber.takeIf { address != null && state.sensorSerialDeviceAddress == address }
         connected = eversense.isConnected()
-        labels = listOf(
+        labels = listOfNotNull(
             getString(R.string.eversense_status_connected_label, if (connected) "✅" else "❌"),
+            transmitterSerial?.let { getString(R.string.eversense_status_transmitter_serial_label, it) },
+            sensorSerial?.let { getString(R.string.eversense_status_sensor_serial_label, it) },
             getString(R.string.eversense_status_battery_label, state.batteryPercentage),
             getString(R.string.eversense_status_insertion_label, date(state.insertionDate)),
             getString(R.string.eversense_status_last_sync_label, date(state.lastSync)),

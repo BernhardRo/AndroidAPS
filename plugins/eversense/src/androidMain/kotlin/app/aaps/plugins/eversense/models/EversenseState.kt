@@ -26,8 +26,11 @@ class EversenseState {
     var mmaFeatures: Int = 0
     var extFirmwareVersion: String = ""
     var transmitterSerialNumber: String = ""
+    var transmitterSerialDeviceAddress: String? = null
     var transmitterName: String = ""
     var sensorId: String = ""
+    var sensorSerialNumber: String? = null
+    var sensorSerialDeviceAddress: String? = null
     var settings = EversenseTransmitterSettings()
     var calibrationHistory: List<CalibrationHistoryItem> = emptyList()
     var e365GlucoseSync: E365GlucoseSync = E365GlucoseSync()

@@ -28,6 +28,7 @@ import app.aaps.plugins.eversense.packets.e3.PingPacket
 import app.aaps.plugins.eversense.packets.e3.GetCurrentGlucosePacket
 import app.aaps.plugins.eversense.packets.e3.GetInsertionDatePacket
 import app.aaps.plugins.eversense.packets.e3.GetInsertionTimePacket
+import app.aaps.plugins.eversense.packets.e3.GetLinkedSensorSerialPacket
 import app.aaps.plugins.eversense.packets.e3.GetLastCalibrationDatePacket
 import app.aaps.plugins.eversense.packets.e3.GetLastCalibrationTimePacket
 import app.aaps.plugins.eversense.packets.e3.GetSettingGlucoseHighEnabled
@@ -304,6 +305,14 @@ class EversenseE3Communicator {
 
                 // Set BLE disconnect timeout ΓÇö 10s
                 try { gatt.writePacket<SetBleDisconnectPacket.Response>(SetBleDisconnectPacket(10)) } catch (e: Exception) { EversenseLogger.warning(TAG, "SetBleDisconnect E3 failed: $e") }
+
+                try {
+                    val sensor = gatt.writePacket<GetLinkedSensorSerialPacket.Response>(GetLinkedSensorSerialPacket())
+                    state.sensorSerialNumber = sensor.serialNumber
+                    state.sensorSerialDeviceAddress = preferences.getString(StorageKeys.REMOTE_DEVICE_KEY, null)
+                } catch (e: Exception) {
+                    EversenseLogger.warning(TAG, "Linked sensor serial read failed: $e")
+                }
 
                 state.lastSync = System.currentTimeMillis()
                 EversenseLogger.debug(TAG) { "Completed full sync - datetime: ${state.lastSync}" }

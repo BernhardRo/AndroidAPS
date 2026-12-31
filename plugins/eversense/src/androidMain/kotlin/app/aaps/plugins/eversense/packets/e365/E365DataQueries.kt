@@ -389,6 +389,14 @@ class GetPatientSettingsPacket : EversenseBasePacket(PacketSpec.v2(Eversense365P
 }
 
 class GetSensorInformationPacket : EversenseBasePacket(PacketSpec.v2(Eversense365Packets.ReadCommandId, Eversense365Packets.ReadResponseId, Eversense365Packets.ReadSensorInformation)) {
+
+    internal fun sensorSerialNumber(): String? {
+        val length = (receivedData.getOrNull(103)?.toInt() ?: return null) - 2
+        if (length <= 0 || receivedData.size < 104 + length) return null
+        return receivedData.copyOfRange(104, 104 + length).reversedArray()
+            .takeUnless { bytes -> bytes.all { it == 0.toUByte() } }
+            ?.toByteArray()?.toHexString(HexFormat.UpperCase)
+    }
 // 42 20
     // 33 30 36 33 36 36 00 00 00 00 00 00 00 00 00 00
     // 44 33 30 36 33 36 36 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

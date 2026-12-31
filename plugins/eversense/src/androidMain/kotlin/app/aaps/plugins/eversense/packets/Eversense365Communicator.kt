@@ -250,7 +250,8 @@ class Eversense365Communicator {
                 val stateJson = preferences.getString(StorageKeys.STATE, null) ?: "{}"
                 val state = JSON.decodeFromString<EversenseState>(stateJson)
 
-                var sensorInformation = gatt.writePacket<GetSensorInformationPacket.Response>(GetSensorInformationPacket())
+                var sensorInformationPacket = GetSensorInformationPacket()
+                var sensorInformation = gatt.writePacket<GetSensorInformationPacket.Response>(sensorInformationPacket)
 
                 // Ping transmitter first — matches iOS fullSync order
                 try { gatt.writePacket<Ping365Packet.Response>(Ping365Packet()) } catch (e: Exception) { EversenseLogger.warning(TAG, "Ping failed: $e") }
@@ -258,7 +259,8 @@ class Eversense365Communicator {
                 if (abs(System.currentTimeMillis() - sensorInformation.transmitterDatetime) > 10_000) {
                     EversenseLogger.debug(TAG) { "Updating transmitter datetime" }
                     gatt.writePacket<SetCurrentDateTimePacket.Response>(SetCurrentDateTimePacket())
-                    sensorInformation = gatt.writePacket(GetSensorInformationPacket())
+                    sensorInformationPacket = GetSensorInformationPacket()
+                    sensorInformation = gatt.writePacket(sensorInformationPacket)
                 }
 
                 sensorIdLength = sensorInformation.sensorIdLength
@@ -267,7 +269,11 @@ class Eversense365Communicator {
                 state.firmwareVersion = sensorInformation.version
                 state.extFirmwareVersion = sensorInformation.extVersion
                 state.transmitterSerialNumber = sensorInformation.serialNumber
+                val deviceAddress = preferences.getString(StorageKeys.REMOTE_DEVICE_KEY, null)
+                state.transmitterSerialDeviceAddress = deviceAddress
                 state.transmitterName = sensorInformation.transmitterName
+                state.sensorSerialNumber = sensorInformationPacket.sensorSerialNumber()
+                state.sensorSerialDeviceAddress = deviceAddress
                 EversenseLogger.debug(TAG) { "Transmitter serialNumber='${sensorInformation.serialNumber}' transmitterName='${sensorInformation.transmitterName}'" }
                 EversenseLogger.debug(TAG) { "Firmware version: ${sensorInformation.version} / ${sensorInformation.extVersion}" }
 

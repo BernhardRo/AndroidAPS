@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class EversenseHttp365UtilTest {
@@ -129,6 +130,35 @@ class EversenseHttp365UtilTest {
     }
 
     // ─── uploadGlucoseReadings ────────────────────────────────────────────────
+
+    @Test
+    fun `essential log upload clears cached credentials after DMS rejects its access token`() {
+        whenever(prefs.getLong(StorageKeys.ACCESS_TOKEN_EXPIRY, 0)).thenReturn(System.currentTimeMillis() + 600_000L)
+        whenever(prefs.getString(StorageKeys.ACCESS_TOKEN, null)).thenReturn("cached_token")
+        mockWebServer.enqueue(MockResponse().setResponseCode(401))
+        val readings = listOf(EversenseCGMResult(120, 1700000000000L, EversenseTrendArrow.FLAT, "sensor", "deadbeef"))
+
+        val result = EversenseHttp365Util.uploadGlucoseReadings(prefs, readings, "TX-12345", "1.2.3")
+
+        assertFalse(result.success)
+        assertEquals(401, result.httpStatus)
+        verify(editor).remove(StorageKeys.ACCESS_TOKEN)
+        verify(editor).remove(StorageKeys.ACCESS_TOKEN_EXPIRY)
+    }
+
+    @Test
+    fun `essential log upload recognizes rejection codes as numeric JSON values`() {
+        whenever(prefs.getLong(StorageKeys.ACCESS_TOKEN_EXPIRY, 0)).thenReturn(System.currentTimeMillis() + 600_000L)
+        whenever(prefs.getString(StorageKeys.ACCESS_TOKEN, null)).thenReturn("cached_token")
+        val readings = listOf(EversenseCGMResult(120, 1700000000000L, EversenseTrendArrow.FLAT, "sensor", "deadbeef"))
+
+        listOf("-1", "[0, -1]", "[ -1 ]").forEach { body ->
+            mockWebServer.enqueue(MockResponse().setBody(body))
+            assertFalse(EversenseHttp365Util.uploadGlucoseReadings(prefs, readings, "TX-12345", "1.2.3").success, body)
+        }
+        mockWebServer.enqueue(MockResponse().setBody("""{"offset":-1,"count":1}"""))
+        assertTrue(EversenseHttp365Util.uploadGlucoseReadings(prefs, readings, "TX-12345", "1.2.3").success)
+    }
 
     @Test
     fun `uploadGlucoseReadings posts to correct endpoint with bearer token`() {
