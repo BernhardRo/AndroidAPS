@@ -269,7 +269,15 @@ enum class NotificationId(
     EVERSENSE_PLACEMENT(NORMAL, CGM),
     EVERSENSE_CREDENTIALS(NORMAL, CGM),
     EVERSENSE_FIRMWARE(INFO, CGM),
-    EVERSENSE_ALARM(NORMAL, CGM);
+    EVERSENSE_ALARM(NORMAL, CGM),
+
+    // Once, after the update that made a master upload only: see SyncChangeNotice
+    NSCLIENT_SYNC_CHANGED(NORMAL, SYNC),
+
+    // The settings file cannot be written, so settings and pump data are in memory only, and a restart goes back
+    // to the old ones (#5828). It removes itself once a save works. IMPORTANT, not URGENT: AAPS and the pump work
+    // until then. Appended at the END for the same reason as above.
+    SETTINGS_NOT_SAVED(IMPORTANT, SYSTEM);
 
     companion object {
 
