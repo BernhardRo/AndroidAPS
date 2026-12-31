@@ -159,12 +159,13 @@ class DmsHttpCompatibilityTest {
                     val outcome = actual as EversenseHttp365Util.UploadOutcome
                     assertEquals(status in 200..299, outcome.success)
                     assertEquals(status, outcome.httpStatus)
-                    val removedKeys = if (status == 401) setOf("eversense_access_token", "eversense_access_token_expiry") else emptySet()
-                    assertEquals(original.values - removedKeys, rewritten.values, "credential/token store")
                 } else {
                     assertEquals(expected?.toString(), actual?.toString(), "result")
-                    assertEquals(original.values, rewritten.values, "credential/token store")
                 }
+                val clearsRejectedToken = generation == "365" && status == 401 &&
+                    operation in setOf("putCurrentValues", "putDeviceEvents", "uploadGlucoseReadings")
+                val removedKeys = if (clearsRejectedToken) setOf("eversense_access_token", "eversense_access_token_expiry") else emptySet()
+                assertEquals(original.values - removedKeys, rewritten.values, "credential/token store")
             }
             val expectedRequest = server.takeRequest(5, TimeUnit.SECONDS)
             val actualRequest = server.takeRequest(5, TimeUnit.SECONDS)
