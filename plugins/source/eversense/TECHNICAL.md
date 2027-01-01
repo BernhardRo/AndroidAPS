@@ -214,7 +214,7 @@ request current glucose. Keep-alives still handle live readings, history and sta
 ## Calibration
 
 The user calibrates in the AAPS calibration dialog; an SMS `CAL` and a client go through the master the same way.
-The master hands the value from the shared AAPS form to `EversensePlugin.calibrate` (calibration mode `SOURCE`).
+The **Calibrate transmitter** entry in the Eversense settings dispatches the same `ElementType.CALIBRATION` navigation request as the status screen. It is available when the Eversense source is enabled and does not depend on the cloud upload switch. The master hands the value from the shared AAPS form to `EversensePlugin.calibrate` (calibration mode `SOURCE`).
 
 - Refused before the confirmation: no transmitter paired, or an E3 that is not ready (glucose changing too fast, too
   soon after the last one, not enough data, sensor or transmitter problem). Not known yet is left to the transmitter.
@@ -227,6 +227,10 @@ The master hands the value from the shared AAPS form to `EversensePlugin.calibra
   calibration was sent; it is not a clinical rule.
 - A calibration the transmitter took is also stored as a BG check (through `insertCgmSourceData`, as a source that
   reports its calibrations does), so it shows on the graph and in the treatments and syncs to Nightscout (2026-11-29).
+
+A queued calibration expires before sending if it cannot start in time. Once the Bluetooth exchange starts, its
+own response deadline applies. If the transmitter may have received the value but the response is missing or
+invalid, AAPS reports an unconfirmed calibration and does not record a successful BG check.
 
 The calibration time sent is the time of sending, not of the finger stick; an SMS confirmation can make that some
 minutes later.
@@ -285,7 +289,9 @@ fails, the next upload retries PutDeviceEvents for the pending page. When it suc
 glucose cursor and clears the pending page in the same store write. Connectivity interruptions can retry
 after one minute. Server rejections normally retry on the hourly schedule. The 365 upload gate allows one
 minute of slack so small clock differences do not skip a scheduled check.
-The 365 discards the cached upload token after an HTTP 401 on a glucose or device-event upload.
+Calibration-only uploads wait for a valid sensor ID before sending. E3 and 365 discard the cached
+upload token after an HTTP 401 on a glucose or device-event upload. The E3 also clears it if DMS
+rejects its app metadata with HTTP 401.
 
 Glucose recovered for the local AAPS graph uses its own record position and deduplicates against recent live readings.
 Cloud uploads do not insert anything into the local glucose database. AAPS sends only its name and version as app metadata.

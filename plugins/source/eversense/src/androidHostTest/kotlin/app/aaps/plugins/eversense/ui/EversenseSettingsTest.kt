@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModel
 import app.aaps.core.interfaces.configuration.Config
+import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.resources.TextRefIdRegistry
 import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.keys.StringKey
@@ -35,6 +36,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -93,8 +95,17 @@ class EversenseSettingsTest {
 
     private fun label(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
-    @Test fun inactiveSourceDoesNotOfferPlacement() {
+    @Test fun activeSourceOpensSharedCalibrationFromSettings() {
+        var request: NavigationRequest? = null
+        show(enabled = true) { request = it }
+        val action = compose.onNodeWithText(label(R.string.eversense_calibration_action)).assertIsDisplayed()
+        action.performClick()
+        compose.runOnIdle { assertEquals(NavigationRequest.Element(ElementType.CALIBRATION), request) }
+    }
+
+    @Test fun inactiveSourceDoesNotOfferCalibrationOrPlacement() {
         show(enabled = false) { error("Unexpected navigation") }
+        compose.onNodeWithText(label(R.string.eversense_calibration_action)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.eversense_placement_title)).assertDoesNotExist()
     }
 

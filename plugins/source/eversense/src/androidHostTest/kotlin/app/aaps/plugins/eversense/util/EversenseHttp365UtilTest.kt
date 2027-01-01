@@ -96,6 +96,20 @@ class EversenseHttp365UtilTest {
         )
     }
 
+    @Test
+    fun `calibration only device events wait for a valid sensor ID`(): Unit = runBlocking {
+        for (sensorId in listOf("", "0123", "0123456789ABCDEG", "0000000000000000")) {
+            val result = EversenseHttp365Util.putDeviceEvents(
+                aapsLogger, prefs, emptyList(), "TX-12345",
+                calibrations = listOf(CalibrationHistoryItem(1_700_000_000_000L, 110, CalibrationFlag.ACTUALLY_USED_FOR_CALIBRATION, 12)),
+                currentSensorId = sensorId
+            )
+            assertFalse(result.success)
+            assertEquals("missing or invalid sensor ID", result.error)
+        }
+        assertEquals(0, mockWebServer.requestCount)
+    }
+
     // ─── getOrRefreshToken ────────────────────────────────────────────────────
 
     @Test

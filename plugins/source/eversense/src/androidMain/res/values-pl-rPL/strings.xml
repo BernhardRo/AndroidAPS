@@ -63,6 +63,7 @@
     <string name="eversense_placement_bars">%1$d z 5 kresek sygnału</string>
     <string name="eversense_calibration_invalid_value">Wprowadź prawidłową wartość glikemii.</string>
     <string name="eversense_calibration_failed">Nie udało się wysłać kalibracji. Upewnij się, że nadajnik jest połączony i gotowy.</string>
+    <string name="eversense_calibration_unconfirmed">Kalibracja nie została potwierdzona. Sprawdź stan nadajnika przed ponowną próbą.</string>
     <string name="eversense_calibration_refused_rate">Kalibracja jest teraz niemożliwa: glikemia zmienia się zbyt szybko. Spróbuj ponownie, gdy się ustabilizuje.</string>
     <string name="eversense_calibration_refused_too_soon">Kalibracja jest teraz niemożliwa: od ostatniej kalibracji minęło za mało czasu.</string>
     <string name="eversense_calibration_refused_no_data">Kalibracja jest teraz niemożliwa: nadajnik nie ma jeszcze wystarczających danych z czujnika.</string>
@@ -161,4 +162,7 @@
     <string name="eversense_account_region_other">Inne kraje</string>
     <string name="eversense_force_cloud_upload_title">Synchronizuj teraz</string>
     <string name="eversense_force_cloud_upload_summary">Wyślij oczekujące dane do Eversense DMS</string>
+    <string name="eversense_unpair">Rozłącz parę</string>
+    <string name="eversense_unpair_confirm">Rozłączyć parę z nadajnikiem %1$s? Dane logowania pozostaną zapisane, więc można sparować nowy nadajnik bez ponownego logowania.</string>
+    <string name="eversense_alarm_threshold_range">%1$d–%2$d %3$s</string>
 </resources>

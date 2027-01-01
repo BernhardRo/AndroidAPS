@@ -29,9 +29,11 @@ import app.aaps.plugins.eversense.alerts.EversenseAlertKind
 import app.aaps.plugins.eversense.callbacks.EversenseWatcher
 import app.aaps.plugins.eversense.enums.CalibrationReadiness
 import app.aaps.plugins.eversense.enums.EversenseAlarm
+import app.aaps.plugins.eversense.exceptions.EversenseCalibrationUnconfirmedException
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.enums.EversenseType
 import app.aaps.plugins.eversense.keys.EversenseBooleanKey
+import app.aaps.plugins.eversense.keys.EversenseCalibrationAction.Calibrate
 import app.aaps.plugins.eversense.keys.EversensePlacementAction.PlaceTransmitter
 import app.aaps.core.keys.interfaces.IntentPreferenceKey
 import app.aaps.plugins.eversense.keys.EversenseUploadNow.UploadNow
@@ -115,16 +117,20 @@ class EversensePluginTest {
     @Test fun registersItsSettingsButNoLogin() {
         val preferences: Preferences = mock()
         val plugin = plugin(preferences = preferences)
-        verify(preferences).registerPreferences(EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, PlaceTransmitter))
+        verify(preferences).registerPreferences(EversenseBooleanKey.entries + EversenseRuntimeKey.entries + listOf(UploadNow, Calibrate, PlaceTransmitter))
         assertThat(plugin.pluginDescription.mainType).isEqualTo(PluginType.BGSOURCE)
         assertThat(plugin.pluginDescription.composeContentProvider).isNotNull()
         assertThat(plugin.pluginDescription.defaultPlugin).isFalse()
         val items = plugin.getPreferenceScreenContent().items
         assertThat(items).contains(EversenseBooleanKey.EversenseCloudUploadEnabled)
-        val sync = items.filterIsInstance<IntentPreferenceKey>().single { it.key == UploadNow.key }
-        assertThat(sync.key).isEqualTo(UploadNow.key)
+        val actions = items.filterIsInstance<IntentPreferenceKey>().associateBy { it.key }
+        val sync = actions.getValue(UploadNow.key)
         assertThat(sync.dependency).isEqualTo(EversenseBooleanKey.EversenseCloudUploadEnabled)
         assertThat(sync.onClick).isNotNull()
+        val calibration = actions.getValue(Calibrate.key)
+        assertThat(calibration.title).isEqualTo(EversenseStrings.eversense_calibration_action)
+        assertThat(calibration.dependency).isNull()
+        assertThat(calibration.exportable).isFalse()
     }
 
     /** What the bottom bar's "!" shows is the pairing's: not paired, or the login refused. */
@@ -160,6 +166,19 @@ class EversensePluginTest {
         assertThat(plugin.calibrate(100.0)).isEqualTo(text(EversenseStrings.eversense_calibration_failed))
         verify(preferences, never()).put(eq(LongNonKey.EversenseLastCalibrationSubmittedAt), any())
         verify(backend, never()).triggerFullSync(any())
+        verify(persistence, never()).insertCgmSourceData(any(), any(), any(), anyOrNull())
+    }
+
+    @Test fun anUnconfirmedCalibrationRefreshesStatusWithoutRecordingSuccess(): Unit = runBlocking {
+        val preferences: Preferences = mock()
+        val backend = connectedBackend()
+        whenever(backend.sendCalibration(any(), any())).thenAnswer { throw EversenseCalibrationUnconfirmedException("No response") }
+        val persistence: PersistenceLayer = mock()
+        val plugin = plugin(backend = backend, preferences = preferences, persistence = persistence)
+
+        assertThat(plugin.calibrate(100.0)).isEqualTo(text(EversenseStrings.eversense_calibration_unconfirmed))
+        verify(backend).triggerFullSync(force = true)
+        verify(preferences, never()).put(eq(LongNonKey.EversenseLastCalibrationSubmittedAt), any())
         verify(persistence, never()).insertCgmSourceData(any(), any(), any(), anyOrNull())
     }
 
@@ -632,9 +651,10 @@ class EversensePluginTest {
         plugin.onStart()
         try {
             plugin.onAlarmReceived(alarm(EversenseAlarm.SENSOR_AWOL))
+            assertThat(alerts.active.value).hasSize(1)
             attention.value = CgmAttention.NOT_PAIRED
-            withTimeout(5_000) { while (alerts.resolvedAll.isEmpty()) delay(10) }
-            assertThat(alerts.active.value).isEmpty()
+            withTimeout(5_000) { alerts.active.first { it.isEmpty() } }
+            assertThat(alerts.resolvedAll).containsExactly(EversenseAlertKind.SOURCE)
         } finally {
             plugin.onStop()
         }

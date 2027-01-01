@@ -3,6 +3,9 @@ package app.aaps.plugins.eversense.protocol
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.plugins.eversense.enums.EversenseTrendArrow
 import app.aaps.plugins.eversense.models.EversenseCGMResult
+import app.aaps.plugins.eversense.storage.EversenseStore
+import app.aaps.plugins.eversense.util.DmsAccessTokens
+import app.aaps.plugins.eversense.util.DmsHttpClient
 import app.aaps.plugins.eversense.util.EversenseHttp365Util
 import app.aaps.plugins.eversense.util.StorageKeys
 import app.aaps.shared.tests.AAPSLoggerTest
@@ -169,6 +172,26 @@ class DmsHttpGoldenTest {
         golden.check()
     }
 
+    @Test fun e3AppMetadataRejectionClearsTheCachedToken() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            val gateway = Gateway("E3", region = true)
+            val store = gateway.store as EversenseStore
+            server.enqueue(MockResponse.Builder().code(401).build())
+
+            DmsHttpClient.putAppValues(
+                AAPSLoggerTest(), "1.2.3",
+                careBaseUrl = { server.url("/").toString() },
+                getToken = { store.getString(StorageKeys.ACCESS_TOKEN, null) },
+                onUnauthorized = { DmsAccessTokens.clear(store) }
+            )
+
+            assertEquals("/api/care/PutAppValues", server.takeRequest(1, TimeUnit.SECONDS)?.target)
+            assertFalse(gateway.values.containsKey(StorageKeys.ACCESS_TOKEN))
+            assertFalse(gateway.values.containsKey(StorageKeys.ACCESS_TOKEN_EXPIRY))
+        }
+    }
+
     private fun record(generation: String, eu: Boolean, operation: String, status: Int, malformed: Boolean = false, expired: Boolean = false) {
         val group = "$generation eu=$eu $operation"
         val server = MockWebServer()
@@ -196,7 +219,7 @@ class DmsHttpGoldenTest {
                     assertEquals(status, upload.httpStatus)
                     if (status == 401) assertFalse(gateway.values.containsKey("eversense_access_token"))
                 } else golden.add(group, "HTTP$status malformed=$malformed result=$outcome")
-                if (generation == "365" && status == 401 && operation in setOf("uploadGlucoseReadings", "putCurrentValues", "putDeviceEvents")) {
+                if (status == 401 && operation in setOf("uploadGlucoseReadings", "putCurrentValues", "putDeviceEvents")) {
                     assertFalse(gateway.values.containsKey(StorageKeys.ACCESS_TOKEN))
                     assertFalse(gateway.values.containsKey(StorageKeys.ACCESS_TOKEN_EXPIRY))
                 }
